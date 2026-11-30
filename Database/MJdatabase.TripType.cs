@@ -34,6 +34,92 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             catch (Exception ex) { ErrLog.Swallowed(ex); }
         }
 
+        /// <summary>Dec 1: adds Deliveries.DeliveryType (REF / DRY) for databases opened before the startup migration ran. Cheap; checked each time.</summary>
+        public static void EnsureDeliveryTypeColumn()
+        {
+            try
+            {
+                using var conn = new SqliteConnection(connectionString);
+                conn.Open();
+                bool have = false;
+                using (var chk = conn.CreateCommand())
+                {
+                    chk.CommandText = "PRAGMA table_info(Deliveries)";
+                    using var r = chk.ExecuteReader();
+                    while (r.Read()) if (string.Equals(r.GetString(1), "DeliveryType", StringComparison.OrdinalIgnoreCase)) have = true;
+                }
+                if (have) return;
+                using var alt = conn.CreateCommand();
+                alt.CommandText = "ALTER TABLE Deliveries ADD COLUMN DeliveryType TEXT DEFAULT 'REF'";
+                alt.ExecuteNonQuery();
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); }
+        }
+
+        /// <summary>Dec 1: the type a statement shows, taken from its lines: all REF = "REF", all DRY = "DRY", a mix = "REF/DRY", no lines = "REF".</summary>
+        public static string SoaTypeOfLines(IEnumerable<string?> lineTypes)
+        {
+            bool anyRef = false, anyDry = false;
+            foreach (var t in lineTypes)
+            {
+                if (string.Equals((t ?? "").Trim(), "DRY", StringComparison.OrdinalIgnoreCase)) anyDry = true; else anyRef = true;
+            }
+            return anyRef && anyDry ? "REF/DRY" : anyDry ? "DRY" : "REF";
+        }
+
+        /// <summary>The REF / DRY type chosen on one dispatch order ("REF" when unknown).</summary>
+        public static string GetDeliveryTypeOfDelivery(int deliveryId)
+        {
+            if (deliveryId <= 0) return "REF";
+            try
+            {
+                EnsureDeliveryTypeColumn();
+                using var conn = new SqliteConnection(connectionString);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT COALESCE(NULLIF(DeliveryType, ''), 'REF') FROM Deliveries WHERE Id = @id";
+                cmd.Parameters.AddWithValue("@id", deliveryId);
+                string t = (cmd.ExecuteScalar()?.ToString() ?? "").Trim().ToUpperInvariant();
+                return t == "DRY" ? "DRY" : "REF";
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); return "REF"; }
+        }
+
+        /// <summary>The REF / DRY type of every dispatch order, by dispatch id.</summary>
+        public static Dictionary<int, string> GetDeliveryTypesById()
+        {
+            var map = new Dictionary<int, string>();
+            try
+            {
+                EnsureDeliveryTypeColumn();
+                using var conn = new SqliteConnection(connectionString);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT Id, COALESCE(NULLIF(DeliveryType, ''), 'REF') FROM Deliveries";
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) map[r.GetInt32(0)] = string.Equals(r.GetString(1).Trim(), "DRY", StringComparison.OrdinalIgnoreCase) ? "DRY" : "REF";
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); }
+            return map;
+        }
+
+        /// <summary>The type saved on the newest live trip report of a dispatch ("" when there is none or none was chosen).</summary>
+        public static string GetNewestTripReportTypeForDelivery(int deliveryId)
+        {
+            if (deliveryId <= 0) return "";
+            try
+            {
+                EnsureTripTypeColumn(); EnsureWorkflowColumns();
+                using var conn = new SqliteConnection(connectionString);
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT COALESCE(DeliveryType, '') FROM TripReports WHERE DeliveryId = @d AND COALESCE(IsVoid,0) = 0 ORDER BY Id DESC LIMIT 1";
+                cmd.Parameters.AddWithValue("@d", deliveryId);
+                return (cmd.ExecuteScalar()?.ToString() ?? "").Trim();
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); return ""; }
+        }
+
         /// <summary>Saves the type (REF / DRY) on the newest saved trip report of a dispatch or special trip.</summary>
         public static void SetTripReportDeliveryType(int deliveryId, int specialTripId, string type)
         {

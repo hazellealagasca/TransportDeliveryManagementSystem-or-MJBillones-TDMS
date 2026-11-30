@@ -77,28 +77,26 @@ public static partial class Checks
     }
 
     [Check]
-    public static string MissingInput_SoaNextWithoutDeliveryType_MarksIt()
+    public static string MissingInput_SoaStep1_DoesNotAskForDeliveryType()
     {
+        // Dec 1: the delivery type is chosen on the dispatch order; the statement form has no such box and step 1 never asks for it.
         Fresh(); RunBackfill(); LockClient();
         return RunOnSta(() =>
         {
-            using var dialogs = new CpDialogCloser();
+            using var boxes = new VdBoxes();
             var (view, host) = LockOpen();
             using var _ = host;
             var cbClient = LockMember<ComboBox>(view, "cbClient");
-            var cbDelivery = LockMember<ComboBox>(view, "cbDeliveryType");
-            if (cbClient == null || cbDelivery == null) return "form fields not found";
+            if (cbClient == null) return "form fields not found";
             const BindingFlags f = BindingFlags.Instance | BindingFlags.NonPublic;
             view.GetType().GetMethod("OpenNewStatement", f)!.Invoke(view, null); Pump(500);
-            cbClient.Text = "CLIENT A"; cbDelivery.SelectedIndex = -1; Pump(200);
-            var validate = view.GetType().GetMethod("ValidateSoaStep", f)!;
-            bool passed = (bool)validate.Invoke(view, new object[] { 1 })!;
-            Pump(200);
+            cbClient.Text = "CLIENT A"; Pump(200);
             var bad = new List<string>();
-            if (passed) bad.Add("step 1 passed without a delivery type");
-            if (!MissingInput.IsMarked(cbDelivery)) bad.Add("the delivery type box was not marked");
-            if (cbDelivery.Items.Count > 0) { cbDelivery.SelectedIndex = 0; Pump(100); if (MissingInput.IsMarked(cbDelivery)) bad.Add("choosing a delivery type did not clear the mark"); }
-            else bad.Add("the delivery type box has no items");
+            if (view.GetType().GetField("cbDeliveryType", f) != null) bad.Add("the statement form still has a delivery type box");
+            var validate = view.GetType().GetMethod("ValidateSoaStep", f)!;
+            validate.Invoke(view, new object[] { 1 });   // may refuse for another reason (no trips); it must not ask for a delivery type
+            Pump(200);
+            if (boxes.Boxes.Any(t => t.IndexOf("delivery type", StringComparison.OrdinalIgnoreCase) >= 0)) bad.Add("step 1 still asks for a delivery type");
             return string.Join("; ", bad);
         });
     }

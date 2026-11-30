@@ -41,7 +41,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private TextBox txtClientAddress = null!;
         private TextBox txtClientTin = null!;
         private DateTimePicker dtpIssueDate = null!;
-        private ComboBox cbDeliveryType = null!;
         private DateTimePicker dtpPeriodFrom = null!;
         private DateTimePicker dtpPeriodTo = null!;
         private Button btnPopulateTrips = null!;
@@ -527,9 +526,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbClient.TextChanged += (s, e) => SchedulePickerRefresh();
             txtClientAddress = new TextBox { Font = new Font("Segoe UI", 10F), Text = "", ReadOnly = true, TabStop = false, BackColor = AppTheme.Canvas, PlaceholderText = "From the client's profile" };   // Nov 13: the address is the client's, never typed here
             txtClientTin = new TextBox { Font = new Font("Segoe UI", 10F), Text = "", ReadOnly = true, TabStop = false, BackColor = AppTheme.Canvas, PlaceholderText = "From the client's profile" };   // Nov 10: the TIN is the client's, never typed here
-            cbDeliveryType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 10F) };
-            cbDeliveryType.Items.AddRange(new object[] { "REF", "DRY" });
-            cbDeliveryType.SelectedIndex = -1;
             cbSoaType = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI Semibold", 10F) };
             cbSoaType.Items.AddRange(Features.On(Features.SpecialTrips) ? new object[] { "Normal Operations SOA", "Special Trips SOA" } : new object[] { "Normal Operations SOA" });
             cbSoaType.SelectedIndex = 0;
@@ -585,12 +581,18 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ? CreateFieldGrid(2,
                     ("Billed to (client company)", cbClient), ("SOA type", cbSoaType),
                     ("Client address", txtClientAddress), ("Client TIN", txtClientTin),
-                    ("Delivery type", cbDeliveryType), ("Statement date", dtpIssueDate),
-                    ("Period covered (from the invoices)", pnlDates), null)
+                    ("Statement date", dtpIssueDate), ("Period covered (from the invoices)", pnlDates))
                 : CreateFieldGrid(2,
                     ("Billed to (client company)", cbClient), ("Statement date", dtpIssueDate),
                     ("Client address", txtClientAddress), ("Client TIN", txtClientTin),
-                    ("Delivery type", cbDeliveryType), ("Period covered (from the invoices)", pnlDates));
+                    ("Period covered (from the invoices)", pnlDates));   // Dec 1: no Delivery type box here any more (it is chosen on the dispatch order)
+            if (!showSoaType && gridClient.Controls.Count > 0)
+            {
+                // the last field (period) takes the whole row, so there is no empty cell
+                var periodCell = gridClient.Controls.Cast<Control>().OrderBy(c => gridClient.GetRow(c)).ThenBy(c => gridClient.GetColumn(c)).Last();
+                gridClient.SetColumnSpan(periodCell, 2);
+                periodCell.Margin = new Padding(0);
+            }
             // ---------------- Trips & stores grid
             var bar = new TableLayoutPanel { Height = Dpi(46), ColumnCount = 8, RowCount = 1, BackColor = AppTheme.Surface, Margin = new Padding(0) };
             bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
@@ -1003,7 +1005,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "IssueDate", HeaderText = "Issue Date", FillWeight = 85, MinimumWidth = 75, ReadOnly = true, DefaultCellStyle = { Format = "MM/dd/yyyy" } });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "ClientName", HeaderText = "Client Company", FillWeight = 145, MinimumWidth = 110, ReadOnly = true });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "PeriodCovered", HeaderText = "Period Covered", FillWeight = 120, MinimumWidth = 95, ReadOnly = true });
-            gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "DeliveryType", HeaderText = "Type", FillWeight = 50, MinimumWidth = 40, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
+            gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "DeliveryType", HeaderText = "Type", FillWeight = 50, MinimumWidth = 64, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TotalSalesVatInc", HeaderText = "Gross Sales", FillWeight = 95, MinimumWidth = 80, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight, Format = "N2" } });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TotalAmount", HeaderText = "Total Due (PHP)", FillWeight = 105, MinimumWidth = 85, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight, Format = "N2", Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold) } });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "SalesInvoiceNo", HeaderText = "Service invoices", FillWeight = 80, MinimumWidth = 65, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter, Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold) } });
@@ -1516,7 +1518,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 dtpPeriodFrom.SetSafe(pFrom);
                 dtpPeriodTo.SetSafe(pTo);
             }
-            cbDeliveryType.SelectedItem = string.IsNullOrEmpty(soa.DeliveryType) ? "REF" : soa.DeliveryType;
             cbSoaType.SelectedIndex = soa.SoaType == SoaTypes.Special ? 1 : 0;
             txtSalesInvoiceNo.Text = soa.SalesInvoiceNo;
             txtPreparedBy.Text = soa.PreparedBy ?? "";
@@ -1564,7 +1565,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtSoaNumber.Text = MJdatabase.GenerateNextSoaNumber();
             cbClient.SelectedIndex = -1; cbClient.Text = ""; txtClientAddress.Text = ""; txtClientTin.Text = ""; // Nov 6: blank until a client is picked
             dtpIssueDate.SetSafe(DateTime.Today);
-            cbDeliveryType.SelectedIndex = -1;
             cbSoaType.SelectedIndex = 0;
             gridItems.Rows.Clear();
             txtSalesInvoiceNo.Text = "";
@@ -1789,7 +1789,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     MissingInput.Show(cbClient, "Please select or enter the client company name.", FindForm(), goTo: FocusStep);
                     return;
                 }
-                if (cbDeliveryType.SelectedIndex < 0) { MissingInput.Show(cbDeliveryType, "Please choose the delivery type (REF or DRY).", FindForm(), goTo: FocusStep); return; } // Nov 6
                 if (string.IsNullOrWhiteSpace(txtPreparedBy.Text)) { MissingInput.Show(txtPreparedBy, "Please type who prepared this statement (Prepared by).", FindForm(), goTo: FocusStep); return; }
                 if (!SoaPreparedByAllowed(txtPreparedBy.Text)) { MissingInput.Show(txtPreparedBy, "Prepared by must be a name: letters, spaces, period, hyphen or apostrophe (up to 100 characters).", FindForm(), goTo: FocusStep, isFilled: () => SoaPreparedByAllowed(txtPreparedBy.Text)); return; } // Nov 12
 
@@ -1857,7 +1856,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ApplyClientProfile(soa);
                 soa.PeriodCovered = period;
                 soa.IssueDate = dtpIssueDate.Value.Date;
-                soa.DeliveryType = cbDeliveryType.Text.Trim();
+                soa.DeliveryType = MJdatabase.SoaTypeOfLines(items.Select(i => i.DeliveryType));   // Dec 1: from the lines (REF, DRY or REF/DRY), never typed
                 soa.TotalSalesVatInc = numTotalSales.Value;
                 soa.VatAmount = numVat.Value;
                 soa.NetOfVat = numNetOfVat.Value;
@@ -2187,7 +2186,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ClientTin = txtClientTin.Text.Trim(),
                 PeriodCovered = $"{Fmt.Date(dtpPeriodFrom.Value)} to {Fmt.Date(dtpPeriodTo.Value)}",
                 IssueDate = dtpIssueDate.Value.Date,
-                DeliveryType = cbDeliveryType.Text.Trim(),
+                DeliveryType = MJdatabase.SoaTypeOfLines(items.Select(i => i.DeliveryType)),
                 TotalSalesVatInc = numTotalSales.Value,
                 VatAmount = numVat.Value,
                 NetOfVat = numNetOfVat.Value,

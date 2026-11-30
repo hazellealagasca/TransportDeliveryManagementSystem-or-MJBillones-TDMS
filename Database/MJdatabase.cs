@@ -1998,6 +1998,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                     "ALTER TABLE Deliveries ADD COLUMN IsPeak INTEGER DEFAULT 0;",
 
+                    "ALTER TABLE Deliveries ADD COLUMN DeliveryType TEXT DEFAULT 'REF';",
+
                     "ALTER TABLE DispatchStops ADD COLUMN StoreCode TEXT DEFAULT '';",
 
                     "ALTER TABLE DispatchStops ADD COLUMN DrNumbers TEXT DEFAULT '';",
@@ -8102,7 +8104,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 var cmd = conn.CreateCommand();
 
-                cmd.CommandText = "SELECT Id, DispatchNumber, LoadingScheduleId, LoadingScheduleInfo, TruckId, TruckInfo, DriverId, DriverName, AideId, AideName, DispatchDate, DepartureTime, Status, Remarks, GCrate, ECrate, TotalCrates, AideIds, AideNames, CancellationReason, COALESCE(CargoType, 'Cold / Chilled'), COALESCE(IsMultiDrop, 0), COALESCE(TotalStopsCount, 1), COALESCE(ClientName, ''), COALESCE(Destination, ''), COALESCE(IsPeak, 0) FROM Deliveries ORDER BY CASE WHEN Status IN ('Scheduled', 'Pending') THEN 1 WHEN Status = 'In Transit' THEN 2 WHEN Status = 'Completed' THEN 3 WHEN Status = 'Cancelled' THEN 4 ELSE 5 END ASC, DispatchDate DESC, Id DESC";
+                cmd.CommandText = "SELECT Id, DispatchNumber, LoadingScheduleId, LoadingScheduleInfo, TruckId, TruckInfo, DriverId, DriverName, AideId, AideName, DispatchDate, DepartureTime, Status, Remarks, GCrate, ECrate, TotalCrates, AideIds, AideNames, CancellationReason, COALESCE(CargoType, 'Cold / Chilled'), COALESCE(IsMultiDrop, 0), COALESCE(TotalStopsCount, 1), COALESCE(ClientName, ''), COALESCE(Destination, ''), COALESCE(IsPeak, 0), COALESCE(NULLIF(DeliveryType, ''), 'REF') FROM Deliveries ORDER BY CASE WHEN Status IN ('Scheduled', 'Pending') THEN 1 WHEN Status = 'In Transit' THEN 2 WHEN Status = 'Completed' THEN 3 WHEN Status = 'Cancelled' THEN 4 ELSE 5 END ASC, DispatchDate DESC, Id DESC";
 
                 using (var reader = cmd.ExecuteReader())
 
@@ -8197,6 +8199,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                             Destination = dest,
 
                             IsPeak = isPeak,
+
+                            DeliveryType = reader.IsDBNull(26) ? "REF" : reader.GetString(26),
 
                             TruckId = reader.GetInt32(4),
 
@@ -8309,6 +8313,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             try { EnsureClientExists(d.ClientName); } catch (System.Exception swx45) { ErrLog.Swallowed(swx45); }
 
+            EnsureDeliveryTypeColumn();
+
             bool wasNew = d.Id <= 0;
 
             using (var conn = new SqliteConnection(connectionString))
@@ -8381,9 +8387,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                             }
 
-                            cmd.CommandText = @"INSERT INTO Deliveries (DispatchNumber, LoadingScheduleId, LoadingScheduleInfo, TruckId, TruckInfo, DriverId, DriverName, AideId, AideName, AideIds, AideNames, GCrate, ECrate, TotalCrates, DispatchDate, DepartureTime, Status, Remarks, CancellationReason, CargoType, IsMultiDrop, TotalStopsCount, ClientName, Destination, IsPeak)
+                            cmd.CommandText = @"INSERT INTO Deliveries (DispatchNumber, LoadingScheduleId, LoadingScheduleInfo, TruckId, TruckInfo, DriverId, DriverName, AideId, AideName, AideIds, AideNames, GCrate, ECrate, TotalCrates, DispatchDate, DepartureTime, Status, Remarks, CancellationReason, CargoType, IsMultiDrop, TotalStopsCount, ClientName, Destination, IsPeak, DeliveryType)
 
-                                                VALUES (@dn, @lsid, @lsi, @tid, @ti, @drid, @drn, @aid, @ain, @aids, @ains, @gc, @ec, @tc, @dd, @dt, @s, @r, @cr, @ct, @md, @tsc, @cn, @dest, @pk);
+                                                VALUES (@dn, @lsid, @lsi, @tid, @ti, @drid, @drn, @aid, @ain, @aids, @ains, @gc, @ec, @tc, @dd, @dt, @s, @r, @cr, @ct, @md, @tsc, @cn, @dest, @pk, @dtype);
 
                                                 SELECT last_insert_rowid();";
 
@@ -8549,7 +8555,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                             }
 
-                            cmd.CommandText = @"UPDATE Deliveries SET LoadingScheduleId=@lsid, LoadingScheduleInfo=@lsi, TruckId=@tid, TruckInfo=@ti, DriverId=@drid, DriverName=@drn, AideId=@aid, AideName=@ain, AideIds=@aids, AideNames=@ains, GCrate=@gc, ECrate=@ec, TotalCrates=@tc, DispatchDate=@dd, DepartureTime=@dt, Status=@s, Remarks=@r, CancellationReason=@cr, CargoType=@ct, IsMultiDrop=@md, TotalStopsCount=@tsc, ClientName=@cn, Destination=@dest, IsPeak=@pk WHERE Id=@id";
+                            cmd.CommandText = @"UPDATE Deliveries SET LoadingScheduleId=@lsid, LoadingScheduleInfo=@lsi, TruckId=@tid, TruckInfo=@ti, DriverId=@drid, DriverName=@drn, AideId=@aid, AideName=@ain, AideIds=@aids, AideNames=@ains, GCrate=@gc, ECrate=@ec, TotalCrates=@tc, DispatchDate=@dd, DepartureTime=@dt, Status=@s, Remarks=@r, CancellationReason=@cr, CargoType=@ct, IsMultiDrop=@md, TotalStopsCount=@tsc, ClientName=@cn, Destination=@dest, IsPeak=@pk, DeliveryType=@dtype WHERE Id=@id";
 
                             cmd.Parameters.AddWithValue("@id", d.Id);
 
@@ -8750,6 +8756,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         cmd.Parameters.AddWithValue("@dest", d.Destination ?? "");
 
                         cmd.Parameters.AddWithValue("@pk", d.IsPeak ? 1 : 0);
+
+                        cmd.Parameters.AddWithValue("@dtype", string.Equals((d.DeliveryType ?? "").Trim(), "DRY", StringComparison.OrdinalIgnoreCase) ? "DRY" : "REF");
 
                         if (d.Id == 0)
 
@@ -9848,6 +9856,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     Remarks = $"Scheduled from Dispatch #{src.DispatchNumber}",
 
                     CargoType = src.CargoType,
+
+                    DeliveryType = src.DeliveryType,
 
                     IsMultiDrop = src.IsMultiDrop,
 

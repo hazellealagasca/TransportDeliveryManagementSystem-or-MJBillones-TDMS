@@ -4740,6 +4740,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 cbDestination.Text = matchedDspRoute != null ? $"{matchedDspRoute.RouteCode} - {matchedDspRoute.RouteName}" : selectedDelivery.Destination;
                 cbCargoType.Text = string.IsNullOrEmpty(selectedDelivery.CargoType) ? "Cold / Chilled" : selectedDelivery.CargoType;
                 chkIsPeak.Checked = selectedDelivery.IsPeak;
+                SetDeliveryTypeBox(selectedDelivery.DeliveryType);
 
                 selectedAideIds.Clear();
                 if (!string.IsNullOrEmpty(selectedDelivery.AideIds))
@@ -5254,6 +5255,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     ClientName = clientName,
                     Destination = destination,
                     IsPeak = chkIsPeak.Checked,
+                    DeliveryType = DeliveryTypeText,
                     CargoType = string.IsNullOrWhiteSpace(cbCargoType.Text) ? selTr!.CargoType : cbCargoType.Text, // the Temp Type picked on the form
                     LoadingScheduleId = 0,
                     LoadingScheduleInfo = lsInfo,
@@ -5691,6 +5693,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 selectedDelivery.Destination = destination;
 
                 selectedDelivery.IsPeak = chkIsPeak.Checked;
+
+                selectedDelivery.DeliveryType = DeliveryTypeText;
 
                 selectedDelivery.CargoType = !string.IsNullOrEmpty(cbCargoType.Text) ? cbCargoType.Text : selTr!.CargoType;
 
@@ -6287,6 +6291,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 cbCargoType.SelectedIndex = -1;
                 cbCargoType.Text = "";
                 chkIsPeak.Checked = false;
+                SetDeliveryTypeBox("REF");
                 cbTruck.SelectedIndex = -1;
                 cbTruck.Text = "";
                 cbDriver.SelectedIndex = -1;
@@ -6872,6 +6877,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 }
 
+                if (map.TryGetValue("DeliveryType", out var dtypeStr)) SetDeliveryTypeBox(dtypeStr);
+
                 // Truck and driver are found by their id (list positions change with the date and availability).
 
                 if (map.TryGetValue("TruckId", out var tId) && int.TryParse(tId, out int tid) && tid > 0)
@@ -7193,6 +7200,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     ["CargoType"] = cbCargoType.Text,
 
                     ["IsPeak"] = chkIsPeak.Checked.ToString(),
+
+                    ["DeliveryType"] = DeliveryTypeText,
 
                     ["TruckId"] = (cbTruck.SelectedIndex >= 0 && cbTruck.SelectedIndex < trucks.Count ? trucks[cbTruck.SelectedIndex].Id : 0).ToString(),
 

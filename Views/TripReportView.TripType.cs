@@ -35,6 +35,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (cbTripType == null) return;
             string t = MJdatabase.GetTripReportDeliveryType(tr.Id);
+            if (t.Length == 0 && tr.DeliveryId > 0) t = MJdatabase.GetDeliveryTypeOfDelivery(tr.DeliveryId);   // Dec 1: no type chosen yet, so it follows the dispatch order
             int i = cbTripType.Items.IndexOf(t);
             cbTripType.SelectedIndex = i >= 0 ? i : 0;
         }
@@ -43,7 +44,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void SaveTripType(int deliveryId, int specialTripId)
         {
             if (cbTripType == null) return;
-            MJdatabase.SetTripReportDeliveryType(deliveryId, specialTripId, cbTripType.Text);
+            string type = cbTripType.Text;
+            // Dec 1: a trip report with no type chosen yet takes the type picked on its dispatch order (REF or DRY).
+            if (deliveryId > 0 && MJdatabase.GetNewestTripReportTypeForDelivery(deliveryId).Length == 0)
+                type = MJdatabase.GetDeliveryTypeOfDelivery(deliveryId);
+            MJdatabase.SetTripReportDeliveryType(deliveryId, specialTripId, type);
         }
     }
 }

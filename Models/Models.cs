@@ -416,6 +416,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public string ClientName { get; set; } = string.Empty;
         public string Destination { get; set; } = string.Empty;
         public bool IsPeak { get; set; } = false;
+        /// <summary>Dec 1: REF or DRY, chosen once on the New Dispatch Order (step 1).</summary>
+        public string DeliveryType { get; set; } = "REF";
         public int TruckId { get; set; }
         public string TruckInfo { get; set; } = string.Empty;
         public int DriverId { get; set; }

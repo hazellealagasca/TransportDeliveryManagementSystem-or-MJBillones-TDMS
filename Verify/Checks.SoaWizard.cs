@@ -33,7 +33,7 @@ public static partial class Checks
             var panels = new[] { "pnlStep1ClientInvoices", "pnlStep2TripsTotals", "pnlStep3SignSave" }.Select(n => SwGet<Panel>(view, n)).ToArray();
             var save = FieldOf<Button>(view, "btnSaveSoa")!; var clear = FieldOf<Button>(view, "btnClearForm")!;
             var next = SwGet<Button>(view, "btnNext"); var back = SwGet<Button>(view, "btnBack");
-            var cbClient = FieldOf<ComboBox>(view, "cbClient")!; var cbType = FieldOf<ComboBox>(view, "cbDeliveryType")!;
+            var cbClient = FieldOf<ComboBox>(view, "cbClient")!;
             var grid = FieldOf<DataGridView>(view, "gridItems")!;
             var strip = FieldOf<Control>(view, "soaStrip")!;
             var form = FieldOf<Panel>(view, "pnlForm")!;
@@ -52,7 +52,7 @@ public static partial class Checks
             if (!next.Text.Contains("Trips & totals")) bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2) || CanJump(3)) bad.Add("a later step is clickable on a new statement");
             // where the fields live
-            if (!SwInside(cbClient, panels[0]) || !SwInside(cbType, panels[0]) || !SwInside(FieldOf<TextBox>(view, "txtClientTin")!, panels[0]) || !SwInside(FieldOf<DataGridView>(view, "gridPicker")!, panels[0])) bad.Add("client / delivery type / TIN / service-invoice picker are not on step 1");
+            if (!SwInside(cbClient, panels[0]) ||!SwInside(FieldOf<TextBox>(view, "txtClientTin")!, panels[0]) || !SwInside(FieldOf<DataGridView>(view, "gridPicker")!, panels[0])) bad.Add("client / TIN / service-invoice picker are not on step 1");
             if (!SwInside(grid, panels[1]) || !SwInside(FieldOf<Control>(view, "soaTape")!, panels[1]) || !SwInside(FieldOf<Control>(view, "sheetTotals")!, panels[1])) bad.Add("the trip table and totals are not on step 2");
             if (!SwInside(FieldOf<TextBox>(view, "txtPreparedBy")!, panels[2]) || !SwInside(FieldOf<TextBox>(view, "txtReceivedBy1")!, panels[2]) || !SwInside(FieldOf<Control>(view, "soaChecklist")!, panels[2])) bad.Add("the sign-off and the problem list are not on step 3");
 
@@ -63,17 +63,8 @@ public static partial class Checks
             Expect(1, "Next with no client");
             if (!Said(before, "select or enter the client company")) bad.Add("no client message: " + string.Join(" | ", boxes.Boxes.Skip(before)));
 
-            // client picked, no delivery type
+            // client picked (Dec 1: there is no delivery type to choose here any more), no trips
             T.GetMethod("SetClientQuietly", SwF)!.Invoke(view, new object[] { "CLIENT A" }); Pump(400);
-            cbType.SelectedIndex = -1;
-            before = boxes.Boxes.Count;
-            if (view.TryNextStep()) bad.Add("Next passed with no delivery type");
-            Pump(200);
-            Expect(1, "Next with no delivery type");
-            if (!Said(before, "choose the delivery type")) bad.Add("no delivery type message: " + string.Join(" | ", boxes.Boxes.Skip(before)));
-
-            // delivery type chosen, no trips
-            cbType.SelectedIndex = 0; Pump(200);
             grid.Rows.Clear();
             before = boxes.Boxes.Count;
             if (view.TryNextStep()) bad.Add("Next passed with no trips");
@@ -85,7 +76,7 @@ public static partial class Checks
             T.GetMethod("AutoFillClientTrips", SwF)!.Invoke(view, null); Pump(400);
             if (!grid.Rows.Cast<DataGridViewRow>().Any(r => !r.IsNewRow)) bad.Add("the client's trips were not added (seed problem)");
             before = boxes.Boxes.Count;
-            if (!view.TryNextStep()) bad.Add("Next refused with client, delivery type and trips: " + string.Join(" | ", boxes.Boxes.Skip(before)));
+            if (!view.TryNextStep()) bad.Add("Next refused with client and trips: " + string.Join(" | ", boxes.Boxes.Skip(before)));
             Pump(300);
             Expect(2, "Next from step 1");
             if (!back.Visible || !next.Visible || save.Visible || clear.Visible) bad.Add($"step 2 buttons wrong (back {back.Visible}, next {next.Visible}, save {save.Visible}, clear {clear.Visible})");

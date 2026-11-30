@@ -142,7 +142,10 @@ public static partial class Checks
                     var table = addr.Parent!.Parent as TableLayoutPanel;
                     if (table == null) return when + ": field grid not found";
                     var cells = table.Controls.Cast<Control>().ToList();
-                    if (cells.Count != 6) return $"{when}: {cells.Count} field cells (6 expected, no hole)";
+                    // Dec 1: client, date, address, TIN, then the period across the whole last row (5 cells, no empty cell)
+                    if (cells.Count != 5) return $"{when}: {cells.Count} field cells (5 expected, no hole)";
+                    var last = cells.OrderBy(c => table.GetRow(c)).ThenBy(c => table.GetColumn(c)).Last();
+                    if (table.GetColumnSpan(last) != 2 || table.GetColumn(last) != 0) return $"{when}: the period cell does not fill its row";
                     for (int i = 0; i < cells.Count; i++)
                     {
                         var c = cells[i];

@@ -55,7 +55,7 @@ public static partial class Checks
             if (!save.Visible) bad.Add("Save is hidden on the last step of a statement that can be edited");
             if (items.ReadOnly) bad.Add("the lines stayed read-only");
             // (the client box stays locked while trips are on a statement, by the client lock; so check a box only view-only locks)
-            if (Field<TextBox>("txtPreparedBy").ReadOnly || !Field<ComboBox>("cbDeliveryType").Enabled) bad.Add("the sign-off / delivery type boxes stayed locked");
+            if (Field<TextBox>("txtPreparedBy").ReadOnly) bad.Add("the sign-off box stayed locked");
             host.Close();
             return string.Join("; ", bad);
         });

@@ -19,6 +19,20 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private TextBoxStoreLookup? entryLookup;
 
         private const int EntrySeasonCol = 6;
+        private const int EntryAddCol = 7;
+
+        // Dec 1: REF or DRY is chosen once for the whole order here (not per store). Trip reports and the Statement of Account follow it.
+        private ComboBox? cbDeliveryType;
+        private Label? lblDeliveryType;
+
+        /// <summary>REF or DRY as picked on the order form ("REF" when nothing is picked).</summary>
+        private string DeliveryTypeText => cbDeliveryType != null && cbDeliveryType.SelectedItem is string s && s.Length > 0 ? s : "REF";
+
+        private void SetDeliveryTypeBox(string? type)
+        {
+            if (cbDeliveryType == null) return;
+            cbDeliveryType.SelectedItem = string.Equals((type ?? "").Trim(), "DRY", StringComparison.OrdinalIgnoreCase) ? "DRY" : "REF";
+        }
 
         private Label EntryCaption(string text)
         {
@@ -66,7 +80,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 7,
+                ColumnCount = 8,
                 RowCount = 2,
                 Margin = new Padding(0, 0, 0, 3),
                 Padding = new Padding(0, 0, 0, Dpi(10))
@@ -76,8 +90,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // G (as wide as its caption, so the caption is never cut at a bigger display size)
             tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // E
             tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // temp
-            tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // add button
+            tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // delivery type (REF / DRY)
             tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // season (routes off)
+            tbl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));       // add button
             tbl.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(LargePrint.Px(26, 22))));   // caption row: fixed height so the captions are never cut off
             tbl.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(36)));
 
@@ -98,6 +113,32 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             foreach (var nb in new[] { txtEntryG, txtEntryE }) nb.MinimumSize = new Size(Dpi(84), 0); // the number boxes keep a comfortable width now that their columns fit the captions
             cbTempType!.Dock = DockStyle.Fill;
             cbTempType.Margin = new Padding(0, 0, Dpi(8), 0);
+
+            lblDeliveryType = new Label { Text = "Delivery type", UseMnemonic = false };
+            lblDeliveryType.Dock = DockStyle.Fill;
+            lblDeliveryType.Font = lblTempType.Font;
+            lblDeliveryType.ForeColor = AppTheme.TextSecondary;
+            lblDeliveryType.TextAlign = ContentAlignment.BottomLeft;
+            lblDeliveryType.AutoSize = false;
+            lblDeliveryType.Padding = lblTempType.Padding;
+            lblDeliveryType.Margin = lblTempType.Margin;
+            lblDeliveryType.MinimumSize = new Size(TextRenderer.MeasureText(lblDeliveryType.Text, lblDeliveryType.Font, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Dpi(14), 0);
+            cbDeliveryType = new ComboBox
+            {
+                Name = "cbDeliveryType",
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = cbTempType.Font,
+                Dock = DockStyle.Fill,
+                FormattingEnabled = true,
+                BackColor = cbTempType.BackColor,
+                ForeColor = cbTempType.ForeColor,
+                FlatStyle = cbTempType.FlatStyle,
+                Margin = new Padding(0, 0, Dpi(8), 0),
+                MinimumSize = new Size(Dpi(84), 0)
+            };
+            cbDeliveryType.Items.AddRange(new object[] { "REF", "DRY" });
+            cbDeliveryType.SelectedIndex = 0;
+            storeTips.SetToolTip(cbDeliveryType, "REF or DRY for the whole order. The trip report and the Statement of Account follow it.");
 
             btnEntryAdd = new Button
             {
@@ -127,7 +168,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             tbl.Controls.Add(txtEntryE, 3, 1);
             tbl.Controls.Add(lblTempType, 4, 0);
             tbl.Controls.Add(cbTempType, 4, 1);
-            tbl.Controls.Add(btnEntryAdd, 5, 1);
+            tbl.Controls.Add(lblDeliveryType, 5, 0);
+            tbl.Controls.Add(cbDeliveryType, 5, 1);
+            tbl.Controls.Add(btnEntryAdd, EntryAddCol, 1);
 
             entryLookup = new TextBoxStoreLookup(txtEntryCode, txtEntryName, () => cbClient.Text,
                 () => storeListRoute != null ? $"{storeListRoute.RouteCode} - {storeListRoute.RouteName}" : cbDestination.Text);
@@ -161,7 +204,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 pnlStoreEntryRow.Controls.Add(seasonLabel, EntrySeasonCol, 0);
                 pnlStoreEntryRow.Controls.Add(seasonBox, EntrySeasonCol, 1);
-                seasonBox.MinimumSize = new Size(Dpi(130), 0);
+                // wide enough for the tick, the whole "Peak Season" text (it is bold, and bigger at large print / high DPI) and the caption
+                int textW = TextRenderer.MeasureText("Peak Season", chkIsPeak.Font, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+                seasonBox.MinimumSize = new Size(Math.Max(Dpi(130), textW + Dpi(40)), 0);
             }
             routeCargoRow.Visible = routesOn;
         }

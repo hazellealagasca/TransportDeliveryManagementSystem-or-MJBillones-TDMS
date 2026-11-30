@@ -7,7 +7,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 {
     /// <summary>
     /// Step 1 of the collection receipt: a card with an accent bar, label / value rows (statement, client, service invoices, trip reports)
-    /// and the statement breakdown (dotted leaders) ending in a maroon TOTAL AMOUNT DUE block. It paints itself and reports the height it needs.
+    /// and the statement breakdown (dotted leaders) in a right-hand column (invoice style), ending in a full-width maroon block whose
+    /// TOTAL AMOUNT DUE label and big amount are right-aligned under it. It paints itself and reports the height it needs.
     /// </summary>
     public sealed class ReceiptDetailsCard : Control
     {
@@ -113,15 +114,24 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             y += S(12);
 
             int lineH = TextRenderer.MeasureText("Ag", fLabel, new Size(int.MaxValue, 0), one).Height;
+            // The breakdown sits in a right-hand column (invoice style): starts at ~42% of the inner width, widened leftwards if the text needs more room.
+            int maxLw = 0, maxVw = 0;
+            foreach (var (label, amount) in breakdown)
+            {
+                maxLw = Math.Max(maxLw, TextRenderer.MeasureText(label, fLabel, new Size(int.MaxValue, 0), one).Width);
+                maxVw = Math.Max(maxVw, TextRenderer.MeasureText(amount, fValue, new Size(int.MaxValue, 0), one).Width);
+            }
+            int colLeft = left + (int)((right - left) * 0.42);
+            if (right - colLeft < maxLw + maxVw + S(40)) colLeft = left;
             foreach (var (label, amount) in breakdown)
             {
                 int vw = TextRenderer.MeasureText(amount, fValue, new Size(int.MaxValue, 0), one).Width;
                 int lw = TextRenderer.MeasureText(label, fLabel, new Size(int.MaxValue, 0), one).Width;
                 if (g != null)
                 {
-                    TextRenderer.DrawText(g, label, fLabel, new Rectangle(left, y, Math.Max(S(40), right - left - vw - S(8)), lineH), AppTheme.TextSecondary, oneL);
+                    TextRenderer.DrawText(g, label, fLabel, new Rectangle(colLeft, y, Math.Max(S(40), right - colLeft - vw - S(8)), lineH), AppTheme.TextSecondary, oneL);
                     TextRenderer.DrawText(g, amount, fValue, new Rectangle(right - vw - S(2), y, vw + S(2), lineH), AppTheme.TextPrimary, one);
-                    int x1 = left + lw + S(6), x2 = right - vw - S(10), ly = y + lineH - S(4);
+                    int x1 = colLeft + lw + S(6), x2 = right - vw - S(10), ly = y + lineH - S(4);
                     if (x2 > x1) using (var dp = new Pen(AppTheme.BorderStrong) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot }) g.DrawLine(dp, x1, ly, x2, ly);
                 }
                 y += lineH + S(6);
@@ -133,7 +143,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 var block = new Rectangle(S(5), y, Math.Max(1, width - S(5) - 1), blockH);
                 using (var br = new SolidBrush(AppTheme.Accent)) g.FillRectangle(br, block);
-                TextRenderer.DrawText(g, "TOTAL AMOUNT DUE", fLabel, new Rectangle(left, y + S(8), right - left, lineH), Color.White, oneL);
+                TextRenderer.DrawText(g, "TOTAL AMOUNT DUE", fLabel, new Rectangle(left, y + S(8), right - left, lineH), Color.White, one);
                 TextRenderer.DrawText(g, total ?? "", fBig, new Rectangle(left, y + S(8) + lineH + S(2), right - left, th), Color.White, one);
             }
             return y + blockH + S(14);

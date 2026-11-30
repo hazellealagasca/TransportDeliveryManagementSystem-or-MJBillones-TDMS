@@ -550,6 +550,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ("Order type", stops.Count > 1 || del.IsMultiDrop ? $"Multi-drop · {Math.Max(stops.Count, del.TotalStopsCount)} stores" : "Single drop", false),
                 ("No. of drops", (stops.Count > 0 ? stops.Count : Math.Max(1, del.TotalStopsCount)).ToString(), false),
                 ("Crate type", string.IsNullOrWhiteSpace(del.CargoType) ? "—" : del.CargoType, false),
+                ("Delivery type", string.IsNullOrWhiteSpace(del.DeliveryType) ? "REF" : del.DeliveryType, false),
                 ("Peak Season", del.IsPeak ? "Yes — peak season rate" : "No — regular rate", false),
                 ("Loading schedule", schedule != null ? $"{schedule.ScheduleNumber} ({schedule.Status})" : (del.LoadingScheduleId > 0 ? $"#{del.LoadingScheduleId}" : "—"), true)
             };

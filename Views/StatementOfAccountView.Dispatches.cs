@@ -438,6 +438,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var trucks = MJdatabase.GetTrucks();
             var reports = MJdatabase.GetTripReportsByDelivery();
             var tripTypes = MJdatabase.GetTripReportDeliveryTypes(); // Nov 10: REF / DRY is chosen on each trip report
+            var orderTypes = MJdatabase.GetDeliveryTypesById();      // Dec 1: ... or, when the report has none, on the dispatch order
             var invoices = MJdatabase.GetTripInvoices(); // Nov 7: the line's amount and fuel surcharge are the trip's service invoice, never worked out again here
             int trip = NextTripNumber();
             bool was = isBindingForm;
@@ -459,7 +460,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     // (Nov 9, later: the Amount is left EMPTY on purpose; the user types it, nothing is guessed.)
                     if (rate <= 0) unpriced++;
                     string did = del.Id.ToString();
-                    string tripType = tripTypes.TryGetValue(del.Id, out var tt) && tt.Length > 0 ? tt : (cbDeliveryType.SelectedIndex >= 0 ? cbDeliveryType.Text : "REF");
+                    string tripType = tripTypes.TryGetValue(del.Id, out var tt) && tt.Length > 0 ? tt : (orderTypes.TryGetValue(del.Id, out var ot) && ot.Length > 0 ? ot : "REF");
                     string trNo = reports.TryGetValue(del.Id, out var rep0) ? rep0.TripReportNumber : "";
                     if (lines.Count > 0)
                     {

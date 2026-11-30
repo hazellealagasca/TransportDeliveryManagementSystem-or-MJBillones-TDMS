@@ -71,7 +71,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
 
         /// <summary>
-        /// Next: step 1 needs the client, delivery type, a valid period, the client's TIN and at least one trip line; step 2 needs real amounts and the DR numbers.
+        /// Next: step 1 needs the client, a valid period, the client's TIN and at least one trip line; step 2 needs real amounts and the DR numbers.
         /// Same messages as Save. A statement opened view-only is never validated.
         /// </summary>
         private bool ValidateSoaStep(int step)
@@ -81,7 +81,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (step == 1)
             {
                 if (string.IsNullOrWhiteSpace(cbClient.Text)) return SoaWarn("Please select or enter the client company name.", "Missing input", cbClient);
-                if (cbDeliveryType.SelectedIndex < 0) return SoaWarn("Please choose the delivery type (REF or DRY).", "Missing input", cbDeliveryType);
                 if (dtpPeriodTo.Value.Date < dtpPeriodFrom.Value.Date) return SoaWarn("The period's end date is before its start date.", "Check the dates", dtpPeriodFrom);
                 var profile = ClientProfileDetails(cbClient.Text);
                 string tin = new string((profile.Found ? profile.Tin : txtClientTin.Text).Where(char.IsDigit).ToArray());
