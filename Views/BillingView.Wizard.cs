@@ -127,6 +127,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Right-to-left bar: Next first = far right (Issue / Update take its place on the last step).
             formKit.Actions.Controls.Add(wizard.NextButton);
             formKit.Actions.Controls.SetChildIndex(wizard.NextButton, 0);
+            // Dec 1: a For Collection invoice opened read-only shows "Collect payment →" in the bar (never Update).
+            btnCollectNow = new Button { Name = "btnCollectNow", Text = "Collect payment →", AutoSize = true, Height = Dpi(40), Margin = new Padding(Dpi(10), 0, 0, 0), Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), Visible = false };
+            UIThemeHelper.SetButtonRole(btnCollectNow, "primary");
+            btnCollectNow.Click += (s, e) => { if (selectedInvoice != null) CollectInvoice(selectedInvoice); };
+            formKit.Actions.Controls.Add(btnCollectNow);
+            formKit.Actions.Controls.SetChildIndex(btnCollectNow, 0);
             wizard.BuildLeftActions(pnlFormActionsBar);
             wizardHeader = wizard.BuildHeader();
             pnlFormBody.Controls.Add(wizardHeader);   // docked top: the last control added sits highest

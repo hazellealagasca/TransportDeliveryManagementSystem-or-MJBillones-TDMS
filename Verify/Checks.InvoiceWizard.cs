@@ -182,7 +182,7 @@ public static partial class Checks
     {
         Fresh(); RunBackfill();
         int paid = Seed.Invoice(Seed.Delivery(), 700m, PayStatus.Paid);
-        int open = Seed.Invoice(Seed.Delivery(), 800m, PayStatus.Unpaid);
+        int open = Seed.Invoice(Seed.Delivery(), 0m, PayStatus.Draft); // Dec 1: an Unpaid invoice is For Collection (view-only), so the editable one is an incomplete invoice
         return RunOnSta(() =>
         {
             SignInAsAdmin();
@@ -193,7 +193,7 @@ public static partial class Checks
             var save = FieldOf<Button>(view, "btnSave")!; var update = FieldOf<Button>(view, "btnUpdate")!; var next = IwGet<Button>(view, "btnNext");
             bool CanJump(int n) => (bool)T.GetMethod("CanJumpToStep", IwF)!.Invoke(view, new object[] { n })!;
             T.GetMethod("SetFormVisibility", IwF)!.Invoke(view, new object[] { true }); Pump(300);
-            // a saved, unpaid invoice
+            // a saved, editable (incomplete) invoice
             var o = MJdatabase.GetInvoices().First(i => i.Id == open);
             T.GetMethod("BindInvoiceToForm", IwF)!.Invoke(view, new object[] { o }); Pump(400);
             view.GoToStep(1); Pump(100);

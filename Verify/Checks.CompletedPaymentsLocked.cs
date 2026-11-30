@@ -136,6 +136,7 @@ public static partial class Checks
         Fresh(); RunBackfill();
         int paid = Seed.Invoice(Seed.Delivery(), 700m, PayStatus.Paid);
         int open = Seed.Invoice(Seed.Delivery(), 800m, PayStatus.Unpaid);
+        int editable = Seed.Invoice(Seed.Delivery(), 0m, PayStatus.Draft); // incomplete: not For Collection, still editable
         int voided = Seed.Invoice(Seed.Delivery(), 900m, PayStatus.Unpaid);
         MJdatabase.CancelInvoice(voided, typingMistake: false, "the client returned the paper invoice");
         string paidNo = Str("SELECT InvoiceNumber FROM Invoices WHERE Id=@i", ("@i", paid));
@@ -169,8 +170,12 @@ public static partial class Checks
             CpField<NumericUpDown>(view, "numTotalAmount").Value = 1m;
             typeof(BillingView).GetMethod("BtnUpdate_Click", CpF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(300);
             if (Convert.ToDecimal(Scalar("SELECT NetAmount FROM Invoices WHERE Id=@i", ("@i", paid)) ?? 0) != 700m) bad.Add("Update changed a Paid invoice");
-            // An open invoice still opens for editing.
-            var o = MJdatabase.GetInvoices().First(i => i.Id == open);
+            // Dec 1: a For Collection (Unpaid) invoice opens view-only; an incomplete one (no amount) still opens for editing.
+            var fc = MJdatabase.GetInvoices().First(i => i.Id == open);
+            typeof(BillingView).GetMethod("BindInvoiceToForm", CpF)!.Invoke(view, new object[] { fc }); Pump(300);
+            view.GoToStep(2); Pump(200);
+            if (!CpField<TextBox>(view, "txtInvoiceNumber").ReadOnly || CpField<Button>(view, "btnUpdate").Visible) bad.Add("a For Collection invoice can still be updated");
+            var o = MJdatabase.GetInvoices().First(i => i.Id == editable);
             typeof(BillingView).GetMethod("BindInvoiceToForm", CpF)!.Invoke(view, new object[] { o }); Pump(300);
             view.GoToStep(2); Pump(200); // the step form shows Update on its last step only
             if (CpField<TextBox>(view, "txtInvoiceNumber").ReadOnly || !CpField<Button>(view, "btnUpdate").Visible) bad.Add("an open invoice can no longer be edited");

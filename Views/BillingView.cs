@@ -321,7 +321,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (e.RowIndex < 0 || gridInvoices.Rows[e.RowIndex].DataBoundItem is not Invoice) return;
                 gridInvoices.ClearSelection();
                 gridInvoices.Rows[e.RowIndex].Selected = true;
-                SetFormVisibility(true);
+                OpenInvoiceFromList((Invoice)gridInvoices.Rows[e.RowIndex].DataBoundItem!); // Dec 1: For Collection goes to the receipt
             };
             ApplyInvoiceSource();
             SetFormVisibility(false);
@@ -816,6 +816,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (selectedInvoice != null && IsInvoiceLocked(selectedInvoice)) // Nov 24: a Paid invoice is complete and can't be edited
             {
+                if (IsForCollection(selectedInvoice)) { CollectInvoice(selectedInvoice); return; } // Dec 1: a For Collection invoice goes to its receipt, never updated
                 QuietBox.Show($"Invoice {selectedInvoice.InvoiceNumber} is paid. A completed invoice can't be edited.", "Invoice is complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -1127,10 +1128,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 m.Items.AddRange(RowMenu.Header($"🧾  Invoice {inv.InvoiceNumber}",
                     $"{RowMenu.Short(inv.ClientName, 28)} · {RowMenu.Money(inv.NetAmount)} · {StatusText.Billing(inv.Status, inv.NetAmount)} · due {Fmt.Short(inv.DueDate)}"));
                 m.Items.Add(RowMenu.Item("Open details", () => RecordDetailsDialog.ShowDetails(this, inv)));
-                    if (!isPaid) // Nov 24: a Paid (completed) invoice has no Edit
+                bool forColl = IsForCollection(inv);
+                if (!isPaid && !forColl) // Nov 24: a Paid (completed) invoice has no Edit; Dec 1: nor has a For Collection one (it goes to its receipt)
                     m.Items.Add(RowMenu.Item(isDraft && inv.NetAmount <= 0 ? "Complete this incomplete invoice" : "Edit invoice", () => { SetFormVisibility(true); txtInvoiceNumber.Focus(); }));
-                if (!isPaid && !isDraft) m.Items.Add(RowMenu.Good($"Collect payment in full ({RowMenu.Money(inv.NetAmount)})", () => OnRecordPaymentRequested?.Invoke(inv)));
-                if (paid > 0) m.Items.Add(RowMenu.Item($"Show payments ({RowMenu.Money(paid)} received)", () => FinanceHubView.Of(this)?.ShowCollections(inv.InvoiceNumber)));
+                if (forColl) m.Items.Add(RowMenu.Item("View invoice", () => { SetFormVisibility(true); }));
+                if (!isPaid && (forColl || !isDraft)) m.Items.Add(RowMenu.Good($"Collect payment →  new receipt ({RowMenu.Money(inv.NetAmount)})", () => CollectInvoice(inv)));                if (paid > 0) m.Items.Add(RowMenu.Item($"Show payments ({RowMenu.Money(paid)} received)", () => FinanceHubView.Of(this)?.ShowCollections(inv.InvoiceNumber)));
                 m.Items.Add(RowMenu.Item("Mark as sent to client", () =>
                 {
                     MJdatabase.LogDocumentIssue(MJdatabase.DocInvoice, inv.Id, inv.InvoiceNumber, inv.NetAmount, "Sent");

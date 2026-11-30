@@ -104,7 +104,7 @@ public static partial class Checks
         Fresh();
         MJdatabase.RunOneTimeMigrations();
         int d = Seed.Delivery(); Seed.TripReport(d);
-        int inv = Seed.Invoice(d, 500m, "Unpaid");
+        int inv = Seed.Invoice(d, 0m, "Draft"); // Dec 1: an Unpaid (For Collection) invoice can't be updated at all; an incomplete one is completed, and a 0.00 amount is still refused
         return RunOnSta(() =>
         {
             SignInAsAdmin();
@@ -125,8 +125,8 @@ public static partial class Checks
             host.Close();
             var after = MJdatabase.GetInvoices().First(i => i.Id == inv);
             var bad = new List<string>();
-            if (after.NetAmount != 500m) bad.Add("the amount changed to " + after.NetAmount);
-            if (after.Status != "Unpaid") bad.Add("the status became " + after.Status);
+            if (after.NetAmount != 0m) bad.Add("the amount changed to " + after.NetAmount);
+            if (after.Status != "Draft") bad.Add("the status became " + after.Status);
             if (boxes.Boxes.Count == 0) bad.Add("no message told the user the amount is needed");
             else if (!boxes.Boxes.Any(b => b.Contains("amount", StringComparison.OrdinalIgnoreCase))) bad.Add("message does not mention the amount: " + string.Join(" | ", boxes.Boxes));
             return string.Join("; ", bad);

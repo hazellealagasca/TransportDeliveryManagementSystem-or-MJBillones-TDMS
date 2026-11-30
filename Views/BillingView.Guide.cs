@@ -260,12 +260,31 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ScheduleBillGuide();
         }
         /// <summary>Nov 24: a Paid invoice is complete: its form is read-only (no Issue / Update, boxes locked).</summary>
-        internal static bool IsInvoiceLocked(Invoice inv) => RowMenu.Is(inv.Status, PayStatus.Paid);
+        internal static bool IsInvoiceLocked(Invoice inv) => RowMenu.Is(inv.Status, PayStatus.Paid) || IsForCollection(inv);
+        /// <summary>Dec 1: an issued invoice that is not paid or cancelled reads "For Collection" (same rule as the Status column: Unpaid, or an old Draft with an amount). It can't be updated: it goes to a Collection Receipt.</summary>
+        public static bool IsForCollection(Invoice inv) => RowMenu.Is(inv.Status, PayStatus.Unpaid) || (RowMenu.Is(inv.Status, PayStatus.Draft) && inv.NetAmount > 0);
         private bool billPaidLockApplied;
-        /// <summary>Locks the form for a Paid invoice (or frees what this lock locked when called with null / an editable invoice).</summary>
+        private Button? btnCollectNow;
+        /// <summary>Dec 1: a For Collection invoice is never edited: opens a new Collection Receipt for its statement (one receipt per statement) or, with no statement, for the invoice.</summary>
+        internal void CollectInvoice(Invoice inv)
+        {
+            var hub = FinanceHubView.Of(this);
+            if (hub != null)
+            {
+                if (inv.SoaId > 0) hub.ProceedToCollection(inv.SoaId); else hub.RecordPaymentFor(inv);
+            }
+            else OnRecordPaymentRequested?.Invoke(inv);
+        }
+        /// <summary>Opens an invoice row; a For Collection one opens view-only with "Collect payment →".</summary>
+        private void OpenInvoiceFromList(Invoice inv)
+        {
+            SetFormVisibility(true); // Dec 1: a For Collection invoice opens view-only (ApplyInvoiceLock) with a Collect payment → button
+        }
+        /// <summary>Locks the form for a Paid or For Collection invoice (or frees what this lock locked when called with null / an editable invoice).</summary>
         private void ApplyInvoiceLock(Invoice? inv)
         {
             bool lockIt = inv != null && IsInvoiceLocked(inv);
+            if (btnCollectNow != null) btnCollectNow.Visible = lockIt && inv != null && IsForCollection(inv);
             if (lockIt)
             {
                 billPaidLockApplied = true;
@@ -274,7 +293,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 saveVisWanted = false; updateVisWanted = false;
                 btnSave.Visible = false; btnUpdate.Visible = false; btnSave.Enabled = false; btnUpdate.Enabled = false;
                 wizardHeader?.Invalidate();
-                lblFormHeader.Text = $"Invoice #{inv!.InvoiceNumber} · paid (read only)";
+                lblFormHeader.Text = IsForCollection(inv!) ? $"Invoice #{inv!.InvoiceNumber} · for collection (read only)" : $"Invoice #{inv!.InvoiceNumber} · paid (read only)";
             }
             else if (billPaidLockApplied)
             {
@@ -340,7 +359,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             else
             {
-                if (IsInvoiceLocked(selectedInvoice!)) checks.Add(new PaymentCheck($"Invoice {selectedInvoice!.InvoiceNumber} is paid: a completed invoice can't be edited", false));
+                if (IsInvoiceLocked(selectedInvoice!)) checks.Add(new PaymentCheck(IsForCollection(selectedInvoice!) ? $"Invoice {selectedInvoice!.InvoiceNumber} is for collection: it can't be updated, collect its payment instead" : $"Invoice {selectedInvoice!.InvoiceNumber} is paid: a completed invoice can't be edited", false));
                 string locked = BillLockedClient();
                 bool clientOk = locked.Length == 0 ? client.Length > 0 : string.Equals(locked, client, StringComparison.OrdinalIgnoreCase);
                 checks.Add(new PaymentCheck(clientOk ? $"Client {client}" : locked.Length > 0 ? $"Client must stay {locked}" : "Choose the client", clientOk));

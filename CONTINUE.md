@@ -78,6 +78,7 @@ These live in Settings → Features & Pop-ups (code in `Functions\Features.cs`):
 
 | Date | Commit | Change |
 |---|---|---|
+| Dec 1 | (this commit) | Service Invoices: a For Collection invoice stays in the list and opens view-only (no updating) with a Collect payment → button that opens a new Collection Receipt for its statement (or the invoice). |
 | Dec 1 | (this commit) | Total bar (Statement of Account and other tape cards): TOTAL AMOUNT DUE caption right-aligned, directly above the amount. |
 | Dec 1 | (this commit) | Delivery type (REF/DRY) moved to the New Dispatch Order (step 1, after Temp Type; saved on the delivery); removed from the Statement of Account — trip reports default to it and the statement takes its type from its lines. |
 | Dec 1 | (this commit) | Collection receipt step 1: the breakdown and the TOTAL AMOUNT DUE label + amount sit together in a right-hand column (invoice style). |
