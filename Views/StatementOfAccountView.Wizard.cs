@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Database;
 using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions;
+using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Models;
 
 namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Views
 {
@@ -17,6 +18,19 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     public partial class StatementOfAccountView
     {
         private static readonly string[] SoaStepNames = { "Client & trips", "Trips & totals", "Sign-off & save" };
+
+        private Button? btnCollectSoa;
+
+        /// <summary>Dec 1: a statement that reads "For Collection" in the list (Unpaid, or an old Draft with an amount) and has service invoices to collect. Not Paid, Cancelled or without invoices.</summary>
+        public static bool IsSoaForCollection(StatementOfAccount soa)
+        {
+            if (soa == null || soa.Id <= 0) return false;
+            if (!StatusText.BillingText(soa.Status, soa.TotalAmount).StartsWith("For Collection", StringComparison.OrdinalIgnoreCase)) return false;
+            try { return MJdatabase.GetInvoicesForSoa(soa.Id).Count > 0; } catch (Exception ex) { ErrLog.Swallowed(ex); return false; }
+        }
+
+        /// <summary>Opens a new Collection Receipt for the statement (Payments &gt; Collection Receipts).</summary>
+        internal void CollectSoa(StatementOfAccount soa) => FinanceHubView.Of(this)?.ProceedToCollection(soa.Id);
 
         private FormWizard? wizard;
         private Control? wizardHeader;
@@ -136,6 +150,18 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Right-to-left bar: Next first = far right (Save takes its place on the last step).
             flowFormActions.Controls.Add(wizard.NextButton);
             flowFormActions.Controls.SetChildIndex(wizard.NextButton, 0);
+            // Dec 1: a For Collection statement opened view-only shows "Collection receipt →" on the last step, right of Print SOA (far right, the main action).
+            btnCollectSoa = MakeFormButton("Collection receipt →", "primary", Dpi(190));
+            btnCollectSoa.Name = "btnCollectSoa";
+            btnCollectSoa.AutoSize = true;
+            btnCollectSoa.Height = Dpi(40);
+            btnCollectSoa.Margin = new Padding(Dpi(10), 0, 0, 0);
+            btnCollectSoa.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btnCollectSoa.Visible = false;
+            btnCollectSoa.Click += (s, e) => { if (selectedSoa != null) CollectSoa(selectedSoa); };
+            flowFormActions.Controls.Add(btnCollectSoa);
+            flowFormActions.Controls.SetChildIndex(btnCollectSoa, 0);
+            wizard.AddLastStepButton(btnCollectSoa, () => soaViewOnly && selectedSoa != null && IsSoaForCollection(selectedSoa)); // last step only, never in edit mode
             wizard.BuildLeftActions(pnlFormActionsBar);
             wizardHeader = wizard.BuildHeader();
             pnlFormBody.Controls.Add(wizardHeader);   // docked top: the last control added sits highest

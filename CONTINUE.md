@@ -78,6 +78,7 @@ These live in Settings → Features & Pop-ups (code in `Functions\Features.cs`):
 
 | Date | Commit | Change |
 |---|---|---|
+| Dec 1 | (this commit) | View-only Statement of Account that is For Collection: 'Collection receipt →' button right of Print SOA (last step) opens a new receipt for it. |
 | Dec 1 | (this commit) | View-only For Collection invoice: no red 'to fix' check, no save button; step 1 → next step, step 2 → Collection receipt →. |
 | Dec 1 | (this commit) | Service Invoices: a For Collection invoice stays in the list and opens view-only (no updating) with a Collect payment → button that opens a new Collection Receipt for its statement (or the invoice). |
 | Dec 1 | (this commit) | Total bar (Statement of Account and other tape cards): TOTAL AMOUNT DUE caption right-aligned, directly above the amount. |
