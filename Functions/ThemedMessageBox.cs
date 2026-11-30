@@ -43,6 +43,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             (string Text, DialogResult Result)[]? custom = null, int customDefault = 0)
         {
             text ??= ""; caption ??= "";
+            // Technical text (SQLite, stack traces...) is never shown: plain message instead, details go to the error log.
+            text = FriendlyText(text, out bool technical);
+            if (technical && (caption.Length == 0 || caption.Contains("Error", StringComparison.OrdinalIgnoreCase))) caption = "Something went wrong";
             try
             {
                 // Always show on the UI thread (a background task asking would otherwise crash the window).
@@ -67,6 +70,47 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
 
 
+
+        private static readonly string[] TechnicalMarkers =
+        {
+            "SQLite Error", "SqliteException", "no such column", "no such table", "constraint failed", "database is locked", "Exception:",
+            "at Transport_Delivery", "Object reference not set", "Input string was not in a correct format", "Index was outside",
+            "The process cannot access the file"
+        };
+        private static bool schemaRepairTried;
+
+        /// <summary>Turns a message that contains technical text (SQLite errors, exceptions, stack traces) into a plain one and logs the original.
+        /// Normal text comes back unchanged with technical = false. A missing column/table also triggers a one-time schema upgrade.</summary>
+        public static string FriendlyText(string? text, out bool technical)
+        {
+            technical = false;
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            int at = -1;
+            foreach (var m in TechnicalMarkers)
+            {
+                int i = text.IndexOf(m, StringComparison.OrdinalIgnoreCase);
+                if (i >= 0 && (at < 0 || i < at)) at = i;
+            }
+            if (at < 0) return text;
+            technical = true;
+            try { AppLog.Info("ThemedMessageBox", "Technical text hidden from the user: " + text); } catch { }
+            if ((text.Contains("no such column", StringComparison.OrdinalIgnoreCase) || text.Contains("no such table", StringComparison.OrdinalIgnoreCase)) && !schemaRepairTried)
+            {
+                schemaRepairTried = true;
+                try { Database.MJdatabase.InitializeDatabase(); Database.MJdatabase.RunOneTimeMigrations(); }
+                catch (Exception ex) { try { AppLog.Swallowed(ex); } catch { } }
+            }
+            string head = text.Substring(0, at);
+            int colon = head.LastIndexOf(':');
+            if (colon >= 0) head = head.Substring(0, colon);
+            string first = head.Replace("\r", "").Split('\n')[0].Trim().TrimEnd('.', ':', ';', ',', '-').Trim();
+            string sentence;
+            if (first.Length == 0) sentence = "Something went wrong.";
+            else if (first.StartsWith("Failed to load ", StringComparison.OrdinalIgnoreCase)) sentence = "The " + first.Substring(15).Trim() + " could not be loaded.";
+            else if (first.StartsWith("Failed to ", StringComparison.OrdinalIgnoreCase)) sentence = "This could not be done: " + first.Substring(10).Trim() + ".";
+            else sentence = first + ".";
+            return sentence + "\n\nPlease try again. If it keeps happening, restart the app. The details were saved to the error log.";
+        }
 
         /// <summary>"DISPATCH NUMBER ALREADY EXISTS:" → "Dispatch number already exists:". Lines with numbers or codes are left alone.</summary>
         internal static string Calm(string s)

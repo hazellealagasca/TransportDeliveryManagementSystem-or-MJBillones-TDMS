@@ -70,6 +70,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static bool Suppressed { get; set; }
         public static void ShowToast(Control parent, string message, ToastType type = ToastType.Success)
         {
+            message = MessageBox.FriendlyText(message, out _);
             if (Suppressed) return;
             if (!Features.On(Features.Toasts)) return; // Settings → Features & Pop-ups → "Small notices in the corner"
             try

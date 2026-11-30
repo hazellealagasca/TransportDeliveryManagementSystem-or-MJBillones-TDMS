@@ -419,7 +419,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             else
             {
                 AfterLinesAdded();
-                ToastHelper.ShowToast(this, $"Added {specials.Count} special trip{(specials.Count == 1 ? "" : "s")} to the statement", ToastType.Success);
+                // Dec 1: no toast when trips are added — the row's "On this statement" column already shows it.
             }
             btnPickAllReady.Text = "Tick all ready";
         }

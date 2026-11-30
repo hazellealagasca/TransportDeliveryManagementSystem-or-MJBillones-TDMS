@@ -221,7 +221,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         public static void Publish(string title, string message, ToastType type = ToastType.Info, Control? contextControl = null, string? category = null, string? targetModule = null, string? targetRecordId = null)
         {
-            string finalCat = string.IsNullOrWhiteSpace(category) ? InferCategory(title, targetModule) : category;
+            message = MessageBox.FriendlyText(message, out _); title = MessageBox.FriendlyText(title, out _); string finalCat = string.IsNullOrWhiteSpace(category) ? InferCategory(title, targetModule) : category;
             string? finalMod = string.IsNullOrWhiteSpace(targetModule) ? InferTargetModule(title) : targetModule;
 
             var item = new SystemNotification

@@ -21,7 +21,7 @@ public static partial class Checks
         string which = a[1], png = a[3];
         int w = a.Length > 4 ? int.Parse(a[4]) : 1920, h = a.Length > 5 ? int.Parse(a[5]) : 1080;
         RealDb = a[2];
-        if (FromCopy() == null) { Console.WriteLine("no database"); return 2; }
+        if (FromCopy() == null) { Console.WriteLine("no database"); return 2; } MJdatabase.InitializeDatabase(); MJdatabase.RunOneTimeMigrations(); // upgrade the COPY's schema (never the original) before any view opens
         string r = RunOnSta(() =>
         {
             if (Environment.GetEnvironmentVariable("TDMS_SHOT_ZOOM") is string zs && float.TryParse(zs, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float zf)) { UiZoom.PersistToDisk = false; UiZoom.Set(zf); }

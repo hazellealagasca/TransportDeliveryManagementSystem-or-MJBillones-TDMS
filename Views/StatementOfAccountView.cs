@@ -923,17 +923,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (gridItems.Rows.Count == 0)
             {
                 lblItemsTotals.Text = "No trips yet. Import completed trips above, or add rows by hand.";
+                lblItemsTotals.Visible = true;
                 return;
             }
-            decimal amt = 0, fuel = 0;
             var trips = new HashSet<string>();
             int unpriced = 0;
             foreach (DataGridViewRow row in gridItems.Rows)
             {
                 if (row.IsNewRow) continue;
                 decimal.TryParse(row.Cells["colAmount"].Value?.ToString(), out var a);
-                decimal.TryParse(row.Cells["colFuel"].Value?.ToString(), out var f);
-                amt += a; fuel += f;
                 string trip = row.Cells["colTripNo"].Value?.ToString() ?? "";
                 if (trips.Add(trip) && a <= 0)
                 {
@@ -941,12 +939,18 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     unpriced++;
                 }
             }
-            string sumText = SoaShowsOldRule()   // saved before Nov 12: the fuel is outside the VAT, so the sum is not "VAT Inclusive"
-                ? $"Total Sales ₱{amt:N2} (VAT Inclusive) + Fuel Surcharge ₱{fuel:N2} (outside VAT) = ₱{amt + fuel:N2}"
-                : $"Total Sales ₱{amt:N2} + Fuel Surcharge ₱{fuel:N2} = ₱{amt + fuel:N2} (VAT Inclusive)";
-            lblItemsTotals.Text = $"{gridItems.Rows.Count} rows  ·  {trips.Count} trips  ·  {sumText}" +
-                                  (unpriced > 0 ? $"   ·   ⚠ {unpriced} trip{(unpriced == 1 ? "" : "s")} without an amount" : "");
-            lblItemsTotals.ForeColor = unpriced > 0 ? AppTheme.WarningText : AppTheme.TextSecondary;
+            // Dec 1: the rows/trips/total sales line is not shown; only the missing-amount warning
+            if (unpriced > 0)
+            {
+                lblItemsTotals.Text = $"⚠ {unpriced} trip{(unpriced == 1 ? "" : "s")} without an amount";
+                lblItemsTotals.ForeColor = AppTheme.WarningText;
+                lblItemsTotals.Visible = true;
+            }
+            else
+            {
+                lblItemsTotals.Text = "";
+                lblItemsTotals.Visible = false;
+            }
         }
         private void OpenNewStatement()
         {

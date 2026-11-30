@@ -8,7 +8,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 {
     /// <summary>
     /// The statement sheet's totals block, drawn under the trips table exactly like the printed statement: labels on the left,
-    /// the values under the Amount column, the fuel surcharge total beside the first line (it is already inside Total Sales). It follows the table's columns and scrolling.
+    /// the values under the Amount column. It follows the table's columns and scrolling.
     /// </summary>
     public sealed class SoaSheetTotalsPanel : Control
     {
@@ -49,9 +49,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             base.OnPaint(e);
             var g = e.Graphics;
-            if (!grid.Columns.Contains("colAmount") || !grid.Columns.Contains("colFuel")) return;
+            if (!grid.Columns.Contains("colAmount")) return;
             var amt = grid.GetColumnDisplayRectangle(grid.Columns["colAmount"]!.Index, true);
-            var fuel = grid.GetColumnDisplayRectangle(grid.Columns["colFuel"]!.Index, true);
             if (amt.Width <= 0) return;
             decimal[] v0 = values();
             bool old = IsOld;
@@ -73,12 +72,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 TextRenderer.DrawText(g, lines[i], f, Rectangle.Inflate(labelCell, -8, 0), AppTheme.TextPrimary, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 string val = i < v.Length ? v[i].ToString("N2", CultureInfo.InvariantCulture) : "";
                 TextRenderer.DrawText(g, val, f, Rectangle.Inflate(valCell, -8, 0), AppTheme.TextPrimary, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-                if (i == 0 && fuel.Width > 0)   // the fuel total sits beside the first line (as on the print)
-                {
-                    var fc = new Rectangle(fuel.Left, y, fuel.Width, h);
-                    g.DrawRectangle(line, fc.X, fc.Y, fc.Width - 1, fc.Height);
-                    TextRenderer.DrawText(g, v0.Length > 5 ? v0[5].ToString("N2", CultureInfo.InvariantCulture) : "", normal, Rectangle.Inflate(fc, -8, 0), AppTheme.TextPrimary, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-                }
             }
             if (old)
             {

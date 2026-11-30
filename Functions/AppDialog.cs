@@ -16,6 +16,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static void Show(IWin32Window? owner, string windowTitle, DialogTone tone, string heading, string body,
             string? path = null, string? note = null, string? details = null, string okText = "OK")
         {
+            // Technical text (SQLite, exceptions) is never shown; the plain message replaces it and the original goes to the error log.
+            heading = MessageBox.FriendlyText(heading, out _);
+            body = MessageBox.FriendlyText(body, out bool technicalBody);
+            if (technicalBody && tone == DialogTone.Error && windowTitle.Contains("Error", StringComparison.OrdinalIgnoreCase)) windowTitle = "Something went wrong";
             using var dlg = new Form
             {
                 Text = windowTitle,
