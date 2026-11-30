@@ -135,6 +135,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         /// <summary>Called after the step changed, with the new step number.</summary>
         public Action<int>? StepChanged { get; set; }
+        /// <summary>Replaces the Next button caption for a step when it returns text (a view-only form drops "& save").</summary>
+        public Func<int, string?>? NextTextOverride { get; set; }
 
         /// <summary>The step indicator; created on first use (Dock Top, 64 px).</summary>
         public WizardStepHeader Header => header ?? BuildHeader();
@@ -253,7 +255,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             BackButton.Visible = CurrentStep > 1;
             if (FirstStepButton != null) FirstStepButton.Visible = CurrentStep == 1;
             NextButton.Visible = !last;
-            if (!last) NextButton.Text = NextTextFor(CurrentStep);
+            if (!last) NextButton.Text = NextTextOverride?.Invoke(CurrentStep) ?? NextTextFor(CurrentStep);
             foreach (var (button, wanted) in lastStepButtons) button.Visible = last && wanted();
         }
     }

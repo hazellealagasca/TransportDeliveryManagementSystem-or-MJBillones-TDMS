@@ -284,7 +284,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void ApplyInvoiceLock(Invoice? inv)
         {
             bool lockIt = inv != null && IsInvoiceLocked(inv);
-            if (btnCollectNow != null) btnCollectNow.Visible = lockIt && inv != null && IsForCollection(inv);
             if (lockIt)
             {
                 billPaidLockApplied = true;
@@ -293,6 +292,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 saveVisWanted = false; updateVisWanted = false;
                 btnSave.Visible = false; btnUpdate.Visible = false; btnSave.Enabled = false; btnUpdate.Enabled = false;
                 wizardHeader?.Invalidate();
+                wizard?.Refresh(); // Dec 1: no "Amounts & save" on a view-only invoice
                 lblFormHeader.Text = IsForCollection(inv!) ? $"Invoice #{inv!.InvoiceNumber} · for collection (read only)" : $"Invoice #{inv!.InvoiceNumber} · paid (read only)";
             }
             else if (billPaidLockApplied)
@@ -359,7 +359,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             else
             {
-                if (IsInvoiceLocked(selectedInvoice!)) checks.Add(new PaymentCheck(IsForCollection(selectedInvoice!) ? $"Invoice {selectedInvoice!.InvoiceNumber} is for collection: it can't be updated, collect its payment instead" : $"Invoice {selectedInvoice!.InvoiceNumber} is paid: a completed invoice can't be edited", false));
+                if (IsInvoiceLocked(selectedInvoice!)) checks.Add(new PaymentCheck(IsForCollection(selectedInvoice!) ? $"Invoice {selectedInvoice!.InvoiceNumber} is for collection: view only, collect its payment" : $"Invoice {selectedInvoice!.InvoiceNumber} is paid: view only", true)); // Dec 1: viewing is not an error
                 string locked = BillLockedClient();
                 bool clientOk = locked.Length == 0 ? client.Length > 0 : string.Equals(locked, client, StringComparison.OrdinalIgnoreCase);
                 checks.Add(new PaymentCheck(clientOk ? $"Client {client}" : locked.Length > 0 ? $"Client must stay {locked}" : "Choose the client", clientOk));
@@ -397,6 +397,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 bool hasReason = txtBillAdjustReason.Text.Trim().Length >= StatementOfAccountView.MinAdjustReasonLength;
                 checks.Add(new PaymentCheck(hasReason ? "Adjustment reason given" : "Amount changed from the trip's figures — write the adjustment reason", hasReason));
             }
+            if (selectedInvoice != null && IsInvoiceLocked(selectedInvoice)) checks = checks.Select(c => c with { Passed = true, Warning = false }).ToList(); // Dec 1: viewing is not an error
             return checks;
         }
 
@@ -416,7 +417,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             billChecklist.SetChecks(checks);
             int fails = billChecklist.Failed, warns = billChecklist.Warnings;
             decimal net = numTotalAmount.Value + numFuel.Value;
-            billStrip.SetTotals(numTotalAmount.Value, numFuel.Value, billPaid, Math.Max(0, net - billPaid), fails, warns);
+            billStrip.SetTotals(numTotalAmount.Value, numFuel.Value, billPaid, Math.Max(0, net - billPaid), fails, warns, selectedInvoice != null && IsInvoiceLocked(selectedInvoice) ? "View only" : null);
             bool editing = selectedInvoice != null;
             var d = SelectedBillDelivery();
             bool soaMode = SoaModeOn;
@@ -428,6 +429,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     ? (soaChoices.Count > 0 ? $"{soaChoices.Count} statement{(soaChoices.Count == 1 ? " is" : "s are")} ready to invoice — pick one under Invoice & order." : "No Statement of Account is waiting for an invoice.")
                     : fails > 0 ? $"Review: {fails} item{(fails == 1 ? "" : "s")} to fix — see the checklist at the bottom." : "✓ Validated — Issue invoice bills the whole statement with 15-day terms.");
             }
+            else if (editing && IsInvoiceLocked(selectedInvoice!)) billStepper.SetProgress(4, $"Invoice {selectedInvoice!.InvoiceNumber} is view only.");
             else if (editing) billStepper.SetProgress(fails > 0 ? 3 : 4, fails > 0 ? $"Editing invoice {selectedInvoice!.InvoiceNumber}: {fails} to fix — see the checklist." : $"Invoice {selectedInvoice!.InvoiceNumber} is valid — Update invoice saves the changes.");
             else if (d == null) billStepper.SetProgress(completedDeliveries.Count > 0 ? 1 : 0, completedDeliveries.Count > 0
                 ? $"{completedDeliveries.Count} completed trip{(completedDeliveries.Count == 1 ? " is" : "s are")} ready — pick one under Invoice & order."

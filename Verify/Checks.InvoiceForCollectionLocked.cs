@@ -48,11 +48,28 @@ public static partial class Checks
             if (CpField<Button>(view, "btnUpdate").Visible || CpField<Button>(view, "btnSave").Visible) bad.Add("Issue / Update is shown");
             if (!CpField<Label>(view, "lblFormHeader").Text.Contains("for collection")) bad.Add("header: " + CpField<Label>(view, "lblFormHeader").Text);
             var collect = CpField<Button>(view, "btnCollectNow");
-            if (!collect.Visible) bad.Add("the Collect payment button is not shown");
+            if (!collect.Visible) bad.Add("the Collection receipt button is not shown on step 2");
+            if (!collect.Text.StartsWith("Collection receipt")) bad.Add("step 2 button reads '" + collect.Text + "'");
+            // Dec 1: viewing is not an error: no failing line, a neutral "View only" strip, and no "Amounts & save" / save button on any page.
+            var fcList = CpField<ValidationChecklist>(view, "billChecklist");
+            if (fcList.Failed != 0) bad.Add("the checklist has a failing line: " + string.Join(" | ", fcList.Checks.Where(c => !c.Passed).Select(c => c.Text)));
+            if (IwGet<Button>(view, "btnNext").Visible) bad.Add("the Next button is shown on step 2");
+            view.GoToStep(1); Pump(300);
+            var nextBtn = IwGet<Button>(view, "btnNext");
+            if (!nextBtn.Visible) bad.Add("no Next button on step 1");
+            if (nextBtn.Text.Contains("save", StringComparison.OrdinalIgnoreCase)) bad.Add("step 1 button reads '" + nextBtn.Text + "'");
+            if (collect.Visible) bad.Add("Collection receipt shows on step 1");
+            if (CpField<Button>(view, "btnSave").Visible || CpField<Button>(view, "btnUpdate").Visible) bad.Add("a save button shows on step 1");
+            nextBtn.PerformClick(); Pump(300);
+            if (view.CurrentWizardStep != 2) bad.Add("Next did not go to step 2 (on " + view.CurrentWizardStep + ")");
+            if (CpField<Button>(view, "btnSave").Visible || CpField<Button>(view, "btnUpdate").Visible) bad.Add("a save button shows on step 2");
+            var stripObj = CpField<object>(view, "billStrip");
+            var stripStatus = stripObj.GetType().GetField("status", CpF)?.GetValue(stripObj) as string;
+            if (stripStatus != "View only") bad.Add("the Checks figure reads '" + stripStatus + "' instead of View only");
             typeof(BillingView).GetMethod("BtnUpdate_Click", CpF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(300);
             if (Convert.ToDecimal(Scalar("SELECT NetAmount FROM Invoices WHERE Id=@i", ("@i", inv)) ?? 0) != 6321.43m) bad.Add("Update changed the invoice");
             if (collect.Visible) { collect.PerformClick(); Pump(800); }
-            if (hub.CurrentTabKey != "Collections") bad.Add("Collect payment did not land on the Collections tab (on " + hub.CurrentTabKey + ")");
+            if (hub.CurrentTabKey != "Collections") bad.Add("Collection receipt did not land on the Collections tab (on " + hub.CurrentTabKey + ")");
             // read the view that was prefilled, without selecting the tab again (that would reload it)
             var cached = (Dictionary<string, UserControl>)typeof(FinanceHubView).GetField("cachedViews", CpF)!.GetValue(hub)!;
             var coll = cached.TryGetValue("Collections", out var cv) ? cv as CollectionView : null;
