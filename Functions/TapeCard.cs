@@ -93,7 +93,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             using var sc = new Font("Segoe UI Semibold", 8.25F * UiZoomFactor);
             using var sv = new Font("Segoe UI Semibold", 24F * UiZoomFactor);
             using var sn = new Font("Segoe UI", 9F * UiZoomFactor);
-            TextRenderer.DrawText(g, slabLabel.ToUpperInvariant(), sc, new Rectangle(slab.Left + D(18), slab.Top + D(10), slab.Width - D(36), D(18)), ink, f);
+            TextRenderer.DrawText(g, slabLabel.ToUpperInvariant(), sc, new Rectangle(slab.Left + D(18), slab.Top + D(10), slab.Width - D(36), D(18)), ink, f | TextFormatFlags.Right);
             TextRenderer.DrawText(g, slabValue, sv, new Rectangle(slab.Left + D(18), slab.Top + D(26), slab.Width - D(36), D(38)), ink, f | TextFormatFlags.Right);
             TextRenderer.DrawText(g, slabNote, sn, new Rectangle(slab.Left + D(18), slab.Top + D(62), slab.Width - D(36), D(18)), ink, f | TextFormatFlags.Right);
         }
