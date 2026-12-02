@@ -24,7 +24,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static Control? CurrentField => IsShowing ? current!.field : null;
 
         /// <summary>Shows the bubble under the field. Never throws; with no usable field the message goes to a pop-up box instead.</summary>
-        public static void Show(Control field, string message)
+        public static void Show(Control field, string message) => ShowCore(field, null, message, true);
+
+        /// <summary>Dec 3: shows the bubble under a screen rectangle (e.g. a grid cell) of <paramref name="host"/>. Never falls back to a pop-up: returns false when it cannot be shown.</summary>
+        public static bool ShowAt(Control host, Rectangle screenRect, string message) => ShowCore(host, screenRect, message, false);
+
+        private static bool ShowCore(Control field, Rectangle? anchor, string message, bool popupFallback)
         {
             CloseAll();
             LastMessage = message;
@@ -32,22 +37,24 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             try { owner = field?.TopLevelControl as Form; } catch { }
             if (field == null || field.IsDisposed || !field.IsHandleCreated || !field.Visible || owner == null || owner.IsDisposed || !owner.Visible || owner.WindowState == FormWindowState.Minimized)
             {
-                MessageBox.Show(message, "Check this field", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                if (popupFallback) MessageBox.Show(message, "Check this field", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
             try
             {
-                var b = new ValidationBubble(field, owner, message);
+                var b = new ValidationBubble(field, owner, message) { anchor = anchor };
                 current = b;
                 b.Place();
                 b.Show(owner);
                 try { BubbleShown?.Invoke(field, message); } catch (Exception ex) { ErrLog.Swallowed(ex); }
+                return true;
             }
             catch (Exception ex)
             {
                 ErrLog.Swallowed(ex);
                 current = null;
-                MessageBox.Show(message, "Check this field", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (popupFallback) MessageBox.Show(message, "Check this field", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
         }
 
@@ -75,6 +82,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private readonly Font font;
         private readonly List<Action> unhook = new();
         private readonly System.Windows.Forms.Timer timer = new() { Interval = 6000 };
+        private Rectangle? anchor;
         private bool arrowUp = true;
         private int arrowX, bodyTop, bodyH, textW, textH;
 
@@ -168,7 +176,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         // ------------------------------------------------------------------ layout and paint
         private int Dp(int logical) => (int)Math.Round(logical * Math.Max(96, field.DeviceDpi) / 96.0);
 
-        private Rectangle FieldScreenRect() => field.RectangleToScreen(field.ClientRectangle);
+        private Rectangle FieldScreenRect() => anchor ?? field.RectangleToScreen(field.ClientRectangle);
 
         private void Place()
         {

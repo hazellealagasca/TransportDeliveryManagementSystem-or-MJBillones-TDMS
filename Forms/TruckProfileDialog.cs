@@ -357,7 +357,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbCat.SelectedIndex = 0;
             var txtOdoM = ProfileKit.Box("km reading"); txtOdoM.Width = fw; txtOdoM.Dock = DockStyle.None; txtOdoM.MaxLength = 7;
             var txtCost = ProfileKit.Box("0.00"); txtCost.Width = fw; txtCost.Dock = DockStyle.None;
-            txtCost.KeyPress += (s, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar) && !(e.KeyChar == '.' && !txtCost.Text.Contains('.'))) e.Handled = true; };
+            InputGuards.MoneyBox(txtCost);   // Dec 3: amount only, with the bubble; a paste keeps its number
             InputGuards.DigitsOnly(txtOdoM);
             var txtShop = ProfileKit.Box("Shop or mechanic"); txtShop.Width = fw; txtShop.Dock = DockStyle.None;
             ProfileKit.Suggest(txtShop, "maintenance-provider");

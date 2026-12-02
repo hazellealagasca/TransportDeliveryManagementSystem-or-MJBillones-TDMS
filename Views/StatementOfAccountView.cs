@@ -712,6 +712,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             gridItems.Columns["colDriver"]!.HeaderText = "Driver / Aide";
             // Only Amount and Fuel surcharge look editable; the other columns are grey (they are read-only on trip lines).
             foreach (var nm in new[] { "colDate", "colZone", "colDr", "colDest", "colType", "colPlate", "colTons", "colDrops", "colDriver" }) gridItems.Columns[nm]!.DefaultCellStyle.BackColor = Pal.C(248, 250, 252);
+            // Dec 3: Amount and Fuel surcharge take numbers only (letters / symbols are blocked with a bubble, a paste keeps its number). Registered before the live-totals hook below.
+            InputGuards.MoneyColumns(gridItems, "colAmount", "colFuel");
             // Live totals: every keystroke in Amount / Fuel surcharge is committed so the statement's computation updates while typing.
             gridItems.EditingControlShowing += (s, e) =>
             {
@@ -749,20 +751,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             DrCellSupport.Attach((MultiValueGrid)gridItems, "colDr", "colDrBtn",
                 row => (row.Cells["colDest"].Value?.ToString() ?? "").Trim(),
                 row => { RejectDuplicateSoaDrs(row); SizeItemsGrid(); });
-            gridItems.CellValidating += (s, e) =>
-            {
-                if (e.RowIndex < 0) return;
-                string col = gridItems.Columns[e.ColumnIndex].Name;
-                if (col is not ("colAmount" or "colFuel")) return;
-                string txt = (e.FormattedValue?.ToString() ?? "").Replace(",", "").Replace("₱", "").Trim();
-                if (txt.Length == 0) return;
-                if (!decimal.TryParse(txt, out var v) || v < 0)
-                {
-                    gridItems.Rows[e.RowIndex].ErrorText = "Enter an amount of 0 or more, e.g. 8500 or 8500.50";
-                    e.Cancel = true;
-                }
-                else gridItems.Rows[e.RowIndex].ErrorText = "";
-            };
             gridItems.CellEndEdit += (s, e) => { if (e.RowIndex >= 0) gridItems.Rows[e.RowIndex].ErrorText = ""; };
             gridItems.CellValueChanged += (s, e) =>
             {

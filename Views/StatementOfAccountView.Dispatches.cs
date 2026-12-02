@@ -807,6 +807,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (cbCol.Items.Count > 0) cbCol.SelectedIndex = Math.Clamp(startCol, 0, cbCol.Items.Count - 1);
             var lblVal = new Label { Text = "New value for all of them", Location = new Point(Dpi(18), Dpi(108)), Size = new Size(Dpi(400), Dpi(20)), ForeColor = AppTheme.TextSecondary };
             var txtVal = new TextBox { Location = new Point(Dpi(18), Dpi(130)), Size = new Size(Dpi(404), Dpi(28)), Font = new Font("Segoe UI", 10.5F) };
+            InputGuards.MoneyBox(txtVal, () => cbCol.SelectedIndex >= 0 && editable[cbCol.SelectedIndex].Name is "colAmount" or "colFuel" or "colDrops");   // Dec 3: amount columns take numbers only
             var ok = new Button { Text = "Apply", Size = new Size(Dpi(100), Dpi(36)), Location = new Point(Dpi(322), Dpi(176)), DialogResult = DialogResult.OK, FlatStyle = FlatStyle.Flat };
             var cancel = new Button { Text = "Cancel", Size = new Size(Dpi(100), Dpi(36)), Location = new Point(Dpi(214), Dpi(176)), DialogResult = DialogResult.Cancel, FlatStyle = FlatStyle.Flat };
             UIThemeHelper.SetButtonRole(ok, "primary");
