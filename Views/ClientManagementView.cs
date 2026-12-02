@@ -1022,12 +1022,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (string.IsNullOrWhiteSpace(txtContactNumber.Text)) missing.Add(("Contact number", txtContactNumber));
             if (!individual && string.IsNullOrWhiteSpace(txtEmail.Text)) missing.Add(("Email", txtEmail));
             if (string.IsNullOrWhiteSpace(txtClientAddress.Text)) missing.Add((individual ? "Drop-off address" : "Address", txtClientAddress));
-            foreach (var t in new[] { txtClientName, txtContactPerson, txtContactNumber, txtEmail, txtClientAddress }) t.BackColor = AppTheme.InputBack;
+            foreach (var t in new[] { txtClientName, txtContactPerson, txtContactNumber, txtEmail, txtClientAddress, txtClientTin }) { MissingInput.Clear(t); t.BackColor = AppTheme.InputBack; }
             if (missing.Count > 0)
             {
-                foreach (var m in missing) m.Box.BackColor = AppTheme.DangerSoft;
-                MessageBox.Show("Please fill in these required fields (blank or spaces-only isn't accepted):\n\n• " + string.Join("\n• ", missing.Select(m => m.Label)), "Client", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                missing[0].Box.Focus();
+                // Dec 2: a bubble under the first empty box (no OK pop-up); every empty box gets the red outline
+                foreach (var m in missing.Skip(1)) MissingInput.Mark(m.Box);
+                MissingInput.Show(missing[0].Box, $"Please fill in the {missing[0].Label} (blank or spaces-only isn't accepted)." + (missing.Count > 1 ? $" Also needed: {string.Join(", ", missing.Skip(1).Select(m => m.Label))}." : ""), FindForm(), caption: "Check this field");
                 return false;
             }
             var personBox = individual ? txtClientName : txtContactPerson;
@@ -1052,29 +1052,27 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             string tinDigits = new string(txtClientTin.Text.Where(char.IsDigit).ToArray());
             if (!individual && tinDigits.Length == 0)
             {
-                txtClientTin.BackColor = AppTheme.DangerSoft;
-                MessageBox.Show("The client's TIN is required (e.g. 006-896-371-000). It is printed on the statement and the invoice.", "Client", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtClientTin.Focus();
+                MissingInput.Show(txtClientTin, "The client's TIN is required (e.g. 006-896-371-000). It is printed on the statement and the invoice.", FindForm(), caption: "Check this field");
                 return false;
             }
-            if (tinDigits.Length > 0 && tinDigits.Length != 9 && tinDigits.Length != 12)
+            string? tinProblem = InputRules.TinProblem(txtClientTin.Text);
+            if (tinProblem != null)
             {
-                MessageBox.Show("The TIN should have 9 digits (or 12 with the branch code), e.g. 006-896-371-000.", "Client", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtClientTin.Focus();
+                MissingInput.Show(txtClientTin, tinProblem, FindForm(), caption: "Check this field", isFilled: () => InputRules.TinProblem(txtClientTin.Text) == null && !string.IsNullOrWhiteSpace(txtClientTin.Text));
                 return false;
             }
             string email = txtEmail.Text.Trim();
-            if (email.Length > 0 && !Fmt.IsValidEmail(email))
+            string? emailProblem = InputRules.EmailProblem(email);
+            if (emailProblem != null)
             {
-                MessageBox.Show("Please check the email address. It should look like name@company.com.", "Client", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtEmail.Focus();
+                MissingInput.Show(txtEmail, emailProblem, FindForm(), caption: "Check this field", isFilled: () => InputRules.EmailProblem(txtEmail.Text) == null && !string.IsNullOrWhiteSpace(txtEmail.Text));
                 return false;
             }
             string phone = InputRules.Tidy(txtContactNumber.Text);
-            if (phone.Length > 0 && !SecurityHelper.IsValidPhone(phone))   // Nov 17: 11 digits starting with 09
+            string? phoneProblem = InputRules.PhoneProblem(phone);   // Nov 17: 11 digits starting with 09
+            if (phoneProblem != null)
             {
-                MessageBox.Show("The contact number must be 11 digits starting with 09 (e.g. 09171234567).", "Client", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtContactNumber.Focus();
+                MissingInput.Show(txtContactNumber, phoneProblem, FindForm(), caption: "Check this field", isFilled: () => InputRules.PhoneProblem(txtContactNumber.Text) == null && !string.IsNullOrWhiteSpace(txtContactNumber.Text));
                 return false;
             }
             var clash = allClients.FirstOrDefault(c => string.Equals(System.Text.RegularExpressions.Regex.Replace(c.CompanyName.Trim(), @"\s+", " "), name, StringComparison.OrdinalIgnoreCase) && (isNewClient || selectedClient == null || c.Id != selectedClient.Id));

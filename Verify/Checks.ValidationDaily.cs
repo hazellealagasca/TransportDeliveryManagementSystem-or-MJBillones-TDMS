@@ -44,9 +44,13 @@ public static partial class Checks
                     f.DialogResult = f.Text == "No stores or delivery routes yet" || f.Text == "No stores yet" ? DialogResult.Yes : DialogResult.Cancel; f.Close();
                 }
             };
+            // Dec 2: a missing / wrong input now shows a bubble under the field instead of a pop-up; it is recorded here like a box so the checks read its message
+            onBubble = (f, msg) => { Boxes.Add("[Bubble] " + msg); };
+            ValidationBubble.BubbleShown += onBubble;
             timer.Start();
         }
-        public void Dispose() { timer.Stop(); timer.Dispose(); }
+        private readonly Action<Control, string> onBubble;
+        public void Dispose() { timer.Stop(); timer.Dispose(); ValidationBubble.BubbleShown -= onBubble; ValidationBubble.CloseAll(); }
     }
 
     [Check]

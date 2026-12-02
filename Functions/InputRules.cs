@@ -64,6 +64,39 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             return Fmt.IsValidEmail(email);
         }
 
+        /// <summary>Dec 2: what is wrong with an email (browser-like wording), or null when it is blank (optional) or fine.</summary>
+        public static string? EmailProblem(string? email)
+        {
+            string e = (email ?? "").Trim();
+            if (e.Length == 0) return null;
+            int at = e.IndexOf('@');
+            if (at < 0) return $"Please include an '@' in the email address. '{e}' is missing an '@'.";
+            if (e.IndexOf('@', at + 1) >= 0) return $"A part following '@' should not contain the symbol '@'. '{e}' has more than one '@'.";
+            if (e.Any(char.IsWhiteSpace)) return "Please remove the spaces from the email address.";
+            string local = e.Substring(0, at), domain = e.Substring(at + 1);
+            if (local.Length == 0) return $"Please enter a part followed by '@'. '{e}' is incomplete.";
+            if (domain.Length == 0) return $"Please enter a part following '@'. '{e}' is incomplete.";
+            if (!domain.Contains('.')) return $"Please add a domain ending such as .com after '@'. '{e}' is incomplete (e.g. name@company.com).";
+            if (!Fmt.IsValidEmail(e)) return $"Please enter a valid email address. '{e}' should look like name@company.com.";
+            return null;
+        }
+
+        /// <summary>Dec 2: message for a contact number that is filled but not a mobile number (11 digits starting with 09); null when blank or fine.</summary>
+        public static string? PhoneProblem(string? phone)
+        {
+            string p = Tidy(phone);
+            if (p.Length == 0) return null;
+            return SecurityHelper.IsValidPhone(p) ? null : "Please enter an 11-digit mobile number starting with 09, e.g. 09171234567.";
+        }
+
+        /// <summary>Dec 2: message for a TIN that is filled but not 9 digits (or 12 with the branch code); null when blank or fine. A blank TIN is not checked here.</summary>
+        public static string? TinProblem(string? tin)
+        {
+            int n = (tin ?? "").Count(char.IsDigit);
+            if (n == 0) return null;
+            return n == 9 || n == 12 ? null : "Please enter the TIN as 000-000-000 or 000-000-000-000.";
+        }
+
         /// <summary>A person's name as typed in a contact-person box: letters, spaces, period, comma (for "Last, First"), hyphen and apostrophe only (no digits).</summary>
         public static bool IsValidPersonName(string? name)
         {

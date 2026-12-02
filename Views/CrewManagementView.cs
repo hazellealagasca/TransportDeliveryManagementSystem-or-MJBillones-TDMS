@@ -668,8 +668,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string contact = txtContact.Text.Trim();
                 if (!string.IsNullOrEmpty(contact) && !SecurityHelper.IsValidPhone(contact))
                 {
-                    MessageBox.Show("The contact number must be 11 digits starting with 09 (e.g. 09171234567).", "Invalid Contact #", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtContact.Focus();
+                    MissingInput.Show(txtContact, InputRules.PhoneProblem(contact) ?? "Please enter an 11-digit mobile number starting with 09, e.g. 09171234567.", FindForm(), caption: "Check this field", isFilled: () => InputRules.PhoneProblem(txtContact.Text) == null && !string.IsNullOrWhiteSpace(txtContact.Text));
                     return;
                 }
 
@@ -759,8 +758,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string contact = txtContact.Text.Trim();
                 if (!string.IsNullOrEmpty(contact) && !SecurityHelper.IsValidPhone(contact))
                 {
-                    MessageBox.Show("The contact number must be 11 digits starting with 09 (e.g. 09171234567).", "Invalid Contact #", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtContact.Focus();
+                    MissingInput.Show(txtContact, InputRules.PhoneProblem(contact) ?? "Please enter an 11-digit mobile number starting with 09, e.g. 09171234567.", FindForm(), caption: "Check this field", isFilled: () => InputRules.PhoneProblem(txtContact.Text) == null && !string.IsNullOrWhiteSpace(txtContact.Text));
                     return;
                 }
 

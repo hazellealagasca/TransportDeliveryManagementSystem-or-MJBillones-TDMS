@@ -144,12 +144,26 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ScrollTo(field);
                 Mark(field, isFilled);
             }
-            MessageBox.Show(owner, message, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            if (field == null || field.IsDisposed) return;
+            if (field == null || field.IsDisposed)
+            {
+                MessageBox.Show(owner, message, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            // Dec 2: no OK pop-up: the message is a small bubble under the field, which keeps the caret
             FocusField(field, goTo);
+            ValidationBubble.Show(field, message);
             if (field.IsHandleCreated)
             {
-                try { field.BeginInvoke(new Action(() => { if (!field.IsDisposed) FocusField(field, null); })); } catch (Exception ex) { ErrLog.Swallowed(ex); }
+                try
+                {
+                    field.BeginInvoke(new Action(() =>
+                    {
+                        if (field.IsDisposed) return;
+                        if (!field.Focused) FocusField(field, null);
+                        if (ValidationBubble.CurrentField == field) ValidationBubble.Reposition();   // the layout has settled
+                    }));
+                }
+                catch (Exception ex) { ErrLog.Swallowed(ex); }
             }
         }
 

@@ -1359,8 +1359,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     string contactNumber = txtContactNumber.Text.Trim();
                     if (!string.IsNullOrEmpty(contactNumber) && !SecurityHelper.IsValidPhone(contactNumber))
                     {
-                        MessageBox.Show("Please enter a valid Philippine contact number (e.g. 09123456789 or +639123456789).", "Invalid Contact Number", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        txtContactNumber.Focus();
+                        MissingInput.Show(txtContactNumber, InputRules.PhoneProblem(contactNumber) ?? "Please enter an 11-digit mobile number starting with 09, e.g. 09171234567.", FindForm(), caption: "Check this field", isFilled: () => InputRules.PhoneProblem(txtContactNumber.Text) == null && !string.IsNullOrWhiteSpace(txtContactNumber.Text));
                         return;
                     }
                     ClientCompany client = new ClientCompany
@@ -1460,8 +1459,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     string contactNumber = txtContactNumber.Text.Trim();
                     if (!string.IsNullOrEmpty(contactNumber) && !SecurityHelper.IsValidPhone(contactNumber))
                     {
-                        MessageBox.Show("Please enter a valid Philippine contact number (e.g. 09123456789 or +639123456789).", "Invalid Contact Number", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        txtContactNumber.Focus();
+                        MissingInput.Show(txtContactNumber, InputRules.PhoneProblem(contactNumber) ?? "Please enter an 11-digit mobile number starting with 09, e.g. 09171234567.", FindForm(), caption: "Check this field", isFilled: () => InputRules.PhoneProblem(txtContactNumber.Text) == null && !string.IsNullOrWhiteSpace(txtContactNumber.Text));
                         return;
                     }
                     if (renamed) MJdatabase.RenameClient(editingOriginal, val);
