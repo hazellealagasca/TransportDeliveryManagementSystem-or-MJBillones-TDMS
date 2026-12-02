@@ -78,6 +78,7 @@ These live in Settings → Features & Pop-ups (code in `Functions\Features.cs`):
 
 | Date | Commit | Change |
 |---|---|---|
+| Dec 3 | (this commit) | Trip report: a "Received by" cell holding digits (or a non-number in a crate-count cell) no longer traps the focus in the grid (cancelled CellValidating): the sign-off boxes could not be clicked or typed into after a failed Next/Save. The bad value is put back on leaving the cell. Check: TripSignOffTyping. |
 | Dec 2 | (this commit) | Missing / wrong inputs show a small bubble under the field (no OK pop-up); email '@', contact number and TIN format checked the same way. |
 | Dec 1 | (this commit) | View-only Statement of Account that is For Collection: 'Collection receipt →' button right of Print SOA (last step) opens a new receipt for it. |
 | Dec 1 | (this commit) | View-only For Collection invoice: no red 'to fix' check, no save button; step 1 → next step, step 2 → Collection receipt →. |

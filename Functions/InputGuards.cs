@@ -110,13 +110,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (!UnsignedInt.IsMatch(v))
                 {
                     grid.Rows[e.RowIndex].ErrorText = $"{grid.Columns[e.ColumnIndex].HeaderText.Replace("✎", "").Trim()} must be a whole number (0 or more).";
-                    e.Cancel = true;
+                    // Dec 3: no e.Cancel: a cancelled validation traps the focus in the grid (no other box can be clicked); CellEndEdit puts the old value back
                 }
+            };
+            var beforeEdit = new Dictionary<(int, int), string>();
+            grid.CellBeginEdit += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && names.Contains(grid.Columns[e.ColumnIndex].Name))
+                    beforeEdit[(e.RowIndex, e.ColumnIndex)] = (grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value?.ToString() ?? "").Trim();
             };
             grid.CellEndEdit += (s, e) =>
             {
                 if (e.RowIndex < 0 || e.ColumnIndex < 0 || !names.Contains(grid.Columns[e.ColumnIndex].Name)) return;
                 var cell = grid.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                if (!string.IsNullOrWhiteSpace(cell.Value?.ToString()) && !UnsignedInt.IsMatch(cell.Value!.ToString()!.Trim()))
+                    cell.Value = beforeEdit.TryGetValue((e.RowIndex, e.ColumnIndex), out var old) && UnsignedInt.IsMatch(old) ? old : "0";   // Dec 3: a non-number is put back
                 if (string.IsNullOrWhiteSpace(cell.Value?.ToString())) cell.Value = "0";
             };
         }
@@ -144,8 +152,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (v.Length > 0 && v.Any(char.IsDigit))
                 {
                     grid.Rows[e.RowIndex].ErrorText = $"{grid.Columns[e.ColumnIndex].HeaderText.Replace("✎", "").Trim()} must be a person's name: letters only, no numbers.";
-                    e.Cancel = true;
+                    // Dec 3: no e.Cancel (it traps the focus in the grid); CellEndEdit puts the old value back
                 }
+            };
+            var nameBefore = new Dictionary<(int, int), string>();
+            grid.CellBeginEdit += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && names.Contains(grid.Columns[e.ColumnIndex].Name))
+                    nameBefore[(e.RowIndex, e.ColumnIndex)] = (grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value?.ToString() ?? "").Trim();
+            };
+            grid.CellEndEdit += (s, e) =>
+            {
+                if (e.RowIndex < 0 || e.ColumnIndex < 0 || !names.Contains(grid.Columns[e.ColumnIndex].Name)) return;
+                var cell = grid.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                if ((cell.Value?.ToString() ?? "").Any(char.IsDigit))
+                    cell.Value = nameBefore.TryGetValue((e.RowIndex, e.ColumnIndex), out var old) && !old.Any(char.IsDigit) ? old : "";   // Dec 3: a name with numbers is put back
             };
         }
         /// <summary>A grid column whose values must be unique (case-insensitive), checked while typing.</summary>
