@@ -612,8 +612,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         b.Click += (s, e) => a();
                         return b;
                     }
-                    done.Controls.Add(Act("📝  Trip report", "secondary", () => OnTripReportRequested?.Invoke(del.Id, del.DispatchNumber)));
-                    done.Controls.Add(Act("🖨  Print trip report", "secondary", () => PrintHelper.PrintOfficialTripReport(del.Id, del.DispatchNumber)));
+                    done.Controls.Add(Act("📝  Trip Report", "secondary", () => PrintHelper.PrintOfficialTripReport(del.Id, del.DispatchNumber)));
                     done.Controls.Add(Act("🖨  Print dossier", "secondary", () => PrintHelper.PrintEndToEndDeliveryDossier(del.Id, del.DispatchNumber)));
                     if (Features.On(Features.Incidents)) done.Controls.Add(Act("⚠  Incidents", "secondary", () => OnIncidentsRequested?.Invoke(del.Id, del.DispatchNumber)));
                     stack.Controls.Add(done);
