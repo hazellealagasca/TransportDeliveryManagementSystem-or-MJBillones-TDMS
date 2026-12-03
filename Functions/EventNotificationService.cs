@@ -355,7 +355,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 return "Payments";
             }
-            if (t.Contains("trip") || t.Contains("dispatch") || t.Contains("loading") || t.Contains("incident") || t.Contains("order") || t.Contains("crate") || t.Contains("client") || t.Contains("rate matrix"))
+            if (t.Contains("trip") || t.Contains("dispatch") || t.Contains("loading") || t.Contains("incident") || t.Contains("order") || t.Contains("crate") || t.Contains("client"))
             {
                 return "Operations";
             }

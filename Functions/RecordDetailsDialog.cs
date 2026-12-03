@@ -541,7 +541,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             else if (record is RateMatrix rm)
             {
                 title = $"🏷️ Rate: {rm.RouteName}";
-                subtitle = $"Delivery Rate Matrix • Destination: {rm.Destination}";
+                subtitle = $"Delivery rate • Destination: {rm.Destination}";
                 statusBadge = rm.IsPeakSeason ? "Peak Season" : "Regular";
                 badgeBg = rm.IsPeakSeason ? Pal.C(254, 243, 199) : Pal.C(220, 252, 231);
                 badgeFg = rm.IsPeakSeason ? Pal.C(180, 83, 9) : Pal.C(22, 101, 52);

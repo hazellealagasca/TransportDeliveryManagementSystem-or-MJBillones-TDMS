@@ -187,13 +187,13 @@ public static partial class Checks
         var rh = new ResourcesHubView();
         ZnTabs(c, "Resources", rh, rh.SelectTab, "Trucks", "Crew", "CrewHistory", "IncidentLog");
         var mh = new MasterDataHubView();
-        ZnTabs(c, "MasterData", mh, mh.SelectTab, "Clients", "Routes", "Rates", "Archive", "History");
+        ZnTabs(c, "MasterData", mh, mh.SelectTab, "Clients", "Routes", "Archive", "History");
     });
 
     private static string ZnSettings(float z) => ZnGroup(z, c =>
     {
         var sv = new SettingsView(SessionContext.ActiveUser, "Features");
-        ZnTabs(c, "Settings", sv, sv.SelectTab, "Features", "RateMatrix", "Categories", "Users", "Reports", "Appearance", "Customization", "PrintLayouts", "AuditTrail", "Backup");
+        ZnTabs(c, "Settings", sv, sv.SelectTab, "Features", "Categories", "Users", "Reports", "Appearance", "Customization", "PrintLayouts", "AuditTrail", "Backup");
     });
 
     private static string ZnForms(float z) => ZnGroup(z, c =>

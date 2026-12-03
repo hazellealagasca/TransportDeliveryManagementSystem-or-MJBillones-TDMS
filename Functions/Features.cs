@@ -50,7 +50,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static event Action<string>? Changed;
         public static bool On(string key)
         {
-            if (key == SpecialTrips || key == Incidents) return false;   // Nov 10: special trips are hidden everywhere (tab, buttons, lists, search)
+            if (key == SpecialTrips || key == Incidents || key == RateMatrix) return false;   // Nov 10: special trips are hidden everywhere (tab, buttons, lists, search); Dec 4: so is the Rate Matrix (rates stay saved)
             lock (gate)
             {
                 if (cache.TryGetValue(key, out bool v)) return v;

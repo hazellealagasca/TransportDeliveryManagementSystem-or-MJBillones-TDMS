@@ -60,10 +60,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             billStepper = new WorkflowStepper("Dispatch created", "Trip report completed", "Invoice filled from trip", "Review", "Validated & ready");
             billHelp = new HelpDrawer("How this works",
                 "0. New service invoice bills a Statement of Account: pick the statement and its client, trips and amounts (freight, fuel, withholding, total due) fill in and are locked. Type only the Service Invoice No. One invoice bills the whole statement. Tick \"Bill one trip directly\" to use the trip form below instead.\n" +
-                "1. Only completed dispatches with a saved trip report appear in the list — the invoice is filled from the trip (client, trip report, amount from the Rate Matrix). Once the trip is picked it is fixed; Clear form frees it.\n" +
+                "1. Only completed dispatches with a saved trip report appear in the list — the invoice is filled from the trip (client, trip report, amount). Once the trip is picked it is fixed; Clear form frees it.\n" +
                 "2. A trip is billed once: either on a statement of account or on a direct invoice here. Trips already on a statement don't appear.\n" +
                 "3. The client is always the trip's client. The statement of account reads this invoice's amount and fuel surcharge, so type them here, once.\n" +
-                "4. If you change the amount from the Rate Matrix's figure, write the adjustment reason — it is kept with the invoice and in the audit log. There are no deductions on an invoice.\n" +
+                "4. If you change the amount the trip started with, write the adjustment reason — it is kept with the invoice and in the audit log. There are no deductions on an invoice.\n" +
                 "5. All checks must be green before Issue invoice. Payments are then recorded in full in Collection Receipts (no part payments).");
             billChecklist = new ValidationChecklist();
             formKit.AddBodyTop(new Panel { Height = Dpi(8), BackColor = AppTheme.Canvas });
@@ -116,7 +116,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (t.Contains("trip", StringComparison.OrdinalIgnoreCase) || t.Contains("dispatch", StringComparison.OrdinalIgnoreCase)) return cbDelivery;
             if (t.Contains("client", StringComparison.OrdinalIgnoreCase)) return cbClient;
             if (t.Contains("fuel", StringComparison.OrdinalIgnoreCase)) return numFuel;
-            if (t.Contains("amount", StringComparison.OrdinalIgnoreCase) || t.Contains("Rate Matrix", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Total", StringComparison.OrdinalIgnoreCase)) return numTotalAmount;
+            if (t.Contains("amount", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Total", StringComparison.OrdinalIgnoreCase)) return numTotalAmount;
             return null;
         }
         /// <summary>
@@ -186,7 +186,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (!string.IsNullOrWhiteSpace(tr.StoreManagerName)) rows.Add(("Received by", tr.StoreManagerName.Trim()));
             }
             if (billExpected.TryGetValue(d.Id, out var exp) && exp > 0)
-                billTape.Set("The trip being billed", rows, "Amount from the Rate Matrix", "₱" + exp.ToString("N2"), "the fuel surcharge is typed on the invoice");
+                billTape.Set("The trip being billed", rows, "Amount", "₱" + exp.ToString("N2"), "the fuel surcharge is typed on the invoice");
             else billTape.Set("The trip being billed", rows, "", "", "");
         }
         private void ScheduleBillGuide()

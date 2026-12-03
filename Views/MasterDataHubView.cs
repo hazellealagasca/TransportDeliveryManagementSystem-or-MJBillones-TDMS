@@ -29,16 +29,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             AddTab("Clients", "🏢  Clients", () => new ClientManagementView());
             AddTab("Routes", "🗺️  Delivery Routes", () => new DeliveryRoutesView());
-            AddTab("Rates", "🏷️  Rate Matrix", () => new RateMatrixView());
             AddTab("Archive", "🗄️  Archive", () => new MasterDataArchiveView());
-            AddTab("History", "📜  Master Data History", () => new ModuleHistoryView("Master data history", new[] { "Clients", "DeliveryRoutes", "ClientStores", "RateMatrix" }, isAdminOnly: true));
-            // Settings → Features & Pop-ups can hide the Rate Matrix; its rates stay saved for when it is turned back on.
+            AddTab("History", "📜  Master Data History", () => new ModuleHistoryView("Master data history", new[] { "Clients", "DeliveryRoutes", "ClientStores" }, isAdminOnly: true));
+            // Dec 4: the Rate Matrix is hidden everywhere (its saved rates are kept).
             Features.Bind(this, () =>
             {
                 ApplyAccess();
-                if (!Features.On(Features.RateMatrix) && Equals(activeTabBtn?.Tag, "Rates")) SelectTab("Clients");
                 if (!Features.On(Features.DeliveryRoutes) && Equals(activeTabBtn?.Tag, "Routes")) SelectTab("Clients");   // Nov 19
-            }, Features.RateMatrix, Features.DeliveryRoutes);
+            }, Features.DeliveryRoutes);
         }
 
         private void AddTab(string key, string title, Func<UserControl> viewFactory)
@@ -95,13 +93,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             foreach (var kv in tabButtons) if (kv.Value.Visible) return kv.Key;
             return null;
         }
-        private static bool FeatureAllows(string key) => (key != "Rates" || Features.On(Features.RateMatrix)) && (key != "Routes" || Features.On(Features.DeliveryRoutes));   // Nov 19: Routes tab only when delivery routes are on
+        private static bool FeatureAllows(string key) => (key != "Routes" || Features.On(Features.DeliveryRoutes));   // Nov 19: Routes tab only when delivery routes are on
         public void SelectTab(string key)
         {
+            if (key == "Rates") key = "Clients";   // Dec 4: no Rate Matrix tab; falls back to Clients without a message
             if (!tabButtons.ContainsKey(key) || !cachedViews.ContainsKey(key))
                 return;
 
-            if (key == "Rates" && !Features.On(Features.RateMatrix)) { Features.TellOff(this, "The Rate Matrix"); key = "Clients"; }
             if (key == "Routes" && !Features.On(Features.DeliveryRoutes)) { Features.TellOff(this, "Delivery routes"); key = "Clients"; }   // Nov 19
             var allowed = AllowedTab(key);
             if (allowed == null || !cachedViews.ContainsKey(allowed)) return;

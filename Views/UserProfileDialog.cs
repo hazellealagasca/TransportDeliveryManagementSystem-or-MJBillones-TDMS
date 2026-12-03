@@ -147,7 +147,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Area(SessionContext.CanAccessOperations, "Operations", "Dispatch, loading orders, trip and incident reports");
             Area(SessionContext.CanAccessFinance, "Finance", "Billing, collections, statements of account");
             Area(SessionContext.CanAccessResources, "Resources", "Trucks, crew, crew trip and resource history");
-            Area(SessionContext.CanAccessMasterData, "Master data", "Clients, delivery routes, rate matrix, categories");
+            Area(SessionContext.CanAccessMasterData, "Master data", "Clients, delivery routes, categories");
             Area(SessionContext.CanAccessSettings, "Settings & user accounts", "System settings, appearance, users, security audit, backups");
             access.FitHeight();
             page.AddRow(access, 0);

@@ -249,7 +249,7 @@ public static partial class Checks
                 ("Operations","Dispatch"),("Operations","SpecialTrips"),("Operations","Incidents"),("Operations","TripReports"),("Operations","History"),
                 ("Resources","Trucks"),("Resources","Crew"),("Resources","CrewHistory"),("Resources","IncidentLog"),
                 ("Finance","Billing"),("Finance","StatementOfAccount"),("Finance","Collections"),("Finance","History"),
-                ("MasterData","Clients"),("MasterData","Routes"),("MasterData","Rates"),("MasterData","Archive"),("MasterData","History"),
+                ("MasterData","Clients"),("MasterData","Routes"),("MasterData","Archive"),("MasterData","History"),
             };
             foreach (var (area, tab) in tabs)
             {
@@ -314,7 +314,7 @@ public static partial class Checks
                 ("Operations","Dispatch"),("Operations","SpecialTrips"),("Operations","Incidents"),("Operations","TripReports"),("Operations","History"),
                 ("Resources","Trucks"),("Resources","Crew"),("Resources","CrewHistory"),("Resources","IncidentLog"),
                 ("Finance","Billing"),("Finance","StatementOfAccount"),("Finance","Collections"),("Finance","History"),
-                ("MasterData","Clients"),("MasterData","Routes"),("MasterData","Rates"),
+                ("MasterData","Clients"),("MasterData","Routes"),
             };
             foreach (var (area, tab) in tabs)
             {

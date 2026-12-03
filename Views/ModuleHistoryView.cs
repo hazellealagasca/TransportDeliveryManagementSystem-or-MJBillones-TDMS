@@ -31,7 +31,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ["Trucks"] = "trucks", ["Crews"] = "crew", ["Invoices"] = "invoices", ["CollectionReceipts"] = "receipts",
             ["StatementsOfAccount"] = "statements of account", ["LookupCategories"] = "categories", ["Clients"] = "clients",
             ["DeliveryRoutes"] = "delivery routes", ["LoadingSchedules"] = "loading orders", ["Deliveries"] = "dispatches",
-            ["CrewRecords"] = "crew records", ["TruckMaintenance"] = "truck maintenance", ["ClientStores"] = "client stores", ["RateMatrix"] = "rates", ["SpecialTrips"] = "special trips"
+            ["CrewRecords"] = "crew records", ["TruckMaintenance"] = "truck maintenance", ["ClientStores"] = "client stores", ["SpecialTrips"] = "special trips"
         };
         private string Scope() => targetTables == null || targetTables.Length == 0 ? "every module"
             : string.Join(", ", targetTables.Select(t => FriendlyTable.TryGetValue(t, out var f) ? f : t));

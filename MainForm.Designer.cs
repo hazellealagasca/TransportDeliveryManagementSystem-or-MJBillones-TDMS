@@ -32,7 +32,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavBackup = new Button();
             btnNavReports = new Button();
             btnNavUsers = new Button();
-            btnNavRateMatrix = new Button();
             btnNavCollections = new Button();
             btnNavBilling = new Button();
             btnNavIncidents = new Button();
@@ -212,7 +211,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavIncidents.Click += btnNavIncidents_Click;
             btnNavBilling.Click += btnNavBilling_Click;
             btnNavCollections.Click += btnNavCollections_Click;
-            btnNavRateMatrix.Click += btnNavRateMatrix_Click;
             btnNavUsers.Click += btnNavUsers_Click;
                         btnNavReports.Dock = DockStyle.Top;
             btnNavReports.FlatAppearance.BorderSize = 0;
@@ -394,7 +392,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Button btnNavIncidents;
         private Button btnNavBilling;
         private Button btnNavCollections;
-        private Button btnNavRateMatrix;
         private Button btnNavUsers;
         private Button btnNavReports;
         private Button btnNavBackup;

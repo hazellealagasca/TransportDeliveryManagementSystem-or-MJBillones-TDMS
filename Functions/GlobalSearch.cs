@@ -62,7 +62,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 Page("Clients", "master data clients customers", () => mf?.NavigateToMasterData("Clients"));
                 if (Features.On(Features.DeliveryRoutes)) Page("Delivery routes", "master data routes stores", () => mf?.NavigateToMasterData("Routes"));   // Nov 19
-                if (Features.On(Features.RateMatrix)) Page("Rate Matrix", "master data rates price tariff", () => mf?.NavigateToMasterData("Rates"));
             }
             try
             {

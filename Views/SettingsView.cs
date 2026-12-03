@@ -109,11 +109,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             pnlTabStrip = flowTabs;
             pnlTabStrip.AutoSize = true;
 
-            var btnRate = AddTabButton(flowTabs, "RateMatrix", "🏷️  Rate Matrix", (s, e) => LoadChildView(new RateMatrixView(), (Button)s!));
             var btnCat = AddTabButton(flowTabs, "Categories", "🏢  Categories & Clients", (s, e) => LoadChildView(new CategoryManagementView(), (Button)s!));
             if (!ShowMasterDataTabsInSettings)
             {
-                btnRate.Visible = false;
                 btnCat.Visible = false;
             }
 

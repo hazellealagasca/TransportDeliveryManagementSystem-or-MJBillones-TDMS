@@ -29,7 +29,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             "Client Billing & Accounts Receivable Statement", "Client Service Invoices", "Client Companies", "Official Collection Receipts Log Statement", "Collection Receipts",
             "Crew Personnel Roster & Wage Report", "Delivery Route Directory", "Delivery Dispatch Manifest Report", "Incident log", "Incident & Crate Damage Incident Logs",
-            "Standard Transport Rate Matrix Schedule", "Statements of Account", "Plant & Store Trip Documentation Report", "Truck & Vehicle Inventory Report",
+            "Statements of Account", "Plant & Store Trip Documentation Report", "Truck & Vehicle Inventory Report",
             "User Accounts Access & Credentials Audit Register"
         };
         public static string GridKey(string title) => "Grid." + Regex.Replace(title, "[^A-Za-z0-9]+", "");

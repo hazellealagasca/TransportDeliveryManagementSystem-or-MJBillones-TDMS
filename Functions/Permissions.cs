@@ -30,7 +30,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             new("Payments", "History", "Finance History", "Changes made to billing and collections."),
             new("MasterData", "Clients", "Clients", "Client companies, their stores and details."),
             new("MasterData", "Routes", "Delivery routes", "Routes and the stores on them."),
-            new("MasterData", "Rates", "Rate Matrix", "The price list by route and truck type."),
             new("MasterData", "Archive", "Archive", "Archived clients, stores and routes, and restoring them."),
             new("MasterData", "History", "Master data history", "Changes made to clients, routes and rates."),
         };

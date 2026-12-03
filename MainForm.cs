@@ -1428,15 +1428,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
         }
 
-        private void btnNavRateMatrix_Click(object sender, EventArgs e)
-        {
-            btnNavMasterData_Click(this, EventArgs.Empty);
-            if (viewCache.TryGetValue("MasterDataHubView", out var mv) && mv is MasterDataHubView mdv)
-            {
-                mdv.SelectTab("Rates");
-            }
-        }
-
         private void btnNavUsers_Click(object sender, EventArgs e)
         {
             NavigateToView("SettingsView", btnNavSettings, () => new SettingsView(currentUser, "Users"));
@@ -1655,9 +1646,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     break;
                 case "Trucks":
                     btnNavTrucks_Click(this, EventArgs.Empty);
-                    break;
-                case "RateMatrix":
-                    btnNavRateMatrix_Click(this, EventArgs.Empty);
                     break;
                 case "Billing":
                     btnNavBilling_Click(this, EventArgs.Empty);
