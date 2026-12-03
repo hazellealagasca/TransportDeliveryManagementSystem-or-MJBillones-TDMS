@@ -77,7 +77,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (wizard != null || formKit == null || formKit.SectionCards.Count != WizardStepNames.Length || formKit.Actions == null) return;
             var cards = formKit.SectionCards.Select(c => (Panel)c).ToArray();
             wizard = new FormWizard(this, WizardStepNames, () => selectedCollection != null, ValidateWizardStep);
-            wizard.FirstStepButton = btnClear;
+            FormWizard.Retire(btnClear);   // Dec 3: no Clear form button; Print receipt takes the whole row
+            if (tblClearPrint.ColumnStyles.Count == 2) { tblClearPrint.ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, 0F); tblClearPrint.ColumnStyles[1] = new ColumnStyle(SizeType.Percent, 100F); }
             wizard.ScrollHost = pnlFormBody;
             wizard.AddLastStepButton(btnSave, () => saveVisWanted);
             wizard.AddLastStepButton(btnUpdate, () => updateVisWanted);
@@ -96,7 +97,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 b.Dock = DockStyle.None;
                 b.Height = Dpi(40);
                 b.Margin = new Padding(Dpi(10), 0, 0, 0);
-                b.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold); // Nov 28: Back and Next in bold
+                b.Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold); // Nov 28: Back and Next in bold
             }
             // Right-to-left bar: Next first = far right (Save / Update take its place on the last step).
             formKit.Actions.Controls.Add(wizard.NextButton);

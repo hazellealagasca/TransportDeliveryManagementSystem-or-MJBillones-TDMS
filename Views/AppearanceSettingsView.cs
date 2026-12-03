@@ -99,11 +99,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             };
             var btnApply = new Button { Name = "btnApplyTheme", Text = "Apply theme", Size = new Size(S(140), S(38)), Margin = new Padding(S(0), S(0), S(10), S(0)) };
             UIThemeHelper.SetButtonRole(btnApply, "primary");
-            btnApply.Font = new Font("Segoe UI Semibold", 9.5F);
+            btnApply.Font = UITheme.ButtonFont("Segoe UI Semibold");
             btnApply.Click += (s, e) => ApplyChoice();
             var btnReset = new Button { Name = "btnResetTheme", Text = "Reset to default", Size = new Size(S(150), S(38)), Margin = new Padding(S(0)) };
             UIThemeHelper.SetButtonRole(btnReset, "secondary");
-            btnReset.Font = new Font("Segoe UI Semibold", 9.5F);
+            btnReset.Font = UITheme.ButtonFont("Segoe UI Semibold");
             btnReset.Click += (s, e) =>
             {
                 pendingMode = ThemeMode.Light;

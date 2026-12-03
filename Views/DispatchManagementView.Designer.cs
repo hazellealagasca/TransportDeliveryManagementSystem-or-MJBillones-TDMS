@@ -239,7 +239,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             btnPickAnalogTime.Cursor = Cursors.Hand;
             btnPickAnalogTime.Dock = DockStyle.Right;
-            btnPickAnalogTime.Font = new Font("Segoe UI", 8F);
+            btnPickAnalogTime.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI");
             btnPickAnalogTime.Location = new Point(165, 0);
             btnPickAnalogTime.Margin = new Padding(0);
             btnPickAnalogTime.Name = "btnPickAnalogTime";
@@ -321,7 +321,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnClearAides.Dock = DockStyle.Right;
             btnClearAides.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
             btnClearAides.FlatStyle = FlatStyle.Flat;
-            btnClearAides.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+            btnClearAides.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
             btnClearAides.ForeColor = Color.FromArgb(100, 116, 139);
             btnClearAides.Location = new Point(366, 0);
             btnClearAides.Margin = new Padding(2, 0, 0, 0);
@@ -661,7 +661,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnSave.Dock = DockStyle.Fill;
             btnSave.FlatAppearance.BorderSize = 0;
             btnSave.FlatStyle = FlatStyle.Flat;
-            btnSave.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnSave.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnSave.ForeColor = Color.White;
             btnSave.Location = new Point(0, 0);
             btnSave.Margin = new Padding(0, 0, 3, 2);
@@ -677,7 +677,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnUpdate.Dock = DockStyle.Fill;
             btnUpdate.FlatAppearance.BorderSize = 0;
             btnUpdate.FlatStyle = FlatStyle.Flat;
-            btnUpdate.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnUpdate.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnUpdate.ForeColor = Color.White;
             btnUpdate.Location = new Point(202, 0);
             btnUpdate.Margin = new Padding(3, 0, 0, 2);
@@ -694,7 +694,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnReschedule.Dock = DockStyle.Fill;
             btnReschedule.FlatAppearance.BorderSize = 0;
             btnReschedule.FlatStyle = FlatStyle.Flat;
-            btnReschedule.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnReschedule.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnReschedule.ForeColor = Color.White;
             btnReschedule.Location = new Point(0, 36);
             btnReschedule.Margin = new Padding(0, 2, 0, 2);
@@ -712,7 +712,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnClear.Dock = DockStyle.Fill;
             btnClear.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
             btnClear.FlatStyle = FlatStyle.Flat;
-            btnClear.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnClear.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnClear.ForeColor = Color.FromArgb(71, 85, 105);
             btnClear.Location = new Point(0, 70);
             btnClear.Margin = new Padding(0, 2, 0, 0);
@@ -750,7 +750,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnCloseForm.Dock = DockStyle.Right;
             btnCloseForm.FlatAppearance.BorderColor = Color.FromArgb(226, 232, 240);
             btnCloseForm.FlatStyle = FlatStyle.Flat;
-            btnCloseForm.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnCloseForm.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnCloseForm.ForeColor = Color.FromArgb(100, 116, 139);
             btnCloseForm.Location = new Point(342, 6);
             btnCloseForm.Name = "btnCloseForm";
@@ -847,7 +847,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnClearSearch.Cursor = Cursors.Hand;
             btnClearSearch.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
             btnClearSearch.FlatStyle = FlatStyle.Flat;
-            btnClearSearch.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+            btnClearSearch.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
             btnClearSearch.ForeColor = Color.FromArgb(100, 116, 139);
             btnClearSearch.Location = new Point(288, 4);
             btnClearSearch.Margin = new Padding(4, 4, 8, 0);
@@ -862,7 +862,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnPrint.Cursor = Cursors.Hand;
             btnPrint.FlatAppearance.BorderSize = 0;
             btnPrint.FlatStyle = FlatStyle.Flat;
-            btnPrint.Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold);
+            btnPrint.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnPrint.ForeColor = Color.White;
             btnPrint.Location = new Point(328, 2);
             btnPrint.Margin = new Padding(4, 2, 0, 0);

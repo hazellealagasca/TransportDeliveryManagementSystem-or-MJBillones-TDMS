@@ -188,7 +188,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(226, 232, 240),
                 ForeColor = Pal.C(51, 65, 85),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnCancel.FlatAppearance.BorderSize = 0;
@@ -204,7 +204,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(37, 99, 235),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 0, 8, 0)
             };

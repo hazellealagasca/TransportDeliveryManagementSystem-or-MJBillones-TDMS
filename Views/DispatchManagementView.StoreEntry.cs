@@ -146,7 +146,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = "＋ Add store",
                 AutoSize = false,
                 Padding = new Padding(Dpi(10), 0, Dpi(10), 0),
-                Font = new Font("Segoe UI Semibold", 9F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Anchor = AnchorStyles.Left | AnchorStyles.Top,   // lines up with the text boxes (same top, same height)

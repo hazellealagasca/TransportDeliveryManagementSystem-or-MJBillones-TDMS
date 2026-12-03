@@ -132,7 +132,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             b.MinimumSize = new Size(D(104), D(36));
             b.Padding = new Padding(D(10), 0, D(10), 0);
             b.FlatStyle = FlatStyle.Flat;
-            b.Font = new Font("Segoe UI Semibold", 10F);
+            b.Font = UITheme.ButtonFont();
             b.Cursor = Cursors.Hand;
             b.Margin = new Padding(D(6), 0, 0, 0);
             b.UseMnemonic = false;
@@ -228,7 +228,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, D(14), 0, 0), BackColor = AppTheme.Surface };
             Button B(string t, string role, DialogResult r)
             {
-                var b = new Button { Text = t, AutoSize = true, MinimumSize = new Size(D(104), D(36)), Padding = new Padding(D(10), 0, D(10), 0), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 10F), Cursor = Cursors.Hand, Margin = new Padding(D(6), 0, 0, 0), UseMnemonic = false, DialogResult = r };
+                var b = new Button { Text = t, AutoSize = true, MinimumSize = new Size(D(104), D(36)), Padding = new Padding(D(10), 0, D(10), 0), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(D(6), 0, 0, 0), UseMnemonic = false, DialogResult = r };
                 UIThemeHelper.SetButtonRole(b, role);
                 return b;
             }

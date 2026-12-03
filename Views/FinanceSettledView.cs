@@ -215,7 +215,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 else if (r.Kind == FinanceHistoryRow.Soa && r.Record is StatementOfAccount soa) m.Items.Add(RowMenu.Danger("Cancel statement…", () => { if (FinanceHistoryActions.CancelStatement(this, soa)) AfterChange(); }));
             }
             m.Items.Add(RowMenu.Sep());
-            m.Items.Add(RowMenu.Item("📊 Export table to CSV...", () => DataExportHelper.ExportToCsv(grid, ExportName, ExportName)));
+            var exportItem = RowMenu.Item("📊 Export table to CSV...", () => DataExportHelper.ExportToCsv(grid, ExportName, ExportName));
+            DataExportHelper.BindExportEnabled(grid, exportItem);
+            m.Items.Add(exportItem);
         }
 
         /// <summary>After a void / cancel: both history lists reload and the other Payments tabs (lists, waiting panels, badges) reload.</summary>

@@ -103,11 +103,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>"📊 Export table ▸" (CSV, Excel, print the table).</summary>
         public static ToolStripMenuItem ExportSub(DataGridView grid, string fileBase, string title, Action? print = null)
         {
-            var items = new List<ToolStripItem>
-            {
-                Item("To CSV…", () => DataExportHelper.ExportToCsv(grid, fileBase, title)),
-                Item("To Excel (.xml)…", () => DataExportHelper.ExportToExcelXml(grid, fileBase, title))
-            };
+            var csv = Item("To CSV…", () => DataExportHelper.ExportToCsv(grid, fileBase, title));
+            var xml = Item("To Excel (.xml)…", () => DataExportHelper.ExportToExcelXml(grid, fileBase, title));
+            DataExportHelper.BindExportEnabled(grid, csv, xml);
+            var items = new List<ToolStripItem> { csv, xml };
             if (print != null) items.Add(Item("Print the table", print));
             return Sub("📊  Export table", items.ToArray());
         }

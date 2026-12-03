@@ -55,8 +55,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             var ask = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = AppTheme.Surface, Margin = new Padding(0, 0, 0, Dpi(6)) };
             var lblAsk = new Label { AutoSize = true, Text = "Any damaged or missing crates?", Font = new Font("Segoe UI Semibold", 10F), ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, Dpi(5), Dpi(16), 0), UseMnemonic = false };
-            rbIncNo = new RadioButton { AutoSize = true, Text = "No", Checked = true, Font = new Font("Segoe UI", 10F), ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 0, Dpi(14), 0), Name = "rbIncidentNo" };
-            rbIncYes = new RadioButton { AutoSize = true, Text = "Yes", Font = new Font("Segoe UI", 10F), ForeColor = AppTheme.TextPrimary, Margin = new Padding(0), Name = "rbIncidentYes" };
+            rbIncNo = new RadioButton { AutoSize = true, Text = "No", Checked = true, Font = UITheme.ButtonFont("Segoe UI"), ForeColor = AppTheme.TextPrimary, Margin = new Padding(0, 0, Dpi(14), 0), Name = "rbIncidentNo" };
+            rbIncYes = new RadioButton { AutoSize = true, Text = "Yes", Font = UITheme.ButtonFont("Segoe UI"), ForeColor = AppTheme.TextPrimary, Margin = new Padding(0), Name = "rbIncidentYes" };
             lblIncHint = new Label { AutoSize = true, Font = new Font("Segoe UI", 9F), ForeColor = AppTheme.WarningText, Margin = new Padding(Dpi(18), Dpi(6), 0, 0), UseMnemonic = false, Visible = false };
             ask.Controls.AddRange(new Control[] { lblAsk, rbIncNo, rbIncYes, lblIncHint });
             // Nov 18: the trip's assigned truck and crew, so the incident is clearly tied to them (and "Charge to" lists the same people).

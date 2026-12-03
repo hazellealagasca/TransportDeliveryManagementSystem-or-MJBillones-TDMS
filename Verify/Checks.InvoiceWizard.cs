@@ -56,8 +56,8 @@ public static partial class Checks
             }
             if (!pnlForm.Visible) bad.Add("the invoice form did not open");
             Expect(1, "new invoice start");
-            if (!clear.Visible || back.Visible || !next.Visible || save.Visible || update.Visible) bad.Add($"step 1 buttons wrong (clear {clear.Visible}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible})");
-            if (!next.Text.Contains("Amounts & save")) bad.Add("step 1 Next text: " + next.Text);
+            if (ClearShown(clear) || back.Visible || !next.Visible || save.Visible || update.Visible) bad.Add($"step 1 buttons wrong (clear {ClearShown(clear)}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible})");
+            if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2)) bad.Add("step 2 is clickable on a new invoice");
             if (cbSoa.Items.Count == 0) { host.Close(); return "no statement is waiting for an invoice (seed problem)"; }
             // the invoice no., the statement and the client are on step 1; the amounts and the totals card on step 2; the figures strip is on neither (it stays)
@@ -99,7 +99,7 @@ public static partial class Checks
             if (!view.TryNextStep()) bad.Add("Next refused with a number and a statement");
             Pump(400);
             Expect(2, "Next with number and statement");
-            if (!save.Visible || update.Visible || next.Visible || !back.Visible || clear.Visible) bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {clear.Visible})");
+            if (!save.Visible || update.Visible || next.Visible || !back.Visible || ClearShown(clear)) bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {ClearShown(clear)})");
             if (!save.Enabled) bad.Add("Issue is disabled on step 2 although every check is green: " + string.Join(" | ", checklist.Checks.Where(c => !c.Passed).Select(c => c.Text)));
             if (!checklist.Visible) bad.Add("the checklist is hidden on step 2");
             if (!strip.Visible) bad.Add("the figures strip is hidden on step 2");
@@ -132,7 +132,7 @@ public static partial class Checks
             T.GetMethod("BtnClear_Click", IwF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(300);
             Expect(1, "Clear form");
             if (cbSoa.SelectedIndex >= 0 || txtNo.Text.Length > 0) bad.Add("Clear form did not clear the statement / number");
-            if (!clear.Visible || back.Visible) bad.Add("Clear form did not restore the step 1 buttons");
+            if (ClearShown(clear) || back.Visible) bad.Add("Clear form did not restore the step 1 buttons");
 
             // Issue / Next: a whole statement still issues its invoice from step 2
             cbSoa.SelectedIndex = 0; Pump(300);

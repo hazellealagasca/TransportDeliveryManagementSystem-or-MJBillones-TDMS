@@ -146,6 +146,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             menuActions.Items.Add("🧾 Make a statement of account (SOA)", null, (s, e) => OpenStatementOfAccount());
             menuActions.Items.Add("📋 Cancelled as typing mistakes…", null, (s, e) => { using var dlg = new Forms.TypingMistakeReportDialog(); dlg.ShowDialog(FindForm()); });
             menuActions.Items.Add("📊 Export invoices to CSV", null, (s, e) => DataExportHelper.ExportToCsv(gridInvoices, "Billing_Invoices", "Invoices and Accounts Receivable"));
+            DataExportHelper.BindExportEnabled(gridInvoices, menuActions.Items[menuActions.Items.Count - 1]);
             menuActions.Items.Add("🖨️ Print invoice register", null, (s, e) => BtnPrint_Click(this, EventArgs.Empty));
             var btnActions = UIThemeHelper.CreateActionsDropdown(menuActions);
             pnlGridActionsFlow.Controls.Add(btnActions);
@@ -198,9 +199,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Creation page: row 0 "Back to service invoices", row 1 title + description, row 2 the statements waiting for their invoice.</summary>
         private void BuildBillCreatePage()
         {
-            btnBillBack = new Button { Text = "←  Back to service invoices", Dock = DockStyle.Left, Width = Dpi(230), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand };
+            btnBillBack = new Button { Text = "←  Back to service invoices", Dock = DockStyle.Left, Width = Dpi(230), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand };
             UIThemeHelper.SetButtonRole(btnBillBack, "secondary");
-            btnBillBack.ForeColor = AppTheme.TextPrimary;
             btnBillBack.Click += (s, e) => ShowBillListPage();
             billBackBar = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, Height = Dpi(48), Padding = new Padding(0, Dpi(8), 0, Dpi(4)), BackColor = Color.Transparent };
             billBackBar.Controls.Add(btnBillBack);
@@ -263,7 +263,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 4, 8, 4)
             };
@@ -281,7 +281,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(241, 245, 249),
                 ForeColor = Pal.C(71, 85, 105),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnCloseForm.FlatAppearance.BorderSize = 0;
@@ -803,9 +803,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 LoadData();
                 SetFormVisibility(false);
                 if (batchQueue.Count > 0) { batchIndex++; OpenBatchItem(); }
+                else OfferReceiptAfterIssue(inv.Id, inv.InvoiceNumber);
             }
             catch (Exception ex)
-            { ErrLog.Error("BillingView", ex); 
+            { ErrLog.Error("BillingView", ex);
                 System.Diagnostics.Debug.WriteLine($"[BillingView] BtnSave_Click: {ex}");
                 MessageBox.Show($"Failed to save service invoice: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

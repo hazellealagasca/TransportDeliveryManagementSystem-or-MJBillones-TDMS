@@ -20,6 +20,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             this.prefillDelivery = prefillDelivery;
             InitializeComponent();
+            UIThemeHelper.GrowToButtons(pnlTopNav, flowNavTabs); // 12 pt tabs: the strip grows (or wraps) instead of cutting them
             Smooth.Enable(this);           // H2: double-buffer the hub and its content host
             Smooth.Enable(pnlContentHost);
             NoWheel.Attach(this);          // H1: scrolling the page can never change a number, choice or date in any Payments tab
@@ -75,7 +76,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Padding = new Padding(10, 0, 10, 0),
                 Margin = new Padding(0, 0, 6, 0),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 BackColor = Pal.White,
                 ForeColor = Pal.C(71, 85, 105),
                 Cursor = Cursors.Hand
@@ -109,6 +110,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             SelectTab(key);
             return cachedViews.TryGetValue(key, out var v) ? v as T : null;
         }
+        /// <summary>Dec 3: after an invoice is issued, "Yes, make the collection receipt now": the Collection Receipts tab opens a new receipt for that one invoice (not its whole statement).</summary>
+        public void StartReceiptForInvoice(int invoiceId) => OpenTab<CollectionView>("Collections")?.StartNewReceiptForInvoice(invoiceId);
         public void RecordPaymentFor(Invoice inv) => OpenTab<CollectionView>("Collections")?.PrefillForInvoice(inv);
         /// <summary>Nov 6 workflow: right after an SOA is saved, opens its one Collection Receipt (full amount due).</summary>
         public void ProceedToCollection(int soaId) => OpenTab<CollectionView>("Collections")?.PrefillForSoa(soaId);

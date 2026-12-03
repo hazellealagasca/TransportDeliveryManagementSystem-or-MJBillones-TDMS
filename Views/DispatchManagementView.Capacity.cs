@@ -66,7 +66,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnTruckSuggest = new Button
             {
                 Text = "Use this truck", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false,
-                BackColor = AppTheme.Accent, ForeColor = AppTheme.OnAccent, Font = new Font("Segoe UI Semibold", 9F), Cursor = Cursors.Hand,
+                BackColor = AppTheme.Accent, ForeColor = AppTheme.OnAccent, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand,
                 Margin = new Padding(0, Dpi(2), Dpi(10), Dpi(2)), Padding = new Padding(Dpi(6), Dpi(1), Dpi(6), Dpi(1)), TabStop = true, Anchor = AnchorStyles.Right
             };
             btnTruckSuggest.FlatAppearance.BorderSize = 0;
@@ -103,7 +103,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnUseSuggested = new Button
             {
                 Text = "Use this truck", AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false,
-                BackColor = AppTheme.Accent, ForeColor = AppTheme.OnAccent, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand,
+                BackColor = AppTheme.Accent, ForeColor = AppTheme.OnAccent, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand,
                 Margin = new Padding(Dpi(10), Dpi(2), 0, Dpi(2)), Padding = new Padding(Dpi(8), Dpi(2), Dpi(8), Dpi(2)), TabStop = true, Visible = false, Anchor = AnchorStyles.Right
             };
             btnUseSuggested.FlatAppearance.BorderSize = 0;

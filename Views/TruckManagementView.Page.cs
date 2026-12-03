@@ -43,7 +43,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             foreach (var b in new[] { btnSubTabFleet, btnSubTabCategories })
             {
                 b.MinimumSize = new Size(Dp(120), Dp(36));
-                b.Font = new Font("Segoe UI Semibold", 9.5F);
+                b.Font = UITheme.ButtonFont();
                 b.Margin = new Padding(0, 0, Dp(6), 0);
             }
             StyleSegments(true);

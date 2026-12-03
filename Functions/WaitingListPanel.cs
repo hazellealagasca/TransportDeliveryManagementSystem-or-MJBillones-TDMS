@@ -15,7 +15,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     public sealed class WaitingListPanel : Panel
     {
         private readonly Label lblHeader = new() { AutoSize = true, Font = new Font("Segoe UI Semibold", 10F), UseMnemonic = false };
-        private readonly Button btnAction = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = new Font("Segoe UI Semibold", 9F), Text = "Invoice ▸", UseMnemonic = false };
+        private readonly Button btnAction = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), Text = "Invoice ▸", UseMnemonic = false };
         private readonly TextBox txtSearch = new() { Width = 300 };
         private readonly DataGridView grid = new();
         private readonly Label lblEmpty = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill, ForeColor = AppTheme.TextMuted, Font = new Font("Segoe UI", 10F), UseMnemonic = false };

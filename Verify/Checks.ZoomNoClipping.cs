@@ -14,6 +14,9 @@ public static partial class Checks
 {
     private const BindingFlags ZnNonPub = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
+    internal static Func<Control, string, IEnumerable<string>>? znExtra;
+    internal static bool znOnlyExtra;
+
     private sealed class ZnCtx
     {
         public readonly List<string> Issues = new();
@@ -30,7 +33,8 @@ public static partial class Checks
         {
             if (Host == null) return;
             Pump(300);
-            Issues.AddRange(ZnScan(Host, label));
+            if (!znOnlyExtra) Issues.AddRange(ZnScan(Host, label));
+            if (znExtra != null) Issues.AddRange(znExtra(Host, label));
         }
         public void Close() { if (Host != null) { try { Host.Close(); Host.Dispose(); } catch { } Host = null; } }
     }

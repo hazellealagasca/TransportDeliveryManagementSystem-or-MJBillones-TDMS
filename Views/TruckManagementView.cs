@@ -89,6 +89,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 try { DataExportHelper.ExportToCsv(gridTrucks, "Truck_Vehicles", "Registered Trucks"); }
                 catch (Exception ex) { ErrLog.Error("TruckManagementView", ex);  MessageBox.Show($"Export error: {ex.Message}", "Export Failed", MessageBoxButtons.OK, MessageBoxIcon.Error); }
             });
+            DataExportHelper.BindExportEnabled(gridTrucks, menuActions.Items[menuActions.Items.Count - 1]);
             menuActions.Items.Add("🛠 Maintenance history...", null, (s, e) => { using var hist = new Forms.TruckMaintenanceHistoryDialog(); hist.ShowDialog(FindForm()); });
             menuActions.Items.Add("🖨 Print truck report", null, BtnPrint_Click);
             var btnActions = UIThemeHelper.CreateActionsDropdown(menuActions);
@@ -128,7 +129,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 4, 8, 4)
             };
@@ -149,7 +150,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(241, 245, 249),
                 ForeColor = Pal.C(71, 85, 105),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnCloseForm.FlatAppearance.BorderSize = 0;
@@ -896,7 +897,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Padding = new Padding(14, 0, 14, 0),
                 Margin = new Padding(0, 0, 8, 0),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 BackColor = Pal.C(15, 23, 42),
                 ForeColor = Pal.White,
                 Cursor = Cursors.Hand
@@ -914,7 +915,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Padding = new Padding(14, 0, 14, 0),
                 Margin = new Padding(0, 0, 8, 0),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 BackColor = Pal.White,
                 ForeColor = Pal.C(71, 85, 105),
                 Cursor = Cursors.Hand
@@ -1015,7 +1016,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(37, 99, 235),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnAddCat.FlatAppearance.BorderSize = 0;
@@ -1029,7 +1030,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(22, 163, 74),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnUpdateCat.FlatAppearance.BorderSize = 0;
@@ -1043,7 +1044,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(220, 38, 38),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnDeleteCat.FlatAppearance.BorderSize = 0;
@@ -1057,7 +1058,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(241, 245, 249),
                 ForeColor = Pal.C(71, 85, 105),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnClearCat.FlatAppearance.BorderSize = 1;

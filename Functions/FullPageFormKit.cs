@@ -84,7 +84,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 c.Parent?.Controls.Remove(c);
             }
             foreach (Control c in actionsBar.Controls.Cast<Control>().ToList()) actionsBar.Controls.Remove(c);
-            flowActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = AppTheme.Surface, Margin = new Padding(0) };
+            flowActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, BackColor = AppTheme.Surface, Margin = new Padding(0) };
             foreach (var b in buttons.OrderBy(Rank))
             {
                 b.Parent?.Controls.Remove(b);
@@ -96,7 +96,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     btn.AutoSizeMode = AutoSizeMode.GrowAndShrink;
                     btn.MinimumSize = new Size(D(130), D(40));
                     btn.Padding = new Padding(D(14), 0, D(14), 0);
-                    btn.Font = new Font("Segoe UI Semibold", 9.5F);
+                    btn.Font = UITheme.ButtonFont("Segoe UI Semibold");
                 }
                 else
                 {
@@ -180,11 +180,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             back.AutoSize = false;
             back.MinimumSize = Size.Empty;
             back.Dock = DockStyle.Left;
-            back.Font = new Font("Segoe UI Semibold", Compact ? 9F : 9.5F);
+            back.Font = UITheme.ButtonFont();
             back.Width = Math.Max(D(Compact ? 150 : 170), TextRenderer.MeasureText(back.Text, back.Font).Width + D(36));
             back.Padding = new Padding(0);
             UIThemeHelper.SetButtonRole(back, "secondary");
-            back.ForeColor = AppTheme.TextPrimary;
             headerSpacer ??= new Panel { Dock = DockStyle.Left, Width = D(16), BackColor = AppTheme.Canvas };
             if (!header.Controls.Contains(headerSpacer)) header.Controls.Add(headerSpacer);
             if (!header.Controls.Contains(title)) header.Controls.Add(title);

@@ -141,6 +141,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.Padding = new Padding(D(4), D(8), D(4), D(4));
             var header = PageKit.Header(moduleTitle, $"Every add, change and delete made to {Scope()} — who did it, when, and what changed. Double-click a row to open the record.");
             btnExport = PageKit.Action("⬇  Export CSV", "secondary", (s, e) => DataExportHelper.ExportToCsv(gridHistory, $"{moduleTitle.Replace(" ", "_")}_History", $"{moduleTitle} Audit History"));
+            DataExportHelper.BindExportEnabled(gridHistory, btnExport);
             btnRefresh = PageKit.Action("↻  Refresh", "secondary", (s, e) => LoadLogs());
             header.AddActions(btnExport, btnRefresh);
             tiles = new TileStrip();

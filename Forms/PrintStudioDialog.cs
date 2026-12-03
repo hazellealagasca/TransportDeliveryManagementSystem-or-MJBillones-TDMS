@@ -137,7 +137,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private int OptionsWidth(int windowWidth) => Math.Max(D(500), Math.Min(D(660), (int)(windowWidth * 0.40)));
         private Button Btn(string text, string role, EventHandler click)
         {
-            var b = new Button { Text = text, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(D(104), D(40)), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 10.5F), Margin = new Padding(D(10), 0, 0, 0), Padding = new Padding(D(12), 0, D(12), 0), Cursor = Cursors.Hand, UseMnemonic = false };
+            var b = new Button { Text = text, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(D(104), D(40)), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Margin = new Padding(D(10), 0, 0, 0), Padding = new Padding(D(12), 0, D(12), 0), Cursor = Cursors.Hand, UseMnemonic = false };
             UIThemeHelper.SetButtonRole(b, role);
             b.Click += click;
             return b;

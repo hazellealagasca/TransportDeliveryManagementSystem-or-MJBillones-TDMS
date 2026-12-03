@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -9,6 +10,66 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 {
     public static class DataExportHelper
     {
+        /// <summary>True when the table has at least one real row (the blank "new row" of an editable table does not count).</summary>
+        public static bool HasExportRows(DataGridView grid) { foreach (DataGridViewRow r in grid.Rows) if (!r.IsNewRow) return true; return false; }
+        public const string NothingToExportTip = "Nothing to export yet";
+
+        /// <summary>
+        /// Keeps export buttons / menu items disabled while the grid has no rows (so the "no data to export" pop-up can never be reached),
+        /// and enables them again as soon as rows appear. Accepts Buttons, ToolStripItems (menu items) and ToolStripDropDowns' items;
+        /// menu items are also refreshed when their menu opens.
+        /// </summary>
+        public static void BindExportEnabled(DataGridView grid, params object?[] buttonsOrMenuItems)
+        {
+            var targets = new List<object>();
+            foreach (var t in buttonsOrMenuItems) if (t != null) targets.Add(t);
+            ToolTip? tip = null;
+            void Refresh()
+            {
+                bool has = HasExportRows(grid);
+                foreach (var t in targets)
+                {
+                    if (t is Button b)
+                    {
+                        if (b.IsDisposed) continue;
+                        b.Enabled = has;
+                        if (tip == null) tip = new ToolTip();
+                        tip.SetToolTip(b, has ? "" : NothingToExportTip);
+                    }
+                    else if (t is ToolStripItem it)
+                    {
+                        if (it.IsDisposed) continue;
+                        it.Enabled = has;
+                        it.ToolTipText = has ? "" : NothingToExportTip;
+                    }
+                }
+            }
+            DataGridViewRowsAddedEventHandler onAdded = (s, e) => Refresh();
+            DataGridViewRowsRemovedEventHandler onRemoved = (s, e) => Refresh();
+            EventHandler onSource = (s, e) => Refresh();
+            grid.RowsAdded += onAdded;
+            grid.RowsRemoved += onRemoved;
+            grid.DataSourceChanged += onSource;
+            int alive = targets.Count;
+            void Gone() { if (--alive <= 0) { grid.RowsAdded -= onAdded; grid.RowsRemoved -= onRemoved; grid.DataSourceChanged -= onSource; } }
+            foreach (var t in targets)
+            {
+                if (t is Button tb) tb.Disposed += (s, e) => Gone();
+                else if (t is ToolStripItem ti) ti.Disposed += (s, e) => Gone();
+            }
+            foreach (var t in targets)
+            {
+                if (t is not ToolStripItem it) continue;
+                void HookOwner()
+                {
+                    if (it.Owner is ToolStripDropDown dd) dd.Opening += (s, e) => Refresh();
+                }
+                HookOwner();
+                if (it.Owner == null) it.OwnerChanged += (s, e) => HookOwner();
+            }
+            Refresh();
+        }
+
         public static void AttachExportContextMenu(DataGridView grid, string defaultFileName, string? sheetTitle = null)
         {
             ContextMenuStrip menu = grid.ContextMenuStrip ?? new ContextMenuStrip();
@@ -28,6 +89,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ExportToExcelXml(grid, defaultFileName, sheetTitle);
             });
 
+            BindExportEnabled(grid, itemCsv, itemExcel);
             menu.Items.Add(itemCsv);
             menu.Items.Add(itemExcel);
             grid.ContextMenuStrip = menu;
@@ -35,9 +97,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         public static bool ExportToCsv(DataGridView grid, string defaultFileName, string? sheetTitle = null)
         {
-            if (grid.Rows.Count == 0)
+            if (!HasExportRows(grid))
             {
-                MessageBox.Show("There is no tabular data available to export.", "Export Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
 
@@ -107,9 +168,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         public static bool ExportToExcelXml(DataGridView grid, string defaultFileName, string? sheetTitle = null)
         {
-            if (grid.Rows.Count == 0)
+            if (!HasExportRows(grid))
             {
-                MessageBox.Show("There is no tabular data available to export.", "Export Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
 

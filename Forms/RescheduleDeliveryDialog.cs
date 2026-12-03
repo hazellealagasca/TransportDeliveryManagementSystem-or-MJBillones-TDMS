@@ -284,7 +284,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 58, 138),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnPickTime.FlatAppearance.BorderSize = 0;
@@ -379,7 +379,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Several aides can ride on one trip: a button opens a tick list instead of a single-choice box.
             lblAid.Text = "Aides (one or more)";
             cbAide.Visible = false;
-            btnAides = new Button { Location = cbAide.Location, Size = new Size(cbAide.Width, cbAide.Height + 2), Text = "Keep current aides  ▾", TextAlign = ContentAlignment.MiddleLeft, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9F), Cursor = Cursors.Hand, UseMnemonic = false, AutoEllipsis = true };
+            btnAides = new Button { Location = cbAide.Location, Size = new Size(cbAide.Width, cbAide.Height + 2), Text = "Keep current aides  ▾", TextAlign = ContentAlignment.MiddleLeft, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI"), Cursor = Cursors.Hand, UseMnemonic = false, AutoEllipsis = true };
             btnAides.FlatAppearance.BorderColor = Pal.C(203, 213, 225);
             btnAides.Click += (s, e) => ShowAidePicker();
             lblResHint.Text = "Picking another truck, driver or aides changes them when you confirm. Type in the truck or driver box to search.";
@@ -474,7 +474,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.White,
                 ForeColor = Pal.C(71, 85, 105),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnCancel.FlatAppearance.BorderColor = Pal.C(203, 213, 225);
@@ -488,7 +488,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(234, 88, 12),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnConfirm.FlatAppearance.BorderSize = 0;

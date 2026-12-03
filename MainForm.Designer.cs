@@ -80,7 +80,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavSettings.Dock = DockStyle.Top;
             btnNavSettings.FlatAppearance.BorderSize = 0;
             btnNavSettings.FlatStyle = FlatStyle.Flat;
-            btnNavSettings.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavSettings.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavSettings.ForeColor = Color.FromArgb(254, 205, 211);
             btnNavSettings.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavSettings.Location = new Point(0, 275);
@@ -95,7 +95,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavMasterData.Dock = DockStyle.Top;
             btnNavMasterData.FlatAppearance.BorderSize = 0;
             btnNavMasterData.FlatStyle = FlatStyle.Flat;
-            btnNavMasterData.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavMasterData.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavMasterData.ForeColor = Color.FromArgb(254, 205, 211);
             btnNavMasterData.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavMasterData.Location = new Point(0, 237);
@@ -110,7 +110,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavFinance.Dock = DockStyle.Top;
             btnNavFinance.FlatAppearance.BorderSize = 0;
             btnNavFinance.FlatStyle = FlatStyle.Flat;
-            btnNavFinance.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavFinance.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavFinance.ForeColor = Color.FromArgb(254, 205, 211);
             btnNavFinance.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavFinance.Location = new Point(0, 199);
@@ -125,7 +125,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavResources.Dock = DockStyle.Top;
             btnNavResources.FlatAppearance.BorderSize = 0;
             btnNavResources.FlatStyle = FlatStyle.Flat;
-            btnNavResources.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavResources.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavResources.ForeColor = Color.FromArgb(254, 205, 211);
             btnNavResources.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavResources.Location = new Point(0, 161);
@@ -140,7 +140,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavOperations.Dock = DockStyle.Top;
             btnNavOperations.FlatAppearance.BorderSize = 0;
             btnNavOperations.FlatStyle = FlatStyle.Flat;
-            btnNavOperations.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavOperations.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavOperations.ForeColor = Color.FromArgb(254, 205, 211);
             btnNavOperations.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavOperations.Location = new Point(0, 123);
@@ -155,7 +155,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNavDashboard.Dock = DockStyle.Top;
             btnNavDashboard.FlatAppearance.BorderSize = 0;
             btnNavDashboard.FlatStyle = FlatStyle.Flat;
-            btnNavDashboard.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavDashboard.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavDashboard.ForeColor = Color.White;
             btnNavDashboard.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavDashboard.Location = new Point(0, 85);
@@ -217,7 +217,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         btnNavReports.Dock = DockStyle.Top;
             btnNavReports.FlatAppearance.BorderSize = 0;
             btnNavReports.FlatStyle = FlatStyle.Flat;
-            btnNavReports.Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+            btnNavReports.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNavReports.ForeColor = Color.FromArgb(254, 205, 211);
             btnNavReports.ImageAlign = ContentAlignment.MiddleLeft;
             btnNavReports.Location = new Point(0, 275);
@@ -253,7 +253,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnToggleSidebar.Cursor = Cursors.Hand;
             btnToggleSidebar.FlatAppearance.BorderSize = 0;
             btnToggleSidebar.FlatStyle = FlatStyle.Flat;
-            btnToggleSidebar.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            btnToggleSidebar.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
             btnToggleSidebar.ForeColor = Color.White;
             btnToggleSidebar.Location = new Point(8, 10);
             btnToggleSidebar.Name = "btnToggleSidebar";
@@ -299,7 +299,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnGlobalSearch.Cursor = Cursors.Hand;
             btnGlobalSearch.FlatAppearance.BorderSize = 0;
             btnGlobalSearch.FlatStyle = FlatStyle.Flat;
-            btnGlobalSearch.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnGlobalSearch.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnGlobalSearch.ForeColor = Color.White;
             btnGlobalSearch.Location = new Point(285, 8);
             btnGlobalSearch.Name = "btnGlobalSearch";
@@ -320,7 +320,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnHeaderSettings.Cursor = Cursors.Hand;
             btnHeaderSettings.FlatAppearance.BorderSize = 0;
             btnHeaderSettings.FlatStyle = FlatStyle.Flat;
-            btnHeaderSettings.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnHeaderSettings.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnHeaderSettings.ForeColor = Color.White;
             btnHeaderSettings.Location = new Point(0, 0);
             btnHeaderSettings.Name = "btnHeaderSettings";
@@ -333,7 +333,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnLogout.Cursor = Cursors.Hand;
             btnLogout.FlatAppearance.BorderSize = 0;
             btnLogout.FlatStyle = FlatStyle.Flat;
-            btnLogout.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnLogout.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnLogout.ForeColor = Color.White;
             btnLogout.Location = new Point(0, 0);
             btnLogout.Name = "btnLogout";

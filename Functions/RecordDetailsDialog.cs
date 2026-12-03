@@ -761,7 +761,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
 
@@ -776,7 +776,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     BackColor = Pal.C(30, 41, 59),
                     ForeColor = Pal.White,
                     FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                    Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
                 btnUpdate.FlatAppearance.BorderSize = 0;
@@ -802,7 +802,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     BackColor = Pal.C(220, 38, 38),
                     ForeColor = Pal.White,
                     FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                    Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
                 btnCancelOrder.FlatAppearance.BorderSize = 0;
@@ -849,7 +849,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(226, 232, 240),
                 ForeColor = Pal.C(30, 41, 59),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnClose.FlatAppearance.BorderSize = 0;

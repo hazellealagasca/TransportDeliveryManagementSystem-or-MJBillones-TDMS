@@ -117,7 +117,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 root.SuspendLayout();
                 try { Walk(root, Factor, true); }
                 finally { root.ResumeLayout(true); }
-                Applied?.Invoke(); FitText(root);
+                Applied?.Invoke(); FitText(root); GrowTables(root);
             }
         }
 
@@ -133,7 +133,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 view.SuspendLayout();
                 try { Walk(view, Factor, false); }
                 finally { view.ResumeLayout(true); }
-                Applied?.Invoke(); FitText(view);
+                Applied?.Invoke(); FitText(view); GrowTables(view);
             }
         }
 
@@ -172,7 +172,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     Walk(fm, f, true, true);
                 }
                 finally { fm.ResumeLayout(true); }
-                Applied?.Invoke(); FitText(fm);
+                Applied?.Invoke(); FitText(fm); GrowTables(fm);
             }
         }
 
@@ -198,7 +198,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     case Label l: eligible = !l.AutoSize && !l.AutoEllipsis && l.Image == null; break;
                     case CheckBox cb: eligible = !cb.AutoSize && !cb.AutoEllipsis && cb.Image == null && cb.Appearance == Appearance.Normal; extra = 22; break;
                     case RadioButton rb: eligible = !rb.AutoSize && !rb.AutoEllipsis && rb.Image == null && rb.Appearance == Appearance.Normal; extra = 22; break;
-                    case Button bt: eligible = !bt.AutoSize && !bt.AutoEllipsis && bt.Image == null && bt.BackgroundImage == null; extra = 10; break;
+                    case Button: break; // Dec 3: a button keeps its full 12 pt size; it grows (UIThemeHelper.FitButtonToText) instead of shrinking its text
                 }
                 if (eligible && c.Text.Length > 0 && !c.Text.Contains('\n') && c.Height < c.Font.Height * 2 + 8)
                 {
@@ -213,6 +213,59 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             if (NoRecurse(c)) return;
             foreach (Control k in c.Controls) FitWalk(k);
+        }
+
+        /// <summary>A bar that was made taller / wider to fit its buttons (UITheme): that size is ours, not a new original to scale from.</summary>
+        /// <summary>True once a scaling pass has run over this control (the top bar and sidebar of the main window never are).</summary>
+        internal static bool IsZoomed(Control c) => bases.TryGetValue(c, out var b) && b.Applied;
+        internal static void NoteGrown(Control c) { if (bases.TryGetValue(c, out var b)) b.LastSize = c.Size; }
+
+
+        /// <summary>
+        /// Dec 3 (12 pt buttons): a table-layout row of a fixed height that holds a button (or a custom chip, or a flow of them) grows to the height that
+        /// control needs, and a top / bottom docked table grows by the same amount. Done after every scaling pass, from the remembered rows, so it never compounds.
+        /// </summary>
+        private static void GrowTables(Control c)
+        {
+            try { GrowTablesWalk(c); } catch (Exception ex) { ErrLog.Swallowed(ex); }
+        }
+        private static int RowNeed(Control k)
+        {
+            if (k is FlowLayoutPanel f)
+            {
+                int h = 0;
+                foreach (Control g in f.Controls) if (g.Visible && (g is Button || g is FilterChip)) h = Math.Max(h, g.Height + g.Margin.Vertical);
+                return h == 0 ? 0 : h + f.Padding.Vertical + k.Margin.Vertical;
+            }
+            if (k is Button || k is FilterChip) return k.Height + k.Margin.Vertical;
+            return 0;
+        }
+        private static void GrowTablesWalk(Control c)
+        {
+            if (c is IZoomAware || !c.Visible) return;
+            if (c is TableLayoutPanel t && t.RowStyles.Count > 0)
+            {
+                int added = 0;
+                for (int i = 0; i < t.RowStyles.Count; i++)
+                {
+                    if (t.RowStyles[i].SizeType != SizeType.Absolute) continue;
+                    int need = 0;
+                    foreach (Control k in t.Controls) if (k.Visible && t.GetRow(k) == i && t.GetRowSpan(k) == 1) need = Math.Max(need, RowNeed(k));
+                    int cur = (int)Math.Round(t.RowStyles[i].Height);
+                    if (need > cur) { added += need - cur; t.RowStyles[i].Height = need; }
+                }
+                if (added > 0)
+                {
+                    if (t.Dock is DockStyle.Top or DockStyle.Bottom && !t.AutoSize) t.Height += added;
+                    if (bases.TryGetValue(t, out var b))
+                    {
+                        b.LastSize = t.Size;
+                        b.LastRows = t.RowStyles.Cast<RowStyle>().Select(r => (r.SizeType, r.Height)).ToArray();
+                    }
+                }
+            }
+            if (NoRecurse(c)) return;
+            foreach (Control k in c.Controls) GrowTablesWalk(k);
         }
 
         private static bool NoRecurse(Control c) => c is DataGridView or NumericUpDown or DomainUpDown or ComboBox or DateTimePicker or TextBoxBase or ScrollBar;
@@ -244,8 +297,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (!curCols.SequenceEqual(b.LastCols!)) { b.Cols = curCols; b.LastCols = curCols; }
             }
             // Something else changed it since we last set it: that is the new original.
-            bool scaleFont = isRoot || !b.FontAmbient;
+            bool scaleFont = isRoot || !b.FontAmbient || c is Button; // a button never follows its parent's font: it has its own 12 pt
             if (scaleFont && !ReferenceEquals(c.Font, b.LastFont)) { b.Font = c.Font; b.LastFont = c.Font; }
+            // Dec 3: every button starts from the 12 pt base (family and weight kept), so zooming scales 12 pt x factor and never compounds a stray size.
+            if (c is Button && b.Font != null && Math.Abs(b.Font.SizeInPoints - UITheme.ButtonFontSize) > 0.01f) b.Font = UITheme.AsButtonFont(b.Font);
             // Only the dimension we control counts as "changed by someone else" (a docked control's other dimension is set by the layout all the time).
             bool stretchW = c.Dock == DockStyle.None && (c.Anchor & AnchorStyles.Left) != 0 && (c.Anchor & AnchorStyles.Right) != 0;
             bool stretchH = c.Dock == DockStyle.None && (c.Anchor & AnchorStyles.Top) != 0 && (c.Anchor & AnchorStyles.Bottom) != 0;
@@ -266,6 +321,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (!ReferenceEquals(g0.DefaultCellStyle.Font, b.LastCellFont)) { b.CellFont = g0.DefaultCellStyle.Font; b.LastCellFont = b.CellFont; }
                 if (!ReferenceEquals(g0.ColumnHeadersDefaultCellStyle.Font, b.LastHeaderFont)) { b.HeaderFont = g0.ColumnHeadersDefaultCellStyle.Font; b.LastHeaderFont = b.HeaderFont; }
             }
+            if (Math.Abs(f - 1f) < 0.001f && !b.Applied && c is Button && b.Font != null && !ReferenceEquals(c.Font, b.Font)) { c.Font = b.Font; b.LastFont = c.Font; }
             if (Math.Abs(f - 1f) < 0.001f && !b.Applied) { if (!NoRecurse(c)) foreach (Control child in c.Controls) Walk(child, f, false, abs); return; } // at 100 % nothing was changed yet: only remember the originals
             b.Applied = true;
             if (scaleFont && b.Font != null) { c.Font = Scaled(b.Font, f); b.LastFont = c.Font; }
@@ -280,6 +336,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     if (useH) { c.Height = S(b.Size.Height, f); b.LastSize = new Size(b.LastSize.Width, c.Height); }
                 }
                 c.MinimumSize = S(b.Min, f); b.LastMin = c.MinimumSize;
+                if (c is Button fitBtn) { UIThemeHelper.FitButtonToText(fitBtn); b.LastSize = fitBtn.Size; } // 12 pt buttons: tall / wide enough for their text
             }
             if (g0 != null)
             {

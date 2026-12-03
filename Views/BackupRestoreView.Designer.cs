@@ -102,7 +102,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnBackup.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnBackup.FlatAppearance.BorderSize = 0;
             this.btnBackup.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnBackup.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Bold);
+            this.btnBackup.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnBackup.ForeColor = System.Drawing.Color.White;
             this.btnBackup.Name = "btnBackup";
             this.btnBackup.TabIndex = 2;
@@ -146,7 +146,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnRestore.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnRestore.FlatAppearance.BorderSize = 0;
             this.btnRestore.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnRestore.Font = new System.Drawing.Font("Segoe UI Semibold", 10F, System.Drawing.FontStyle.Bold);
+            this.btnRestore.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnRestore.ForeColor = System.Drawing.Color.White;
             this.btnRestore.Name = "btnRestore";
             this.btnRestore.TabIndex = 2;

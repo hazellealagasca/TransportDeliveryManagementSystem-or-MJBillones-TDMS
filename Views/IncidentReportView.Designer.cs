@@ -339,7 +339,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnUploadPhoto.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnUploadPhoto.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.btnUploadPhoto.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnUploadPhoto.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
+            this.btnUploadPhoto.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnUploadPhoto.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             this.btnUploadPhoto.Location = new System.Drawing.Point(0, 0);
             this.btnUploadPhoto.Margin = new System.Windows.Forms.Padding(0, 0, 0, 4);
@@ -369,7 +369,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnViewPhoto.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnViewPhoto.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.btnViewPhoto.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnViewPhoto.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
+            this.btnViewPhoto.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnViewPhoto.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
             this.btnViewPhoto.Location = new System.Drawing.Point(0, 4);
             this.btnViewPhoto.Margin = new System.Windows.Forms.Padding(0, 4, 3, 0);
@@ -385,7 +385,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnRemovePhoto.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnRemovePhoto.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(252, 165, 165);
             this.btnRemovePhoto.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnRemovePhoto.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
+            this.btnRemovePhoto.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnRemovePhoto.ForeColor = System.Drawing.Color.FromArgb(153, 27, 27);
             this.btnRemovePhoto.Location = new System.Drawing.Point(206, 4);
             this.btnRemovePhoto.Margin = new System.Windows.Forms.Padding(3, 4, 0, 0);
@@ -415,7 +415,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnSave.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnSave.FlatAppearance.BorderSize = 0;
             this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSave.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
+            this.btnSave.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnSave.ForeColor = System.Drawing.Color.White;
             this.btnSave.Location = new System.Drawing.Point(0, 0);
             this.btnSave.Margin = new System.Windows.Forms.Padding(0, 0, 3, 0);
@@ -431,7 +431,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnUpdate.Dock = System.Windows.Forms.DockStyle.Fill;
             this.btnUpdate.FlatAppearance.BorderSize = 0;
             this.btnUpdate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnUpdate.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
+            this.btnUpdate.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnUpdate.ForeColor = System.Drawing.Color.White;
             this.btnUpdate.Location = new System.Drawing.Point(196, 0);
             this.btnUpdate.Margin = new System.Windows.Forms.Padding(3, 0, 0, 0);
@@ -454,7 +454,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.btnClear.FlatAppearance.BorderSize = 1;
             this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClear.Font = new System.Drawing.Font("Segoe UI Semibold", 9F, System.Drawing.FontStyle.Bold);
+            this.btnClear.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnClear.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
             this.btnClear.Location = new System.Drawing.Point(12, 39);
             this.btnClear.Margin = new System.Windows.Forms.Padding(0);
@@ -554,7 +554,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnClearSearch.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnClearSearch.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(203, 213, 225);
             this.btnClearSearch.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnClearSearch.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.btnClearSearch.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
             this.btnClearSearch.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139);
             this.btnClearSearch.Location = new System.Drawing.Point(228, 4);
             this.btnClearSearch.Margin = new System.Windows.Forms.Padding(4, 4, 8, 0);
@@ -569,7 +569,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.btnPrint.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnPrint.FlatAppearance.BorderSize = 0;
             this.btnPrint.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnPrint.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            this.btnPrint.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             this.btnPrint.ForeColor = System.Drawing.Color.White;
             this.btnPrint.Location = new System.Drawing.Point(268, 4);
             this.btnPrint.Margin = new System.Windows.Forms.Padding(4, 4, 0, 0);

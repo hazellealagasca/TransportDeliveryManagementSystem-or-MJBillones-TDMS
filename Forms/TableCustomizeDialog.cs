@@ -144,7 +144,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Control Spacer() => new Panel { Width = D(10), Height = D(10), BackColor = AppTheme.Canvas };
         private Button MakeButton(string text, string role, int width)
         {
-            var b = new Button { Text = text, Width = width, Height = D(36), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.25F), Cursor = Cursors.Hand, UseMnemonic = false };
+            var b = new Button { Text = text, Width = width, Height = D(36), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, UseMnemonic = false };
             b.FlatAppearance.BorderSize = 0;
             UIThemeHelper.SetButtonRole(b, role);
             return b;

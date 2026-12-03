@@ -14,8 +14,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static readonly Font CardHeaderFont     = new Font("Segoe UI", 13.5F, FontStyle.Bold); // Nov 28: titles bold, 1 pt bigger (was 12.5 semibold)
         public static readonly Font FieldLabelFont     = new Font("Segoe UI Semibold", 9F, FontStyle.Regular);
         public static readonly Font InputFont          = new Font("Segoe UI", 9.75F, FontStyle.Regular);
-        public static readonly Font ButtonPrimaryFont   = new Font("Segoe UI Semibold", 9.5F, FontStyle.Regular);
-        public static readonly Font ButtonSecondaryFont = new Font("Segoe UI Semibold", 9F, FontStyle.Regular);
+        /// <summary>Dec 3: every button reads at 12 pt (100 % zoom); UiZoom scales from this base. Family and weight stay per button.</summary>
+        public const float ButtonFontSize = 12F;
+        public static Font ButtonFont(string family = "Segoe UI Semibold", FontStyle style = FontStyle.Regular) => FontCache.Get(family, ButtonFontSize, style);
+        /// <summary>The same family and weight as <paramref name="f"/> at the button size (12 pt).</summary>
+        public static Font AsButtonFont(Font f) => FontCache.Get(f.FontFamily.Name, ButtonFontSize, f.Style);
+        public static readonly Font ButtonPrimaryFont   = new Font("Segoe UI Semibold", ButtonFontSize, FontStyle.Regular);
+        public static readonly Font ButtonSecondaryFont = new Font("Segoe UI Semibold", ButtonFontSize, FontStyle.Regular);
         public static readonly Font GridCellFont       = new Font("Segoe UI", 9.25F, FontStyle.Regular);
         public static readonly Font GridHeaderFont     = new Font("Segoe UI Semibold", 8.75F, FontStyle.Regular);
         public static readonly Font HelperSubtextFont  = new Font("Segoe UI", 8.5F, FontStyle.Regular);
@@ -680,13 +685,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
         }
         // ------------------------------------------------------------------ Buttons
-        private enum ButtonRole { Keep, Primary, Strong, Danger, Secondary }
+        private enum ButtonRole { Keep, Primary, Strong, Danger, Secondary, Back, Utility }
         private static ButtonRole RoleFor(Button btn)
         {
             string text = btn.Text.ToUpperInvariant();
             string name = btn.Name.ToUpperInvariant();
             if (text.Contains("DELETE") || text.Contains("REMOVE") || text.Contains("VOID") || name.Contains("DELETE")) return ButtonRole.Danger;
             if (text.Contains("BACK") || name.Contains("BACK")) return ButtonRole.Secondary; // Nov 28: Back buttons are outlined like Print (they had no border)
+            if (text.Trim() == "CLOSE" || text.Contains("PREVIEW") || text.Contains("DRAFT")) return ButtonRole.Secondary;
             if (text.Contains("CLEAR") || text.Contains("CANCEL") || text.Contains("EXIT") || text.Contains("RESET") || name.Contains("CLEAR") || name.Contains("EXIT") || name.Contains("CANCEL")) return ButtonRole.Secondary;
             if (text.Contains("UPDATE") || text.Contains("EDIT") || name.Contains("UPDATE")) return ButtonRole.Strong;
             if (text.Contains("PRINT") || name.Contains("PRINT") || text.Contains("EXPORT")) return ButtonRole.Secondary;
@@ -702,6 +708,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 case "primary": ColorButton(btn, ButtonRole.Primary); break;
                 case "strong": ColorButton(btn, ButtonRole.Strong); break;
                 case "danger": ColorButton(btn, ButtonRole.Danger); break;
+                case "back": ColorButton(btn, ButtonRole.Back); break;
+                case "utility": ColorButton(btn, ButtonRole.Utility); break;
                 default: ColorButton(btn, ButtonRole.Secondary); break;
             }
             StyleButtonChrome(btn);
@@ -710,6 +718,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private static void ColorButton(Button btn, ButtonRole role)
         {
             btn.FlatStyle = FlatStyle.Flat;
+            if (role == ButtonRole.Primary || role == ButtonRole.Strong || role == ButtonRole.Danger) ReleaseSecondary(btn);
             switch (role)
             {
                 case ButtonRole.Primary:
@@ -734,14 +743,92 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     btn.FlatAppearance.BorderSize = 0;
                     break;
                 case ButtonRole.Secondary:
-                    btn.BackColor = AppTheme.Surface;
-                    btn.ForeColor = AppTheme.TextSecondary;
-                    btn.FlatAppearance.MouseOverBackColor = AppTheme.SurfaceHover;
-                    btn.FlatAppearance.MouseDownBackColor = AppTheme.Border;
-                    btn.FlatAppearance.BorderSize = 1;
-                    btn.FlatAppearance.BorderColor = AppTheme.BorderStrong;
+                case ButtonRole.Back:
+                case ButtonRole.Utility:
+                    StyleSecondary(btn, role == ButtonRole.Back ? SecondaryVariant.Back : role == ButtonRole.Utility ? SecondaryVariant.Utility : (IsBackButton(btn) ? SecondaryVariant.Back : SecondaryVariant.Utility));
                     break;
             }
+        }
+        // ------------------------------------------------------------------ Secondary buttons (Dec 3): Back and Utility
+        public enum SecondaryVariant { Back, Utility }
+        private sealed class SecondaryState { public SecondaryVariant Variant; public bool Hover, Focus, Down; public EventHandler? ThemeHandler; }
+        private static readonly ConditionalWeakTable<Button, SecondaryState> secondaryStates = new ConditionalWeakTable<Button, SecondaryState>();
+        private readonly record struct SecondaryPalette(Color Fill, Color Border, Color Text, Color HoverFill, Color HoverText, Color DownFill, Color DownText, Color DisabledBorder, Color DisabledText);
+        private static readonly Color InkDark = Color.FromArgb(0x1A, 0x1A, 0x1A), NearWhite = Color.FromArgb(0xF5, 0xF5, 0xF4);
+        private static SecondaryPalette PaletteFor(SecondaryVariant v)
+        {
+            if (!AppTheme.IsDark)
+                return new SecondaryPalette(v == SecondaryVariant.Back ? Color.FromArgb(0xEF, 0xEC, 0xEB) : Color.White, InkDark, InkDark,
+                    InkDark, Color.White, Color.Black, Color.White, Color.FromArgb(0xC9, 0xC5, 0xC3), Color.FromArgb(0x8A, 0x86, 0x84));
+            Color fill = v == SecondaryVariant.Back ? ThemeManager.Mix(AppTheme.Surface, Color.White, 0.08) : AppTheme.Surface;
+            return new SecondaryPalette(fill, NearWhite, NearWhite, NearWhite, InkDark, Color.White, Color.Black,
+                ThemeManager.Mix(NearWhite, AppTheme.Surface, 0.65), ThemeManager.Mix(NearWhite, AppTheme.Surface, 0.55));
+        }
+        /// <summary>A back button: text starting with an arrow or reading "Back ...".</summary>
+        public static bool IsBackButton(Button btn)
+        {
+            string t = (btn.Text ?? "").TrimStart();
+            return t.StartsWith("←") || t.StartsWith("⬅") || t.StartsWith("Back", StringComparison.OrdinalIgnoreCase)
+                || btn.Name.Equals("btnBack", StringComparison.OrdinalIgnoreCase) || btn.Name.EndsWith("Back", StringComparison.OrdinalIgnoreCase);
+        }
+        /// <summary>Dec 3: the app-wide secondary look. Back: grey fill; Utility: white fill. 2 px ink border; hover and keyboard focus turn the button solid ink with white text.</summary>
+        public static void StyleSecondary(Button btn, SecondaryVariant variant)
+        {
+            btn.FlatStyle = FlatStyle.Flat;
+            if (!secondaryStates.TryGetValue(btn, out var st))
+            {
+                st = new SecondaryState();
+                secondaryStates.Add(btn, st);
+                btn.MouseEnter += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Hover = true; RefreshSecondary(btn); };
+                btn.MouseLeave += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Hover = false; st.Down = false; RefreshSecondary(btn); };
+                btn.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && IsCurrentSecondary(btn, st)) { st.Down = true; RefreshSecondary(btn); } };
+                btn.MouseUp += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Down = false; RefreshSecondary(btn); };
+                btn.Enter += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Focus = true; RefreshSecondary(btn); };
+                btn.GotFocus += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Focus = true; RefreshSecondary(btn); };
+                btn.Leave += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Focus = false; RefreshSecondary(btn); };
+                btn.LostFocus += (s, e) => { if (!IsCurrentSecondary(btn, st)) return; st.Focus = false; RefreshSecondary(btn); };
+                btn.EnabledChanged += (s, e) => { if (IsCurrentSecondary(btn, st)) RefreshSecondary(btn); };
+                st.ThemeHandler = (s, e) => { try { if (!btn.IsDisposed && IsCurrentSecondary(btn, st)) RefreshSecondary(btn); } catch (System.Exception swx) { ErrLog.Swallowed(swx); } };
+                ThemeManager.ThemeChanged += st.ThemeHandler;
+                btn.Disposed += (s, e) => ThemeManager.ThemeChanged -= st.ThemeHandler;
+            }
+            st.Variant = variant;
+            RefreshSecondary(btn);
+        }
+        private static bool IsCurrentSecondary(Button btn, SecondaryState st) => secondaryStates.TryGetValue(btn, out var cur) && ReferenceEquals(cur, st);
+        /// <summary>The button took another role (primary, danger ...): drop the secondary look; its old handlers then do nothing.</summary>
+        private static void ReleaseSecondary(Button btn)
+        {
+            if (!secondaryStates.TryGetValue(btn, out var st)) return;
+            if (st.ThemeHandler != null) ThemeManager.ThemeChanged -= st.ThemeHandler;
+            secondaryStates.Remove(btn);
+        }
+        private static bool SecondaryActive(SecondaryState st, Button btn) => btn.Enabled && (st.Hover || st.Focus || st.Down);
+        /// <summary>Sets the button's colours to the secondary palette for its current state (also re-run when the theme changes).</summary>
+        public static void RefreshSecondary(Button btn)
+        {
+            if (!secondaryStates.TryGetValue(btn, out var st)) return;
+            var p = PaletteFor(st.Variant);
+            var fa = btn.FlatAppearance;
+            btn.BackColor = p.Fill;
+            fa.BorderSize = 2;
+            fa.BorderColor = p.Border;
+            fa.MouseOverBackColor = p.HoverFill;
+            fa.MouseDownBackColor = p.DownFill;
+            btn.ForeColor = !btn.Enabled ? p.DisabledText : st.Down ? p.DownText : SecondaryActive(st, btn) ? p.HoverText : p.Text;
+            btn.Invalidate();
+        }
+        private static Image TintImage(Image src, Color c)
+        {
+            var bmp = new Bitmap(src.Width, src.Height);
+            using var g = Graphics.FromImage(bmp);
+            var cm = new System.Drawing.Imaging.ColorMatrix(new float[][] {
+                new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 1, 0 },
+                new float[] { c.R / 255f, c.G / 255f, c.B / 255f, 0, 1 } });
+            using var ia = new System.Drawing.Imaging.ImageAttributes();
+            ia.SetColorMatrix(cm);
+            g.DrawImage(src, new Rectangle(0, 0, src.Width, src.Height), 0, 0, src.Width, src.Height, GraphicsUnit.Pixel, ia);
+            return bmp;
         }
         private static void ApplyButtonStyle(Button btn)
         {
@@ -750,11 +837,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btn.Cursor = Cursors.Hand;
             if (btn.Name.Contains("Close", StringComparison.OrdinalIgnoreCase) || btn.Text.Contains("Close", StringComparison.OrdinalIgnoreCase))
             {
-                btn.FlatAppearance.BorderSize = 0;
-                btn.Font = new Font("Segoe UI Semibold", 8.75F, FontStyle.Regular);
+                bool secondaryClose = RoleFor(btn) == ButtonRole.Secondary && btn.Text.Any(char.IsLetter);
+                if (secondaryClose) ColorButton(btn, ButtonRole.Secondary); else btn.FlatAppearance.BorderSize = 0;
+                btn.Font = UITheme.ButtonFont();
                 btn.AutoSize = true;
                 btn.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-                btn.MinimumSize = new Size(68, 28);
+                btn.MinimumSize = new Size(68, Math.Max(34, MinButtonHeight(btn)));
                 btn.Padding = new Padding(6, 0, 6, 0);
                 StyleButtonChrome(btn);
                 return;
@@ -762,15 +850,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (btn.Name.Contains("Photo", StringComparison.OrdinalIgnoreCase) || btn.Name.Contains("TimePicker", StringComparison.OrdinalIgnoreCase))
             {
                 btn.Font = UITheme.ButtonSecondaryFont;
-                if (btn.Height < 30) btn.Height = 30;
+                if (btn.Height < Math.Max(34, MinButtonHeight(btn))) btn.Height = Math.Max(34, MinButtonHeight(btn));
                 StyleButtonChrome(btn);
                 return;
             }
             if (btn.Name.Equals("btnClearSearch", StringComparison.OrdinalIgnoreCase))
             {
-                btn.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+                btn.Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
                 if (btn.Width < 36) btn.Width = 36;
-                if (btn.Height < 30) btn.Height = 30;
+                if (btn.Height < Math.Max(34, MinButtonHeight(btn))) btn.Height = Math.Max(34, MinButtonHeight(btn));
                 btn.BackColor = AppTheme.SurfaceHover;
                 btn.ForeColor = AppTheme.TextMuted;
                 btn.FlatAppearance.BorderSize = 0;
@@ -781,21 +869,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (btn.Parent != null && btn.Parent.Name.Equals("flowNavTabs", StringComparison.OrdinalIgnoreCase))
             {
                 // Nov 28: the tabs of Operations, Resources, Payments and Master Data read in bold (the hub sets their colours itself)
-                btn.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+                btn.Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
                 btn.FlatAppearance.BorderSize = 0;
                 StyleButtonChrome(btn);
                 return;
             }
             btn.Font = btn.Name.Equals("btnBack", StringComparison.OrdinalIgnoreCase) || btn.Name.Equals("btnNext", StringComparison.OrdinalIgnoreCase)
-                ? new Font("Segoe UI", 9.5F, FontStyle.Bold)   // Nov 28: the step forms' Back and Next read in bold
-                : new Font("Segoe UI Semibold", 9F, FontStyle.Regular);
+                ? UITheme.ButtonFont("Segoe UI", FontStyle.Bold) // Nov 28: the step forms' Back and Next read in bold
+                : UITheme.ButtonFont();
             if (btn.Parent != null && btn.Parent.Name.Equals("pnlFormActionsBar", StringComparison.OrdinalIgnoreCase))
             {
-                btn.Height = 34;
+                btn.Height = Math.Max(34, MinButtonHeight(btn));
             }
-            else if (btn.Height < 34 && btn.Dock == DockStyle.None && !btn.AutoSize)
+            else if (btn.Height < Math.Max(34, MinButtonHeight(btn)) && btn.Dock == DockStyle.None && !btn.AutoSize)
             {
-                btn.Height = 34;
+                btn.Height = Math.Max(34, MinButtonHeight(btn));
             }
             var role = RoleFor(btn);
             if (role != ButtonRole.Keep) ColorButton(btn, role);
@@ -828,25 +916,103 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btn.Paint += (s, e) => PaintButton(btn, st, e.Graphics);
             FitButtonToText(btn);
             btn.TextChanged += (s, e) => FitButtonToText(btn);
-            btn.FontChanged += (s, e) => FitButtonToText(btn);
+            btn.FontChanged += (s, e) => { EnforceButtonFont(btn); FitButtonToText(btn); };
+            EnforceButtonFont(btn);
             btn.HandleCreated += (s, e) => FitButtonToText(btn);
             btn.ParentChanged += (s, e) => FitButtonToText(btn);
         }
+        private static readonly ConditionalWeakTable<FlowLayoutPanel, object> hookedFlows = new ConditionalWeakTable<FlowLayoutPanel, object>();
+        private static void HookFlowWidth(FlowLayoutPanel f)
+        {
+            if (hookedFlows.TryGetValue(f, out _)) return;
+            hookedFlows.Add(f, true);
+            int lastW = f.Width;
+            f.SizeChanged += (s, e) =>
+            {
+                if (f.Width == lastW) return;
+                lastW = f.Width;
+                foreach (Control k in f.Controls) if (k.Visible) { GrowBarFor(k, true); break; }
+            };
+        }
+        private static readonly ConditionalWeakTable<Control, object> barBaseHeights = new ConditionalWeakTable<Control, object>();
+        /// <summary>Dec 3: a docked top / bottom bar (or the flow inside it) that is too short for its button grows by the missing height, so the 12 pt text is not cut.</summary>
+        public static void GrowBarFor(Control btn) => GrowBarFor(btn, false);
+        /// <param name="allowShrink">
+        /// A wrapping row is first measured before the screen has its real width (a new flow is 200 px wide, so three buttons "wrap" to three lines and the
+        /// bar grew to 250 px, leaving an empty strip under the buttons). When the real width arrives the bar goes back to the height it was designed
+        /// with, or to what the buttons need, whichever is bigger.
+        /// </param>
+        public static void GrowBarFor(Control btn, bool allowShrink)
+        {
+            if (btn.Parent == null || btn.Dock != DockStyle.None) return;
+            if (btn.Parent is not (FlowLayoutPanel or Panel) || btn.Parent is TableLayoutPanel) return;
+            int need = btn.Height + btn.Margin.Vertical;
+            bool first = true;
+            for (Control? p = btn.Parent; p != null && p is not (Form or TableLayoutPanel or TabControl or SplitContainer); p = p.Parent)
+            {
+                if (p is ScrollableControl { AutoScroll: true }) return;
+                if (first && p is FlowLayoutPanel { WrapContents: true } wf && wf.FlowDirection is FlowDirection.LeftToRight or FlowDirection.RightToLeft)
+                {
+                    // a wrapping row: as many lines as the width needs (looked at again when the width changes)
+                    HookFlowWidth(wf);
+                    need = wf.GetPreferredSize(new Size(Math.Max(1, wf.Width), 0)).Height;
+                }
+                else need += p.Padding.Vertical;
+                first = false;
+                if (p.AutoSize) return;
+                if (p.Dock is DockStyle.Top or DockStyle.Bottom)
+                {
+                    int chrome = p.Height - p.ClientSize.Height;
+                    if (!barBaseHeights.TryGetValue(p, out var bh)) { bh = p.Height; barBaseHeights.Add(p, bh); }
+                    int want = Math.Max((int)bh, need + chrome);
+                    if (p.Height < need + chrome || (allowShrink && p.Height > want && p.Height != (int)bh)) { p.Height = want; UiZoom.NoteGrown(p); }
+                    return;
+                }
+                if (p.Dock != DockStyle.Fill) return;
+            }
+        }
+        /// <summary>Dec 3 (12 pt buttons): a bar that holds a row of buttons grows with them (and the row wraps) instead of cutting the text. It never gets smaller than the height it was designed with.</summary>
+        public static void GrowToButtons(Panel host, FlowLayoutPanel flow)
+        {
+            host.MinimumSize = new Size(0, host.Height);
+            host.AutoSize = true; host.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flow.AutoSize = true; flow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            flow.WrapContents = true;
+        }
+        /// <summary>Dec 3: whoever sets a button font (a view, a designer, a dialog), the button reads at 12 pt x the display size, same family and weight.</summary>
+        public static void EnforceButtonFont(Button btn)
+        {
+            try
+            {
+                float want = (float)Math.Round(UITheme.ButtonFontSize * (UiZoom.IsZoomed(btn) ? UiZoom.Factor : 1f), 2);
+                if (Math.Abs(btn.Font.SizeInPoints - want) > 0.05f) btn.Font = FontCache.Get(btn.Font.FontFamily.Name, want, btn.Font.Style);
+            }
+            catch (System.Exception swx8) { ErrLog.Swallowed(swx8); }
+        }
+        /// <summary>Smallest height that shows one line of this button's text: text height + 12 px, DPI scaled.</summary>
+        public static int MinButtonHeight(Button btn) => TextRenderer.MeasureText("Ag", btn.Font).Height + (int)Math.Round(12 * btn.DeviceDpi / 96f);
         /// <summary>
         /// Buttons laid out in a row (flow panels) with a fixed width written for 100% scaling cut their text off on
         /// larger text sizes ("Print Loading She…"). Widen them to fit their text; never shrink, never touch docked buttons.
+        /// Dec 3 (12 pt buttons): a button of any parent also gets tall enough for one line of its text.
         /// </summary>
         public static void FitButtonToText(Button btn)
         {
             try
             {
-                if (btn.AutoSize || btn.Dock != DockStyle.None || btn.Parent is not FlowLayoutPanel || string.IsNullOrEmpty(btn.Text)) return;
+                if (string.IsNullOrEmpty(btn.Text)) return;
+                if (btn.AutoSize) { GrowBarFor(btn); return; }
                 float k = btn.DeviceDpi / 96f;
+                if (btn.Dock == DockStyle.None && (btn.Anchor & (AnchorStyles.Top | AnchorStyles.Bottom)) != (AnchorStyles.Top | AnchorStyles.Bottom))
+                {
+                    int needH = MinButtonHeight(btn);
+                    if (btn.Height < needH) btn.Height = needH;
+                }
+                GrowBarFor(btn);
+                if (btn.Dock != DockStyle.None || btn.Parent is not FlowLayoutPanel) return;
                 int need = TextRenderer.MeasureText(btn.Text, btn.Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width + (int)Math.Round(26 * k)
                            + (btn.Image != null ? btn.Image.Width + (int)Math.Round(6 * k) : 0);
                 if (btn.Width < need) btn.Width = need;
-                int needH = TextRenderer.MeasureText("Ag", btn.Font).Height + (int)Math.Round(10 * k);
-                if (btn.Height < needH) btn.Height = needH;
             }
             catch (System.Exception swx7) { ErrLog.Swallowed(swx7); }
         }
@@ -872,22 +1038,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             g.Clear(parentBg);
             Color bg = btn.BackColor.A == 0 ? parentBg : btn.BackColor;
             var fa = btn.FlatAppearance;
+            secondaryStates.TryGetValue(btn, out var sec);
             if (btn.Enabled && st.Down)
                 bg = !fa.MouseDownBackColor.IsEmpty && fa.MouseDownBackColor.A > 0 ? fa.MouseDownBackColor : Shift(bg, 0.10);
-            else if (btn.Enabled && st.Hover)
+            else if (btn.Enabled && (st.Hover || (sec != null && sec.Focus)))
                 bg = !fa.MouseOverBackColor.IsEmpty && fa.MouseOverBackColor.A > 0 ? fa.MouseOverBackColor : Shift(bg, 0.06);
             Color fg = btn.ForeColor;
+            Color? secBorder = null;
+            if (sec != null)
+            {
+                var pal = PaletteFor(sec.Variant);
+                bool active = btn.Enabled && (st.Hover || sec.Focus || st.Down);
+                bg = !btn.Enabled ? pal.Fill : btn.Enabled && st.Down ? pal.DownFill : active ? pal.HoverFill : pal.Fill;
+                fg = !btn.Enabled ? pal.DisabledText : st.Down ? pal.DownText : active ? pal.HoverText : pal.Text;
+                secBorder = !btn.Enabled ? pal.DisabledBorder : pal.Border;
+            }
             if (Oklch.Contrast(fg, bg) < 2.5) fg = AppTheme.BestTextOn(bg);
-            if (!btn.Enabled)
+            if (!btn.Enabled && sec == null)
             {
                 bg = ThemeManager.Mix(bg, parentBg, 0.45);
                 fg = ThemeManager.Mix(fg, bg, 0.5);
             }
-            var rect = new RectangleF(0.5f, 0.5f, btn.Width - 1.5f, btn.Height - 1.5f);
+            float bw = sec != null ? Math.Max(1, fa.BorderSize) : 1f;
+            var rect = new RectangleF(bw / 2f, bw / 2f, btn.Width - bw - 0.5f, btn.Height - bw - 0.5f);
             float radius = Math.Min(8f, Math.Min(rect.Height, rect.Width) / 2f);
             using (var path = Gfx.RoundedRect(rect, radius))
             {
-                if (bg != parentBg || st.Hover)
+                if (bg != parentBg || st.Hover || sec != null)
                 {
                     using var b = new SolidBrush(bg);
                     g.FillPath(b, path);
@@ -895,9 +1072,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Color? border = null;
                 if (fa.BorderSize > 0 && !fa.BorderColor.IsEmpty && fa.BorderColor.A > 0) border = fa.BorderColor;
                 else if (fa.BorderSize > 0 && Oklch.Contrast(bg, parentBg) < 1.12) border = AppTheme.BorderStrong;
+                if (secBorder.HasValue) border = secBorder;
                 if (border.HasValue)
                 {
-                    using var p = new Pen(border.Value, 1f);
+                    using var p = new Pen(border.Value, bw);
                     g.DrawPath(p, path);
                 }
             }
@@ -937,7 +1115,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 int x = (flags & TextFormatFlags.Right) != 0 ? content.Right - total : (leftAligned ? content.Left : (btn.Width - total) / 2);
                 if (x + total > btn.Width - 4 || x < 4) x = Math.Max(4, (btn.Width - total) / 2);
                 int y = (btn.Height - img.Height) / 2;
-                if (btn.Enabled) g.DrawImage(img, x, y, img.Width, img.Height);
+                if (sec != null) { using var tinted = TintImage(img, fg); g.DrawImage(tinted, x, y, img.Width, img.Height); }
+                else if (btn.Enabled) g.DrawImage(img, x, y, img.Width, img.Height);
                 else ControlPaint.DrawImageDisabled(g, img, x, y, bg);
                 if (!string.IsNullOrEmpty(btn.Text))
                 {
@@ -1362,7 +1541,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             if (loginBtn != null)
             {
-                loginBtn.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Regular);
+                loginBtn.Font = UITheme.ButtonFont();
                 loginBtn.Height = 44;
                 ColorButton(loginBtn, ButtonRole.Primary);
                 StyleButtonChrome(loginBtn);
@@ -1374,9 +1553,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var btn = new Button
             {
                 Text = text,
-                Size = new Size(108, 32),
+                Size = new Size(132, 38),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Regular),
+                Font = UITheme.ButtonFont(),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 4, 4, 4)
             };

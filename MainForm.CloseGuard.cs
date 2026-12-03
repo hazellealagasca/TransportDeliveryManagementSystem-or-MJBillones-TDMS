@@ -93,7 +93,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var result = CloseChoice.Cancel;
             Button Make(string text, string role, int x, int w, CloseChoice c)
             {
-                var b = new Button { Text = text, Location = new Point(x, D(150)), Size = new Size(w, D(38)), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand, UseMnemonic = false };
+                var b = new Button { Text = text, Location = new Point(x, D(150)), Size = new Size(w, D(38)), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, UseMnemonic = false };
                 b.FlatAppearance.BorderSize = 0;
                 UIThemeHelper.SetButtonRole(b, role);
                 b.Click += (s, e) => { result = c; dlg.Close(); };

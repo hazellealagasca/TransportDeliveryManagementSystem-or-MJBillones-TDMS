@@ -165,6 +165,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             var btnRefresh = PageKit.Action("🔄 Refresh", "secondary", (s, e) => LoadNow());
             var btnExport = PageKit.Action("📊 Export", "secondary", (s, e) => DataExportHelper.ExportToCsv(grid, "AuditTrail", "Audit trail"));
+            DataExportHelper.BindExportEnabled(grid, btnExport);
             var btnClear = PageKit.Action("Clear filters", "secondary", (s, e) => ClearFilters());
             lblCount.AutoSize = true;
             lblCount.ForeColor = AppTheme.TextMuted;

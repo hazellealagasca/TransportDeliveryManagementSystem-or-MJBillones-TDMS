@@ -379,7 +379,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             UIThemeHelper.SetButtonRole(btnClearRows, "secondary");
             foreach (var b in new[] { btnApply, btnCancel, btnAddRow, btnDeleteRow, btnClearRows, btnAddCol, btnRenameCol, btnDeleteCol, btnMoveUpCol, btnMoveDownCol, btnResetCols })
             {
-                b.Font = new Font("Segoe UI Semibold", 9.25F);
+                b.Font = UITheme.ButtonFont();
             }
             btnApply.Size = new Size(D(180), D(40));
             btnCancel.Size = new Size(D(120), D(40));

@@ -566,6 +566,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 this.labels = labels;
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                Font = UITheme.ButtonFont();
                 Cursor = Cursors.Hand;
             }
             private int S(int v) => (int)Math.Round(v * DeviceDpi / 96f);
@@ -573,7 +574,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 var r = new Rectangle[labels.Length];
                 int x = S(20);
-                using var f = new Font("Segoe UI Semibold", 9.5F);
+                var f = Font;
                 for (int i = 0; i < labels.Length; i++)
                 {
                     int w = TextRenderer.MeasureText(labels[i], f).Width + S(24);
@@ -602,7 +603,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 g.Clear(AppTheme.Surface);
                 using (var line = new Pen(AppTheme.Border)) g.DrawLine(line, 0, Height - 1, Width, Height - 1);
                 var slots = Slots();
-                using var f = new Font("Segoe UI Semibold", 9.5F);
+                var f = Font;
                 for (int i = 0; i < labels.Length; i++)
                 {
                     var r = slots[i];

@@ -55,7 +55,7 @@ public static partial class Checks
         if (w.NextButton.Visible == last) bad.Add($"{what}: Next visibility wrong");
         if (r.Save.Visible != (last && !r.UpdateWanted)) bad.Add($"{what}: Save visibility wrong");
         if (r.Update.Visible != (last && r.UpdateWanted)) bad.Add($"{what}: Update visibility wrong");
-        if (!last && w.NextButton.Text != "Step " + (step + 1) + " name  →") bad.Add($"{what}: Next text '{w.NextButton.Text}'");
+        if (!last && w.NextButton.Text != "Next →") bad.Add($"{what}: Next text '{w.NextButton.Text}'");
     }
 
     [Check]
@@ -170,7 +170,7 @@ public static partial class Checks
             r.Wiz.SetNextText(1, "Go on");
             if (r.Wiz.NextButton.Text != "Go on") bad.Add("custom Next text not applied: " + r.Wiz.NextButton.Text);
             r.Wiz.GoToStep(2);
-            if (r.Wiz.NextButton.Text != "Step 3 name  →") bad.Add("step 2 Next text: " + r.Wiz.NextButton.Text);
+            if (r.Wiz.NextButton.Text != "Next →") bad.Add("step 2 Next text: " + r.Wiz.NextButton.Text);
             r.Wiz.GoToStep(1);
             if (r.Wiz.NextButton.Text != "Go on") bad.Add("custom text lost: " + r.Wiz.NextButton.Text);
             r.Host.Close();

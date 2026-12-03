@@ -21,6 +21,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public OperationsHubView(string defaultTab = "Dispatch")
         {
             InitializeComponent();
+            UIThemeHelper.GrowToButtons(pnlTopNav, flowNavTabs); // 12 pt tabs: the strip grows (or wraps) instead of cutting them
             Pal.RemapTree(this);
             SetupTabs();
             UIThemeHelper.ApplyTheme(this);
@@ -105,7 +106,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Padding = new Padding(12, 0, 12, 0),
                 Margin = new Padding(0, 0, 8, 0),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 BackColor = Pal.White,
                 ForeColor = Pal.C(71, 85, 105),
                 Cursor = Cursors.Hand

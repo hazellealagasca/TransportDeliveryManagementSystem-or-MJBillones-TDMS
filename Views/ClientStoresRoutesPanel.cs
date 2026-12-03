@@ -190,7 +190,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         private Button TabButton(string text)
         {
-            var b = new Button { Dock = DockStyle.Fill, Text = text, FlatStyle = FlatStyle.Flat, Font = LargePrint.On ? LargePrint.Bold(13F, 10F) : FontCache.Get("Segoe UI Semibold", 10F), Cursor = Cursors.Hand, Margin = new Padding(0), UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter };
+            var b = new Button { Dock = DockStyle.Fill, Text = text, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont(), Cursor = Cursors.Hand, Margin = new Padding(0), UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter };
             b.FlatAppearance.BorderSize = 0;
             b.FlatAppearance.MouseOverBackColor = Color.Empty;
             b.Paint += (s, e) =>
@@ -208,7 +208,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         private Button BigButton(string text, Color back)
         {
-            var b = new Button { Text = text, AutoSize = true, Font = FontCache.Get("Segoe UI Semibold", 9F), Cursor = Cursors.Hand, MinimumSize = new Size(0, D(LargePrint.Px(36, 30))), Padding = new Padding(D(8), 0, D(8), 0), UseMnemonic = false };
+            var b = new Button { Text = text, AutoSize = true, Font = UITheme.ButtonFont(), Cursor = Cursors.Hand, MinimumSize = new Size(0, D(LargePrint.Px(36, 30))), Padding = new Padding(D(8), 0, D(8), 0), UseMnemonic = false };
             UIThemeHelper.SetButtonRole(b, back == AppTheme.Success ? "primary" : "secondary");
 
             return b;

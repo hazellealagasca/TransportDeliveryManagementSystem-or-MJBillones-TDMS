@@ -99,6 +99,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string title = cbAuditCategory.SelectedIndex == 0 ? "Business Data Change Audit Trail" : "System Access Logs";
                 DataExportHelper.ExportToCsv(gridAudit, cbAuditCategory.SelectedIndex == 0 ? "AuditTrail" : "AccessLogs", title);
             });
+            DataExportHelper.BindExportEnabled(gridAudit, btnExport);
             btnExport.MinimumSize = new Size(0, D(32));
             btnExport.Margin = new Padding(0, 0, D(12), D(4));
             lblCount.AutoSize = true;

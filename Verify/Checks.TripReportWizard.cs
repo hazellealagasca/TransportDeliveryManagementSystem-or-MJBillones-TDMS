@@ -75,9 +75,9 @@ public static partial class Checks
             if (!TwInside(FieldOf<RadioButton>(view, "rbIncYes")!, pInc)) bad.Add("the incident question is not in the incident card");
             if (TwInside(banner, p1) || TwInside(banner, p2)) bad.Add("the dispatch banner sits inside a step");
             Expect(1, "new report start");
-            if (!clear.Visible || back.Visible || !next.Visible || save.Visible || update.Visible || issue.Visible || !draft.Visible)
-                bad.Add($"step 1 buttons wrong (clear {clear.Visible}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible}, issue {issue.Visible}, draft {draft.Visible})");
-            if (!next.Text.Contains("Incident / Damage Report")) bad.Add("step 1 Next text: " + next.Text);
+            if (ClearShown(clear) || back.Visible || !next.Visible || save.Visible || update.Visible || issue.Visible || !draft.Visible)
+                bad.Add($"step 1 buttons wrong (clear {ClearShown(clear)}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible}, issue {issue.Visible}, draft {draft.Visible})");
+            if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2)) bad.Add("step 2 is clickable on a new report");
 
             // Next on step 1 with nothing typed: stays, with the form's own messages for the plant gate AND the stores
@@ -112,8 +112,8 @@ public static partial class Checks
             if (!view.TryNextStep()) bad.Add("Next refused a valid step 1: " + AllSaid());
             Pump(300);
             Expect(2, "Next from step 1");
-            if (!save.Visible || update.Visible || next.Visible || !back.Visible || clear.Visible || !draft.Visible || issue.Visible)
-                bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {clear.Visible}, draft {draft.Visible}, issue {issue.Visible})");
+            if (!save.Visible || update.Visible || next.Visible || !back.Visible || ClearShown(clear) || !draft.Visible || issue.Visible)
+                bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {ClearShown(clear)}, draft {draft.Visible}, issue {issue.Visible})");
             if (!CanJump(1) || CanJump(2)) bad.Add("header clickability wrong at step 2 of a new report");
             if (!pInc.Visible || !pAtt.Visible || pInc.Top >= pAtt.Top) bad.Add($"step 2 cards wrong (incident visible {pInc.Visible} top {pInc.Top}, attachments visible {pAtt.Visible} top {pAtt.Top})");
 
@@ -144,7 +144,7 @@ public static partial class Checks
             view.GoToStep(2); Pump(100);
             back.PerformClick(); Pump(200);
             Expect(1, "Back from step 2");
-            if (save.Visible || !next.Visible || !clear.Visible || back.Visible) bad.Add("buttons wrong on step 1 after Back");
+            if (save.Visible || !next.Visible || ClearShown(clear) || back.Visible) bad.Add("buttons wrong on step 1 after Back");
 
             // anything focusing a control jumps to its step first
             T.GetMethod("ShowStepFor", NonPub)!.Invoke(view, new object?[] { FieldOf<RadioButton>(view, "rbIncYes") }); Pump(100);
@@ -173,7 +173,7 @@ public static partial class Checks
             view.GoToStep(2); Pump(100);
             T.GetMethod("BtnClear_Click", NonPub)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(300);
             if (view.CurrentWizardStep != 1) bad.Add("Reset did not return to step 1");
-            if (!clear.Visible || back.Visible) bad.Add("Reset did not restore the step 1 buttons");
+            if (ClearShown(clear) || back.Visible) bad.Add("Reset did not restore the step 1 buttons");
             host.Close();
             return string.Join("; ", bad);
         });
@@ -211,7 +211,7 @@ public static partial class Checks
             }
             Expect(1, "an opened saved report");
             if (!CanJump(2)) bad.Add("step 2 is not clickable on a saved report");
-            if (clear.Visible || save.Visible || update.Visible || issue.Visible || !next.Visible) bad.Add($"step 1 of a saved report: clear {clear.Visible}, save {save.Visible}, update {update.Visible}, issue {issue.Visible}, next {next.Visible}");
+            if (ClearShown(clear) || save.Visible || update.Visible || issue.Visible || !next.Visible) bad.Add($"step 1 of a saved report: clear {ClearShown(clear)}, save {save.Visible}, update {update.Visible}, issue {issue.Visible}, next {next.Visible}");
             view.GoToStep(2); Pump(300);
             Expect(2, "header jump to step 2");
             if (!update.Visible || save.Visible || next.Visible || draft.Visible) bad.Add($"step 2 of a saved report: update {update.Visible}, save {save.Visible}, next {next.Visible}, draft {draft.Visible}");

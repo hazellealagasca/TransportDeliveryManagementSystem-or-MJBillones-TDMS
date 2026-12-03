@@ -80,7 +80,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             footer.Paint += (s, e) => { using var pen = new Pen(AppTheme.Border); e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0); };
             Button B(string t, string role, int minW)
             {
-                var b = new Button { Text = t, AutoSize = true, MinimumSize = new Size(D(minW), D(34)), Margin = new Padding(D(8), 0, 0, 0), Cursor = Cursors.Hand, UseMnemonic = false };
+                var b = new Button { Text = t, AutoSize = true, MinimumSize = new Size(D(minW), D(34)), Margin = new Padding(D(8), 0, 0, 0), Cursor = Cursors.Hand, UseMnemonic = false, Font = UITheme.ButtonFont() };
                 UIThemeHelper.SetButtonRole(b, role);
                 return b;
             }

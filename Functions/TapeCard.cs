@@ -22,6 +22,38 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Nov 28: true shows only the coloured total slab (no heading, no label rows). Used by the Statement of Account form.</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
         public bool SlabOnly { get; set; }
+        /// <summary>Dec 3: with <see cref="SlabOnly"/>, the slab is a compact card pushed to the right edge (about as wide as the statement's totals table), a darker strip on its left edge, plain surface to its left.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public bool SlabCompactRight { get; set; }
+        /// <summary>Extra gap between the card's right edge and the control's right side (to line it up with a table in a padded card above).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public int SlabRightInset { get; set; }
+        /// <summary>Where the TOTAL AMOUNT DUE slab is drawn, in the control's own coordinates (empty when there is none).</summary>
+        public Rectangle SlabBounds => SlabOnly && slabValue.Length > 0 ? SlabRect(D(24), D(14)) : Rectangle.Empty;
+        /// <summary>Dec 3: with <see cref="SlabCompactRight"/>, the screen rectangle (left and width are used) of the table the card sits under; the card takes that left edge and width, so the two line up however wide the table grows.</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public Func<Rectangle>? SlabAlignScreen { get; set; }
+        private Rectangle SlabRect(int pad, int y)
+        {
+            int w = Width - pad * 2;
+            if (SlabOnly && SlabCompactRight && SlabAlignScreen != null && IsHandleCreated)
+            {
+                var r = SlabAlignScreen();
+                if (r.Width > 0)
+                {
+                    int x = PointToClient(new Point(r.Left, 0)).X;
+                    int aw = Math.Min(r.Width, Width);
+                    x = Math.Max(0, Math.Min(x, Width - aw));
+                    return new Rectangle(x, y, aw, D(84));
+                }
+            }
+            if (SlabOnly && SlabCompactRight)
+            {
+                w = Math.Min(w, D(450));
+                return new Rectangle(Width - pad - SlabRightInset - w, y, w, D(84));
+            }
+            return new Rectangle(pad, y, w, D(84));
+        }
         public TapeCard()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
@@ -51,7 +83,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(AppTheme.Surface);
-            using (var pen = new Pen(AppTheme.Border)) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+            if (!(SlabOnly && SlabCompactRight)) using (var pen = new Pen(AppTheme.Border)) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
             const TextFormatFlags f = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.VerticalCenter;
             int pad = D(24);
             if (SlabOnly) { PaintSlab(g, pad, D(14), f); return; }
@@ -85,10 +117,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void PaintSlab(Graphics g, int pad, int y, TextFormatFlags f)
         {
             if (slabValue.Length == 0) return;
-            var slab = new Rectangle(pad, y, Width - pad * 2, D(84));
+            var slab = SlabRect(pad, y);
             using (var path = RoundRect(slab, D(12)))
             using (var br = new LinearGradientBrush(slab, AppTheme.AccentPressed, AppTheme.Accent, 35f))
+            {
                 g.FillPath(br, path);
+                if (SlabOnly && SlabCompactRight)   // the slightly darker strip down the left edge
+                {
+                    var old = g.Clip;
+                    g.SetClip(path, CombineMode.Intersect);
+                    var d = AppTheme.AccentPressed;
+                    using (var strip = new SolidBrush(Color.FromArgb(d.R * 3 / 4, d.G * 3 / 4, d.B * 3 / 4)))
+                        g.FillRectangle(strip, slab.Left, slab.Top, D(9), slab.Height);
+                    g.Clip = old;
+                }
+            }
             Color ink = AppTheme.OnAccent;
             using var sc = new Font("Segoe UI Semibold", 8.25F * UiZoomFactor);
             using var sv = new Font("Segoe UI Semibold", 24F * UiZoomFactor);

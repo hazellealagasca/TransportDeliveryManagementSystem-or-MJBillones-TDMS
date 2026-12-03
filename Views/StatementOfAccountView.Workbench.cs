@@ -58,7 +58,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             soaCardClient.Dock = DockStyle.Top; soaCardPicker.Dock = DockStyle.Top; soaCardLines.Dock = DockStyle.Top; soaCardSign.Dock = DockStyle.Top;
             pnlSoaAdjust.Dock = DockStyle.Top;
 
-            soaTape = new TapeCard { EmptyText = "Pick the ready service invoices to see the statement add up.", Dock = DockStyle.Top, SlabOnly = true /* Nov 28: only the TOTAL AMOUNT DUE bar (no heading, no VAT / net / withholding lines) */ };
+            soaTape = new TapeCard { EmptyText = "Pick the ready service invoices to see the statement add up.", Dock = DockStyle.Top, SlabOnly = true, SlabCompactRight = true /* Dec 3: a compact card on the right, under the totals table */ /* Nov 28: only the TOTAL AMOUNT DUE bar (no heading, no VAT / net / withholding lines) */ };
+            // Dec 3: the card takes the totals table's left edge and width (the table grows with its 12 pt text)
+            soaTape.SlabAlignScreen = () =>
+            {
+                if (sheetTotals == null || !sheetTotals.IsHandleCreated || sheetTotals.Width <= 0) return Rectangle.Empty;
+                var t = sheetTotals.BuildLayout().Table;
+                return new Rectangle(sheetTotals.PointToScreen(new Point(t.Left, 0)).X, 0, t.Width, 0);
+            };
+            if (sheetTotals != null) sheetTotals.SizeChanged += (s, e) => soaTape?.Invalidate();
             soaTape.Set("The statement adds up to", Array.Empty<(string, string)>(), "Total amount due", "₱0.00", "");
             var tapeHost = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = AppTheme.Canvas, Margin = new Padding(0) };
             tapeHost.Controls.Add(soaTape);

@@ -24,10 +24,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>The creation page: row 0 Back bar, row 1 title + description, row 2 the waiting list (a table keeps the order, docking did not).</summary>
         private void BuildCollCreatePage()
         {
-            btnCollBack = new Button { Text = "←  Back to collection receipts", Dock = DockStyle.Left, Width = Dpi(250), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand };
+            btnCollBack = new Button { Text = "←  Back to collection receipts", Dock = DockStyle.Left, Width = Dpi(250), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand };
             btnCollBack.Click += (s, e) => ShowCollListPage();
             UIThemeHelper.SetButtonRole(btnCollBack, "secondary");
-            btnCollBack.ForeColor = AppTheme.TextPrimary;
             collBackBar = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, Height = Dpi(48), Padding = new Padding(Dpi(16), Dpi(8), 0, Dpi(4)), BackColor = Color.Transparent };
             collBackBar.Controls.Add(btnCollBack);
             lblCollCreateTitle = new Label { AutoSize = true, Font = UITheme.CardHeaderFont, ForeColor = AppTheme.TextPrimary, BackColor = Color.Transparent, UseMnemonic = false, Margin = new Padding(0, 0, 0, Dpi(2)), Text = "For Collection Receipt (0)" };

@@ -96,6 +96,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ExitSoaViewOnly();
             soaViewOnly = true;
             foreach (var card in new Control?[] { soaCardClient, soaCardPicker, soaCardLines, soaCardSign }) if (card != null) LockSoaControls(card);
+            // Dec 3: the row buttons (Add row, Edit selected rows, Remove selected, Edit table, Open dispatch, Recalculate) are hidden on every statement, so nothing here shows or restores them
             gridItems.ReadOnly = true; gridItems.AllowUserToDeleteRows = false; gridItems.AllowUserToAddRows = false;
             soaViewOnlyRestore.Add(() => { gridItems.ReadOnly = false; gridItems.AllowUserToDeleteRows = true; });
             btnSaveSoa.Visible = false; btnDeleteSoa.Visible = false; btnClearForm.Visible = false;

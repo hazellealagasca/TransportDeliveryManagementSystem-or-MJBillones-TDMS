@@ -248,7 +248,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnSubmit.ForeColor = Pal.White;
             btnSubmit.FlatStyle = FlatStyle.Flat;
             btnSubmit.FlatAppearance.BorderSize = 0;
-            btnSubmit.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold);
+            btnSubmit.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnSubmit.Cursor = Cursors.Hand;
             btnSubmit.Margin = new Padding(0, 0, 6, 0);
             btnSubmit.Click += BtnSubmit_Click;
@@ -259,7 +259,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnCancel.ForeColor = Pal.C(51, 65, 85);
             btnCancel.FlatStyle = FlatStyle.Flat;
             btnCancel.FlatAppearance.BorderSize = 0;
-            btnCancel.Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold);
+            btnCancel.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnCancel.Cursor = Cursors.Hand;
             btnCancel.Margin = new Padding(6, 0, 0, 0);
             btnCancel.Click += (s, e) => { this.DialogResult = DialogResult.Cancel; this.Close(); };

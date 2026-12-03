@@ -245,7 +245,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         private void AddTabButton(string key, string text)
         {
-            var b = new Button { Text = text, Tag = key, AutoSize = true, Height = D(38), Padding = new Padding(D(12), 0, D(12), 0), Margin = new Padding(0, 0, D(4), 0), FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Canvas, Font = new Font("Segoe UI Semibold", 10F), Cursor = Cursors.Hand, UseMnemonic = false };
+            var b = new Button { Text = text, Tag = key, AutoSize = true, Height = D(38), Padding = new Padding(D(12), 0, D(12), 0), Margin = new Padding(0, 0, D(4), 0), FlatStyle = FlatStyle.Flat, BackColor = AppTheme.Canvas, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, UseMnemonic = false };
             b.FlatAppearance.BorderSize = 0;
             b.FlatAppearance.MouseOverBackColor = AppTheme.SurfaceHover;
             b.FlatAppearance.MouseDownBackColor = AppTheme.SurfaceHover;
@@ -499,7 +499,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         private Button MakeButton(string text, string role, int width)
         {
-            var b = new Button { Text = text, Width = width, Height = D(38), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand, UseMnemonic = false, Margin = new Padding(0) };
+            var b = new Button { Text = text, Width = width, Height = D(38), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, UseMnemonic = false, Margin = new Padding(0) };
             UIThemeHelper.SetButtonRole(b, role);
             return b;
         }

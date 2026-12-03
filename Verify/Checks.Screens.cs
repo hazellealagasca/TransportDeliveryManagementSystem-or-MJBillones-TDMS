@@ -83,7 +83,7 @@ public static partial class Checks
             kick.Tick += (s, e) =>
             {
                 kick.Stop();
-                try { result = body(); } catch (Exception ex) { err = ex; }
+                try { result = body(); } catch (Exception ex) { err = ex; if (Environment.GetEnvironmentVariable("TDMS_VERIFY_STACKS") == "1") Console.WriteLine(ex.ToString()); }
                 finally { appCtx.ExitThread(); }
             };
             kick.Start();

@@ -33,7 +33,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var actions = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = AppTheme.Surface };
             Button Link(string text, Action a)
             {
-                var b = new Button { Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.75F), ForeColor = AppTheme.AccentText, BackColor = AppTheme.Surface, Cursor = Cursors.Hand, Margin = new Padding(0, D(4), D(2), 0) };
+                var b = new Button { Text = text, AutoSize = true, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), ForeColor = AppTheme.AccentText, BackColor = AppTheme.Surface, Cursor = Cursors.Hand, Margin = new Padding(0, D(4), D(2), 0) };
                 b.FlatAppearance.BorderSize = 0;
                 b.FlatAppearance.MouseOverBackColor = AppTheme.SurfaceHover;
                 b.Click += (s, e) => a();
@@ -73,7 +73,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             foreach (var f in filters)
             {
                 bool on = f == filter;
-                var b = new Button { Text = f, AutoSize = true, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 8.5F), Cursor = Cursors.Hand, Margin = new Padding(0, 0, D(4), 0), Padding = new Padding(D(4), 0, D(4), 0), Height = D(28) };
+                var b = new Button { Text = f, AutoSize = true, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(0, 0, D(4), 0), Padding = new Padding(D(4), 0, D(4), 0), Height = D(28) };
                 b.BackColor = on ? AppTheme.Accent : AppTheme.Surface;
                 b.ForeColor = on ? AppTheme.OnAccent : AppTheme.TextSecondary;
                 b.FlatAppearance.BorderColor = on ? AppTheme.Accent : AppTheme.Border;

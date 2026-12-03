@@ -30,7 +30,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Button B(string text, string role, EventHandler click)
             {
                 var b = new Button { Text = text, AutoSize = true, MinimumSize = new Size(0, 32), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, UseMnemonic = false,
-                    Margin = new Padding(0, 0, 8, 0), Padding = new Padding(8, 0, 8, 0), Font = new Font("Segoe UI Semibold", 9F) };
+                    Margin = new Padding(0, 0, 8, 0), Padding = new Padding(8, 0, 8, 0), Font = UITheme.ButtonFont("Segoe UI Semibold") };
                 b.FlatAppearance.BorderSize = 0;
                 UIThemeHelper.SetButtonRole(b, role);
                 b.Click += click;

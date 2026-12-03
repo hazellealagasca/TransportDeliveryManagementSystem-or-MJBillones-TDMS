@@ -163,9 +163,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             findItems.Add(Item("Clear search", () => SearchList(""), enabled: !string.IsNullOrWhiteSpace(txtGridSearch.Text)));
             var find = Sub("🔎  Find related", findItems.ToArray());
             m.Items.Add(find);
-            m.Items.Add(Sub("📊  Export table",
-                Item("To CSV…", () => DataExportHelper.ExportToCsv(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips")),
-                Item("To Excel (.xml)…", () => DataExportHelper.ExportToExcelXml(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips"))));
+            m.Items.Add(RowMenu.ExportSub(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips"));
             if (active)
             {
                 m.Items.Add(new ToolStripSeparator());
@@ -184,9 +182,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             m.Items.Add(Sub("📋  Copy",
                 Item("Dispatch numbers", () => CopyToClipboard(string.Join(Environment.NewLine, list.Select(x => x.DispatchNumber)), $"{list.Count} dispatch numbers copied"), "Ctrl+C"),
                 Item("Order summaries", () => CopyToClipboard(string.Join(Environment.NewLine + Environment.NewLine, list.Select(DispatchDetailsDialog.BuildSummaryText)), $"{list.Count} summaries copied"))));
-            m.Items.Add(Sub("📊  Export table",
-                Item("To CSV…", () => DataExportHelper.ExportToCsv(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips")),
-                Item("To Excel (.xml)…", () => DataExportHelper.ExportToExcelXml(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips"))));
+            m.Items.Add(RowMenu.ExportSub(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips"));
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Item("Clear selection", () => gridDispatch.ClearSelection()));
         }

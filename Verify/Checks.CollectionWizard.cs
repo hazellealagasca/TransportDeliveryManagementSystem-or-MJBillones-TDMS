@@ -50,8 +50,8 @@ public static partial class Checks
             }
             if (!pnlForm.Visible) bad.Add("the receipt form did not open");
             Expect(1, "new receipt start");
-            if (!clear.Visible || back.Visible || !next.Visible || save.Visible || update.Visible) bad.Add($"step 1 buttons wrong (clear {clear.Visible}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible})");
-            if (!next.Text.Contains("Payment & save")) bad.Add("step 1 Next text: " + next.Text);
+            if (ClearShown(clear) || back.Visible || !next.Visible || save.Visible || update.Visible) bad.Add($"step 1 buttons wrong (clear {ClearShown(clear)}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible})");
+            if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2)) bad.Add("step 2 is clickable on a new receipt");
             if (pick.Items.Count == 0) bad.Add("no statement or invoice is waiting for payment (seed problem)");
             // the statement / invoice picker is on step 1, the payment fields on step 2
@@ -82,7 +82,7 @@ public static partial class Checks
             if (!view.TryNextStep()) bad.Add("Next refused with a statement picked and the amount ticked");
             Pump(300);
             Expect(2, "Next with a statement picked");
-            if (!save.Visible || update.Visible || next.Visible || !back.Visible || clear.Visible) bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {clear.Visible})");
+            if (!save.Visible || update.Visible || next.Visible || !back.Visible || ClearShown(clear)) bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {ClearShown(clear)})");
             if (!CanJump(1) || CanJump(2)) bad.Add("header clickability wrong at step 2 of a new receipt");
 
             // Back
@@ -101,7 +101,7 @@ public static partial class Checks
             T.GetMethod("BtnClear_Click", CwF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(300);
             Expect(1, "Reset form");
             if (pick.SelectedIndex >= 0) bad.Add("Reset did not clear the picked statement");
-            if (!clear.Visible || back.Visible) bad.Add("Reset did not restore the step 1 buttons");
+            if (ClearShown(clear) || back.Visible) bad.Add("Reset did not restore the step 1 buttons");
 
             // a statement opened from another screen (Proceed to Collection Receipt) stays on step 1, where the overall amount is ticked
             T.GetMethod("ClearFields", CwF)!.Invoke(view, null);

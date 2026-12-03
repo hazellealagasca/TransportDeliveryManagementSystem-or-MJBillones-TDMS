@@ -162,7 +162,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = text,
                 Height = Dpi(36),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9.5F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 Cursor = Cursors.Hand,
                 UseMnemonic = false,
                 Margin = new Padding(0)
@@ -693,7 +693,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             UIThemeHelper.SetButtonRole(btnAddClient, "primary");
             UIThemeHelper.SetButtonRole(btnBack, "secondary");
-            btnBack.ForeColor = AppTheme.TextPrimary;
             UIThemeHelper.SetButtonRole(btnSave, "primary");
             UIThemeHelper.SetButtonRole(btnDelete, "danger");
             UIThemeHelper.SetButtonRole(btnAddBranch, "primary");

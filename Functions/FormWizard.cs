@@ -170,7 +170,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ApplyButtons();
         }
 
-        private string NextTextFor(int step) => nextTexts[step - 1] ?? stepNames[step] + "  →";
+        private string NextTextFor(int step) => nextTexts[step - 1] ?? "Next →";   // Dec 3: every non-final step says "Next →"
+
+        /// <summary>Dec 3: takes a retired form button (Clear form / Reset form) off its bar for good, so no later Visible = true can show it.</summary>
+        public static void Retire(Button? b)
+        {
+            if (b == null) return;
+            b.Visible = false; b.TabStop = false;
+            b.Parent?.Controls.Remove(b);
+        }
 
         /// <summary>True when the header (or code acting like it) may jump to <paramref name="step"/>.</summary>
         public bool CanJump(int step) => step != CurrentStep && (IsEditMode || step < CurrentStep);

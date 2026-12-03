@@ -303,7 +303,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var tabsFlow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0), BackColor = Color.Transparent };
             foreach (var key in new[] { "Dispatches", "Loading orders" })
             {
-                var b = new Button { Text = key, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(D(90), D(32)), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9F), Cursor = Cursors.Hand, Margin = new Padding(0, 0, D(4), 0), UseMnemonic = false };
+                var b = new Button { Text = key, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(D(90), D(32)), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(0, 0, D(4), 0), UseMnemonic = false };
                 b.Click += (s, e) => { scheduleTab = key; StyleTabs(); RenderSchedule(); };
                 tabButtons[key] = b;
                 tabsFlow.Controls.Add(b);

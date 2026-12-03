@@ -192,7 +192,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ForeColor = Pal.White,
 
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 4, 8, 4)
             };
@@ -212,6 +212,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             });
 
             ToolStripMenuItem itemExport = new ToolStripMenuItem("📊 Export to CSV", null, (s, e) => DataExportHelper.ExportToCsv(gridDispatch, "Dispatch_Orders", "Active and Dispatched Trips"));
+            DataExportHelper.BindExportEnabled(gridDispatch, itemExport);
 
             ToolStripMenuItem itemPrint = new ToolStripMenuItem("🖨️ Print dispatch summary", null, (s, e) => BtnPrint_Click(this, EventArgs.Empty));
 
@@ -460,11 +461,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             StyleFullPageForm();
 
-            btnSave.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnSave.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
 
-            btnUpdate.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnUpdate.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
 
-            btnClear.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnClear.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
 
             txtTotalCrates.BackColor = Pal.C(241, 245, 249);
 
@@ -527,11 +528,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             btnCloseForm.Width = Dpi(150);
 
-            btnCloseForm.Font = new Font("Segoe UI Semibold", 9.5F);
+            btnCloseForm.Font = UITheme.ButtonFont("Segoe UI Semibold");
 
             UIThemeHelper.SetButtonRole(btnCloseForm, "secondary");
 
-            btnCloseForm.ForeColor = AppTheme.TextPrimary;
 
             pnlHeaderSpacer ??= new Panel { Dock = DockStyle.Left, Width = Dpi(16), BackColor = AppTheme.Canvas };
 
@@ -610,7 +610,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 FlowDirection = FlowDirection.RightToLeft,
 
-                WrapContents = false,
+                WrapContents = true,
 
                 BackColor = AppTheme.Surface,
 
@@ -755,7 +755,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 FlatStyle = FlatStyle.Flat,
 
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
 
                 Cursor = Cursors.Hand,
 
@@ -794,7 +794,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ForeColor = Pal.White,
 
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 4, 8, 4)
             };
@@ -1891,7 +1891,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 AutoSize = true,
                 Padding = new Padding(Dpi(8), 0, Dpi(8), 0),
 
-                Font = new Font("Segoe UI Semibold", 9F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
 
                 BackColor = Pal.C(22, 163, 74),
 
@@ -1915,7 +1915,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 AutoSize = true,
                 Padding = new Padding(Dpi(8), 0, Dpi(8), 0),
 
-                Font = new Font("Segoe UI Semibold", 9F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
 
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
@@ -2575,7 +2575,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ForeColor = Pal.White,
 
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
 
                 Cursor = Cursors.Hand
             };
@@ -3305,8 +3305,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var txt = new TextBox { Multiline = true, Dock = DockStyle.Top, Height = Dpi(80), Font = LargePrint.Semibold(12F, 10F), MaxLength = 300, PlaceholderText = "Reason (at least 10 characters), e.g. store closed for inventory today" };
             var count = new Label { Dock = DockStyle.Top, Height = Dpi(24), Font = new Font("Segoe UI", 8.75F), ForeColor = AppTheme.TextMuted, Padding = new Padding(Dpi(12), Dpi(3), 0, 0), Text = "Write why these stores get no delivery on this order (kept in the audit log).", UseMnemonic = false };
             var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = Dpi(56), FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(Dpi(10)), BackColor = AppTheme.SurfaceAlt };
-            var ok = new Button { Text = "Remove from this order", AutoSize = true, Enabled = false, BackColor = AppTheme.Danger, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = LargePrint.Bold(11F, 9F) };
-            var keep = new Button { Text = "Keep stores", AutoSize = true, DialogResult = DialogResult.Cancel, FlatStyle = FlatStyle.Flat, Font = LargePrint.Bold(11F, 9F) };
+            var ok = new Button { Text = "Remove from this order", AutoSize = true, Enabled = false, BackColor = AppTheme.Danger, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont() };
+            var keep = new Button { Text = "Keep stores", AutoSize = true, DialogResult = DialogResult.Cancel, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont() };
             txt.TextChanged += (s, e) =>
             {
                 bool good = IsRealReason(txt.Text);
@@ -3330,7 +3330,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             pnlStoreBulkBar = new Panel { Dock = DockStyle.Top, Height = Dpi(LargePrint.Px(44, 38)), BackColor = AppTheme.Surface, Padding = new Padding(Dpi(4), Dpi(4), Dpi(4), Dpi(4)) };
             chkPickAllStores = new CheckBox { Text = "Select all stores", AutoSize = true, Dock = DockStyle.Left, Font = LargePrint.Semibold(10.5F, 9F), ForeColor = AppTheme.TextPrimary, Padding = new Padding(Dpi(6), 0, Dpi(14), 0), Cursor = Cursors.Hand };
             lblPickCount = new Label { AutoSize = false, Dock = DockStyle.Left, Width = Dpi(230), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F), ForeColor = AppTheme.TextMuted, UseMnemonic = false };
-            btnRemovePicked = new Button { Text = "Remove selected…", Dock = DockStyle.Right, Width = Dpi(LargePrint.Px(210, 190)), FlatStyle = FlatStyle.Flat, Font = LargePrint.Bold(10.5F, 9F), Cursor = Cursors.Hand, Enabled = false, UseMnemonic = false };
+            btnRemovePicked = new Button { Text = "Remove selected…", Dock = DockStyle.Right, Width = Dpi(LargePrint.Px(210, 190)), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont(), Cursor = Cursors.Hand, Enabled = false, UseMnemonic = false };
             btnRemovePicked.FlatAppearance.BorderSize = 0;
             storeTips.SetToolTip(btnRemovePicked, "Tick the stores to take off this order, then remove them together. Route stores ask for a reason.");
             storeTips.SetToolTip(chkPickAllStores, "Ticks or unticks every store row.");
@@ -5976,7 +5976,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 Text = text,
 
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
 
                 AutoSize = true,
 
@@ -6404,7 +6404,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                     ForeColor = Pal.C(22, 101, 52),
 
-                    Font = new Font("Segoe UI Semibold", 7.8F, FontStyle.Bold),
+                    Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
                 btnAutoPickTwoAides.FlatAppearance.BorderSize = 0;
@@ -6515,7 +6515,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             Label Cap(string text) => new Label { Text = text, AutoSize = true, Font = new Font("Segoe UI", 9F), ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, Dpi(7), Dpi(10), 0), UseMnemonic = false };
             Button Clear(Func<ComboBox?> slot) {
-                var b = new Button { Text = "Clear", AutoSize = true, Font = new Font("Segoe UI Semibold", 9F), Cursor = Cursors.Hand, Margin = new Padding(Dpi(6), Dpi(1), 0, 0), MinimumSize = new Size(0, Dpi(30)) };
+                var b = new Button { Text = "Clear", AutoSize = true, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(Dpi(6), Dpi(1), 0, 0), MinimumSize = new Size(0, Dpi(30)) };
                 UIThemeHelper.SetButtonRole(b, "secondary");
                 b.Click += (s, e) => {
                     var slots = AideSlots();
@@ -6529,7 +6529,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbAideSlot1 = MakeAideSlot();
             cbAideSlot2 = MakeAideSlot();
             lblAideCount = new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 8.75F), Padding = new Padding(Dpi(8), Dpi(3), Dpi(8), Dpi(3)), Margin = new Padding(0, Dpi(9), 0, 0), UseMnemonic = false };
-            var auto = new Button { Text = "Pick 2 free aides", AutoSize = true, Font = new Font("Segoe UI Semibold", 9F), Cursor = Cursors.Hand, Margin = new Padding(Dpi(10), Dpi(6), 0, 0), MinimumSize = new Size(0, Dpi(30)) };
+            var auto = new Button { Text = "Pick 2 free aides", AutoSize = true, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(Dpi(10), Dpi(6), 0, 0), MinimumSize = new Size(0, Dpi(30)) };
             UIThemeHelper.SetButtonRole(auto, "secondary");
             tipRouteStores.SetToolTip(auto, "Picks the 2 free aides with the fewest trips");
             auto.Click += (s, e) =>

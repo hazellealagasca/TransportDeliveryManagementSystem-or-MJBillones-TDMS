@@ -119,19 +119,19 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public int[] Badges { get; set; } = Array.Empty<int>();
         public SegmentTabs(params string[] labels)
         {
-            this.labels = labels;
+            Font = UITheme.ButtonFont(); this.labels = labels;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Cursor = Cursors.Hand;
             Dock = DockStyle.Top;
         }
-        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Height = S(46); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Height = Math.Max(S(46), TextRenderer.MeasureText("Ag", Font).Height + S(24)); }
         private int S(int v) => (int)Math.Round(v * DeviceDpi / 96f);
         private string Label(int i) => i < Badges.Length && Badges[i] > 0 ? $"{labels[i]}  {Badges[i]}" : labels[i];
         private Rectangle[] Slots()
         {
             var r = new Rectangle[labels.Length];
             int x = S(20);
-            using var f = new Font("Segoe UI Semibold", 9.5F);
+            var f = Font;
             for (int i = 0; i < labels.Length; i++)
             {
                 int w = TextRenderer.MeasureText(Label(i), f).Width + S(24);
@@ -150,7 +150,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             g.Clear(AppTheme.Surface);
             using (var line = new Pen(AppTheme.Border)) g.DrawLine(line, 0, Height - 1, Width, Height - 1);
             var slots = Slots();
-            using var f = new Font("Segoe UI Semibold", 9.5F);
+            var f = Font;
             for (int i = 0; i < labels.Length; i++)
             {
                 var r = slots[i];

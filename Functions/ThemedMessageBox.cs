@@ -222,7 +222,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var made = new Button[defs.Length];
             for (int i = defs.Length - 1; i >= 0; i--)
             {
-                var b = new Button { Text = defs[i].Text, DialogResult = defs[i].Result, AutoSize = true, MinimumSize = new Size(D(92), D(34)), Padding = new Padding(D(8), 0, D(8), 0), Margin = new Padding(D(8), 0, 0, 0), Cursor = Cursors.Hand, UseMnemonic = false };
+                var b = new Button { Text = defs[i].Text, DialogResult = defs[i].Result, AutoSize = true, MinimumSize = new Size(D(92), D(34)), Padding = new Padding(D(8), 0, D(8), 0), Margin = new Padding(D(8), 0, 0, 0), Cursor = Cursors.Hand, UseMnemonic = false, Font = UITheme.ButtonFont() };
                 bool positive = defs[i].Result is DialogResult.OK or DialogResult.Yes or DialogResult.Retry or DialogResult.TryAgain or DialogResult.Continue;
                 UIThemeHelper.SetButtonRole(b, i == 0 && positive ? "primary" : "secondary");
                 footer.Controls.Add(b);

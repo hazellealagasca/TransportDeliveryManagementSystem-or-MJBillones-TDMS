@@ -44,6 +44,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             var menuActions = new ContextMenuStrip();
             menuActions.Items.Add("📊 Export collections to CSV", null, (s, e) => DataExportHelper.ExportToCsv(gridCollections, "Collection_Receipts", "Collections and Payment Receipts"));
+            DataExportHelper.BindExportEnabled(gridCollections, menuActions.Items[menuActions.Items.Count - 1]);
             menuActions.Items.Add("🖨️ Print collections register", null, (s, e) => BtnPrint_Click(this, EventArgs.Empty));
             var btnActions = UIThemeHelper.CreateActionsDropdown(menuActions);
             pnlGridActionsFlow.Controls.Add(btnActions);
@@ -78,7 +79,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 4, 8, 4)
             };
@@ -96,7 +97,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(241, 245, 249),
                 ForeColor = Pal.C(71, 85, 105),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnCloseForm.FlatAppearance.BorderSize = 0;
@@ -577,6 +578,39 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             OpenNewRecordForm();
             cbInvoice.SelectedIndex = idx;
             FocusStep(chkVerifyAmount); // statement picked: stay on step 1 so the overall amount is checked and ticked, then Next
+        }
+
+        /// <summary>
+        /// Dec 3: opens a new receipt for ONE service invoice, even when it is on a statement (the receipt then pays only that invoice).
+        /// The list has a statement row per statement, so a lone-invoice row is added to the dropdown for this case (or the statement's own row is used when it holds just this invoice).
+        /// </summary>
+        public void StartNewReceiptForInvoice(int invoiceId)
+        {
+            LoadData();
+            var ti = MJdatabase.GetTripInvoices().FirstOrDefault(i => i.Id == invoiceId && i.Open);
+            if (ti == null)
+            {
+                QuietBox.Show("This invoice has nothing left to collect (it may already be paid).", "Nothing to collect", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (ti.SoaId <= 0)
+            {
+                QuietBox.Show($"Invoice {ti.Number} is on no statement. An order is collected through its Statement of Account, so make the statement first.", "Nothing to collect yet", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            OpenNewRecordForm();
+            int idx = payTargets.FindIndex(t => t.SoaId == ti.SoaId && t.Invoices.Count == 1 && t.Invoices[0].Id == ti.Id);
+            if (idx < 0)
+            {
+                var lone = new PayTarget { SoaId = ti.SoaId, SoaNumber = ti.SoaNumber, Client = ti.Client, Invoices = new List<TripInvoice> { ti } };
+                payTargets.Add(lone);
+                unpaidInvoices.Add(TargetAsInvoice(lone));
+                string overdue = lone.DueDate.Date < DateTime.Today ? " [Overdue]" : "";
+                cbInvoice.Items.Add($"{lone.Title} - {lone.Client} (PHP {lone.Net:N2}){overdue}");
+                idx = payTargets.Count - 1;
+            }
+            cbInvoice.SelectedIndex = idx;
+            FocusStep(chkVerifyAmount);
         }
 
         public void PrefillForInvoice(Invoice inv)

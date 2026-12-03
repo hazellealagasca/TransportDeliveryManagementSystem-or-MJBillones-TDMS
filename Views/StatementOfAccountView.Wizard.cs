@@ -128,7 +128,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (wizard != null) return;
             wizard = new FormWizard(this, SoaStepNames, () => isEditingExisting && selectedSoa != null, ValidateSoaStep);
-            wizard.FirstStepButton = btnClearForm;
+            // Dec 3: no Clear form button
             wizard.ScrollHost = pnlFormBody;
             wizard.AddLastStepButton(btnSaveSoa, () => !soaViewOnly);
             wizard.SetPanels(step1, step2, step3);
@@ -145,7 +145,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 b.Dock = DockStyle.None;
                 b.Height = Dpi(40);
                 b.Margin = new Padding(Dpi(10), 0, 0, 0);
-                b.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold); // Nov 28: Back and Next in bold
+                b.Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold); // Nov 28: Back and Next in bold
             }
             // Right-to-left bar: Next first = far right (Save takes its place on the last step).
             flowFormActions.Controls.Add(wizard.NextButton);
@@ -156,7 +156,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnCollectSoa.AutoSize = true;
             btnCollectSoa.Height = Dpi(40);
             btnCollectSoa.Margin = new Padding(Dpi(10), 0, 0, 0);
-            btnCollectSoa.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            btnCollectSoa.Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold);
             btnCollectSoa.Visible = false;
             btnCollectSoa.Click += (s, e) => { if (selectedSoa != null) CollectSoa(selectedSoa); };
             flowFormActions.Controls.Add(btnCollectSoa);

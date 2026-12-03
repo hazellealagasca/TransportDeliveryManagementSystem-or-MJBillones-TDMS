@@ -51,7 +51,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 Dock = DockStyle.Right,
                 Text = "✖ Close",
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 ForeColor = Pal.White,
                 BackColor = Pal.C(153, 27, 27),
                 FlatStyle = FlatStyle.Flat,

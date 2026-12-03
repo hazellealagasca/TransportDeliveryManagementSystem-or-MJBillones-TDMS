@@ -41,7 +41,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var flow = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Padding = new Padding(8, 0, 0, 0) };
             Button B(string t, string role, Action a)
             {
-                var b = new Button { Text = t, AutoSize = true, MinimumSize = new Size(0, 32), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Margin = new Padding(0, 0, 6, 0), Padding = new Padding(6, 0, 6, 0), Font = new Font("Segoe UI Semibold", 9F), UseMnemonic = false };
+                var b = new Button { Text = t, AutoSize = true, MinimumSize = new Size(0, 32), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Margin = new Padding(0, 0, 6, 0), Padding = new Padding(6, 0, 6, 0), Font = UITheme.ButtonFont("Segoe UI Semibold"), UseMnemonic = false };
                 b.FlatAppearance.BorderSize = 0;
                 UIThemeHelper.SetButtonRole(b, role);
                 b.Click += (s, e) => a();

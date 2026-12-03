@@ -132,7 +132,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var mid = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Padding = new Padding(D(10), D(30), D(10), 0), BackColor = AppTheme.Canvas };
             Button Btn(string t, string role, Action a)
             {
-                var b = new Button { Text = t, Width = D(120), Height = D(34), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, D(8)), Font = new Font("Segoe UI Semibold", 9F), UseMnemonic = false };
+                var b = new Button { Text = t, Width = D(120), Height = D(34), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, D(8)), Font = UITheme.ButtonFont("Segoe UI Semibold"), UseMnemonic = false };
                 b.FlatAppearance.BorderSize = 0;
                 UIThemeHelper.SetButtonRole(b, role);
                 b.Click += (s, e) => a();
@@ -150,7 +150,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
 
             var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = D(58), FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(D(20), D(10), D(20), D(10)), BackColor = AppTheme.Surface };
-            var ok = new Button { Text = "Use these stores", AutoSize = true, MinimumSize = new Size(D(150), D(36)), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = new Font("Segoe UI Semibold", 9.5F) };
+            var ok = new Button { Text = "Use these stores", AutoSize = true, MinimumSize = new Size(D(150), D(36)), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold") };
             ok.FlatAppearance.BorderSize = 0;
             UIThemeHelper.SetButtonRole(ok, "primary");
             ok.Click += (s, e) =>

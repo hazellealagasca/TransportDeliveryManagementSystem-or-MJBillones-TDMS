@@ -12,9 +12,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     /// </summary>
     public static class ChoiceDialog
     {
+        /// <summary>Dec 3: test hook. When set and it returns an index (title, heading, buttons), that button is taken without showing the window (null = show it). Never set by the app itself.</summary>
+        public static Func<string, string, string[], int?>? AutoAnswer;
+
         public static int Show(IWin32Window? owner, string title, string heading, string body, params string[] buttons)
         {
             if (buttons == null || buttons.Length == 0) buttons = new[] { "OK" };
+            var auto = AutoAnswer?.Invoke(title, heading, buttons);
+            if (auto.HasValue) return Math.Max(0, Math.Min(buttons.Length - 1, auto.Value));
             int chosen = buttons.Length - 1;
             using var dlg = new Form
             {
@@ -34,7 +39,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             for (int i = 0; i < buttons.Length; i++)
             {
                 int index = i;
-                var b = new Button { Text = buttons[i], AutoSize = true, MinimumSize = new Size(D(110), D(36)), Padding = new Padding(D(10), 0, D(10), 0), Margin = new Padding(0, 0, D(8), 0), Cursor = Cursors.Hand };
+                var b = new Button { Text = buttons[i], AutoSize = true, MinimumSize = new Size(D(110), D(36)), Padding = new Padding(D(10), 0, D(10), 0), Margin = new Padding(0, 0, D(8), 0), Cursor = Cursors.Hand, Font = UITheme.ButtonFont() };
                 UIThemeHelper.SetButtonRole(b, i == 0 ? "primary" : "secondary");
                 b.Click += (s, e) => { chosen = index; dlg.Close(); };
                 row.Controls.Add(b);

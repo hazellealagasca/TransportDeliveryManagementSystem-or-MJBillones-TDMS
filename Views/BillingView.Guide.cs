@@ -266,6 +266,22 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private bool billPaidLockApplied;
         private Button? btnCollectNow;
         /// <summary>Dec 1: a For Collection invoice is never edited: opens a new Collection Receipt for its statement (one receipt per statement) or, with no statement, for the invoice.</summary>
+        /// <summary>Dec 3: right after an invoice is issued, asks whether to make its collection receipt now. Yes opens a new receipt for that invoice alone; Later stays here. Asked only when the invoice is on a statement (the only way an order is collected).</summary>
+        private void OfferReceiptAfterIssue(int invoiceId, string invoiceNumber)
+        {
+            try
+            {
+                var ti = MJdatabase.GetTripInvoices().FirstOrDefault(i => i.Id == invoiceId && i.Open);
+                if (ti == null || ti.SoaId <= 0) return;
+                var hub = FinanceHubView.Of(this);
+                if (hub == null) return;
+                int pick = ChoiceDialog.Show(FindForm(), "Invoice issued", "Invoice issued. Make the collection receipt now?",
+                    $"Service invoice {invoiceNumber} · PHP {ti.Net:N2}.", "Yes", "Later");
+                if (pick == 0) hub.StartReceiptForInvoice(invoiceId);
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); }
+        }
+
         internal void CollectInvoice(Invoice inv)
         {
             var hub = FinanceHubView.Of(this);

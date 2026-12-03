@@ -96,18 +96,20 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             Cursor = Cursors.Hand;
-            Font = new Font("Segoe UI Semibold", 9.25F);
+            Font = UITheme.ButtonFont();
             Margin = new Padding(0, 2, 8, 2);
             TabStop = true;
         }
         protected override void OnCreateControl() { base.OnCreateControl(); FitWidth(); }
+        protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); FitWidth(); Invalidate(); }
         protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); FitWidth(); Invalidate(); }
         protected override void OnDpiChangedAfterParent(EventArgs e) { base.OnDpiChangedAfterParent(e); FitWidth(); }
         public virtual void FitWidth()
         {
             string full = (Icon.Length > 0 ? Icon + "  " : "") + Text + (ShowCaret ? "   ▾" : "");
             int w = TextRenderer.MeasureText(full, Font).Width + S(26);
-            Size = new Size(Math.Max(S(60), w), S(32));
+            Size = new Size(Math.Max(S(60), w), Math.Max(S(34), TextRenderer.MeasureText("Ag", Font).Height + S(12)));
+            UIThemeHelper.GrowBarFor(this);
         }
         protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hover = true; Invalidate(); }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover = false; Invalidate(); }
@@ -232,7 +234,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public override void FitWidth()
         {
             int w = TextRenderer.MeasureText(Icon + "  " + Text + "   ▾", Font).Width + S(26);
-            Size = new Size(Math.Max(S(120), w) + 2 * Arrow + S(8), S(32));
+            Size = new Size(Math.Max(S(120), w) + 2 * Arrow + S(8), Math.Max(S(34), TextRenderer.MeasureText("Ag", Font).Height + S(12)));
+            UIThemeHelper.GrowBarFor(this);
         }
         private Rectangle LeftBox => new Rectangle(0, 0, Arrow, Height - 1);
         private Rectangle RightBox => new Rectangle(Width - 1 - Arrow, 0, Arrow, Height - 1);
@@ -291,7 +294,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     using (var b = new SolidBrush(fill)) g.FillPath(b, path);
                     using (var p = new Pen(enabled && isHot ? AppTheme.BorderStrong : AppTheme.Border)) g.DrawPath(p, path);
                 }
-                using var f = new Font("Segoe UI Semibold", 11F);
+                var f = Font;
                 TextRenderer.DrawText(g, glyph, f, r, enabled ? AppTheme.TextPrimary : AppTheme.Border, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             }
             ArrowBox(LeftBox, "‹", hot == 0);

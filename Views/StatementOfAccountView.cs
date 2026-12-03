@@ -52,6 +52,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Button btnAddRow = null!;
         private Button btnDeleteRow = null!;
         private Button btnRecalc = null!;
+        private Button[] soaBarButtons = Array.Empty<Button>();
 
         private NumericUpDown numTotalSales = null!;
         private NumericUpDown numVat = null!;
@@ -167,7 +168,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = "＋ New Statement",
                 Size = new Size(170, 32),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(Dpi(6), 1, 0, 0)
             };
@@ -182,7 +183,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 58, 138),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 8, 0)
             };
@@ -196,7 +197,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(241, 245, 249),
                 ForeColor = Pal.C(51, 65, 85),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 8, 0)
             };
@@ -211,7 +212,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(241, 245, 249),
                 ForeColor = Pal.C(51, 65, 85),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 12, 0)
             };
@@ -225,7 +226,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = "✏️ Edit statement",
                 Size = new Size(140, 32),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 12, 0)
             };
@@ -243,7 +244,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = "⛔ Cancel statement",
                 Size = new Size(160, 32),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 12, 0)
             };
@@ -339,6 +340,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             gridSoa.ColumnHeadersDefaultCellStyle.ForeColor = Pal.C(30, 41, 59);
             gridSoa.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold);
 
+            DataExportHelper.BindExportEnabled(gridSoa, btnExportCsv);
             gridSoa.SelectionChanged += (s, e) => GridSoa_SelectionChanged();
             gridSoa.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && gridSoa.Rows[e.RowIndex].DataBoundItem is StatementOfAccount soa) OpenEditStatement(soa); };
             tblMasterContent.Controls.Add(gridSoa, 1, 0);
@@ -383,7 +385,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Dock = DockStyle.Left,
                 Width = Dpi(190),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9.5F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 Cursor = Cursors.Hand
             };
             btnCloseForm.Click += (s, e) => { if (FormGuard.ConfirmDiscard(this)) SetFormVisibility(false); };
@@ -400,7 +402,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             };
             pnlFormActionsBar = new Panel { Dock = DockStyle.Bottom, Height = Dpi(66), BackColor = AppTheme.Surface };
             pnlFormActionsBar.Paint += (s, e) => { using var pen = new Pen(AppTheme.Border); e.Graphics.DrawLine(pen, 0, 0, pnlFormActionsBar.Width, 0); };
-            flowFormActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = AppTheme.Surface };
+            flowFormActions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, BackColor = AppTheme.Surface };
             pnlFormActionsBar.Controls.Add(flowFormActions);
             pnlForm.Controls.Add(pnlFormBody);
 
@@ -504,7 +506,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = text,
                 Height = Dpi(36),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 0, Dpi(8), 0),
                 UseMnemonic = false
@@ -606,7 +608,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnBulkEdit.Click += (s, e) => BulkEditSelectedRows();
             var btnEditSoaTable = MakeFormButton("✎ Edit table", "secondary");
             btnEditSoaTable.Click += (s, e) => OpenSoaTableEditor(lblItemsTitle);
-            Features.Bind(btnEditSoaTable, () => btnEditSoaTable.Visible = Features.On(Features.StoreTableEditHeader), Features.StoreTableEditHeader);
+            Features.Bind(btnEditSoaTable, () => btnEditSoaTable.Visible = false, Features.StoreTableEditHeader);   // Dec 3: the row buttons never show (new, edit or view only)
             btnRecalc = MakeFormButton("↻ Recalculate", "secondary");
             btnRecalc.Margin = new Padding(0);
             btnRecalc.Click += (s, e) => RecalculateTaxes(manualOverride: false);
@@ -626,6 +628,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 RowMenu.OpenDispatch(this, did, null);
             };
             bar.Controls.Add(btnOpenDispatch, 5, 0);
+            soaBarButtons = new[] { btnAddRow, btnBulkEdit, btnDeleteRow, btnEditSoaTable, btnOpenDispatch, btnRecalc };   // Dec 3: Add row, Edit selected rows, Remove selected, Edit table, Open dispatch and Recalculate are hidden on every statement (the code behind them stays; the totals recalculate on their own)
+            foreach (var hidden in soaBarButtons) { hidden.Visible = false; hidden.TabStop = false; }
             var lblItemsHint = new Label
             {
                 Height = Dpi(24),
@@ -871,7 +875,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnClearForm = MakeFormButton("Clear form", "secondary", Dpi(130));
             btnClearForm.Height = Dpi(40);
             btnClearForm.Click += (s, e) => ClearForm();
-            foreach (var b in new[] { btnSaveSoa, btnPrintDrawer, btnDeleteSoa, btnClearForm })
+            foreach (var b in new[] { btnSaveSoa, btnPrintDrawer, btnDeleteSoa })   // Dec 3: no Clear form button on the screen (btnClearForm stays an unused object)
             {
                 b.Margin = new Padding(Dpi(10), 0, 0, 0);
                 flowFormActions.Controls.Add(b);
@@ -881,9 +885,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             UIThemeHelper.SetButtonRole(btnToggleForm, "primary");
             UIThemeHelper.SetButtonRole(btnCloseForm, "secondary");
-            btnCloseForm.ForeColor = AppTheme.TextPrimary;
             UIThemeHelper.SetButtonRole(btnSoaBack, "secondary");
-            btnSoaBack.ForeColor = AppTheme.TextPrimary;
             pnlForm.BackColor = AppTheme.Canvas;
             pnlFormBody.BackColor = AppTheme.Canvas;
             pnlFormHeaderBar.BackColor = AppTheme.Canvas;

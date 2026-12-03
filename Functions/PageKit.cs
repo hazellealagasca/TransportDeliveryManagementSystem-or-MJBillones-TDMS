@@ -28,7 +28,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9.5F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 Cursor = Cursors.Hand,
                 UseMnemonic = false,
                 Padding = new Padding(10, 0, 10, 0),

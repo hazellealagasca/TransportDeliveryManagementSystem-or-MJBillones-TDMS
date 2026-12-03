@@ -48,8 +48,8 @@ public static partial class Checks
             bool Said(int from, string text) => boxes.Boxes.Skip(from).Any(m => m.Contains(text));
             if (!form.Visible) bad.Add("the statement form did not open");
             Expect(1, "new statement start");
-            if (!clear.Visible || back.Visible || !next.Visible || save.Visible) bad.Add($"step 1 buttons wrong (clear {clear.Visible}, back {back.Visible}, next {next.Visible}, save {save.Visible})");
-            if (!next.Text.Contains("Trips & totals")) bad.Add("step 1 Next text: " + next.Text);
+            if (ClearShown(clear) || back.Visible || !next.Visible || save.Visible) bad.Add($"step 1 buttons wrong (clear {ClearShown(clear)}, back {back.Visible}, next {next.Visible}, save {save.Visible})");
+            if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2) || CanJump(3)) bad.Add("a later step is clickable on a new statement");
             // where the fields live
             if (!SwInside(cbClient, panels[0]) ||!SwInside(FieldOf<TextBox>(view, "txtClientTin")!, panels[0]) || !SwInside(FieldOf<DataGridView>(view, "gridPicker")!, panels[0])) bad.Add("client / TIN / service-invoice picker are not on step 1");
@@ -79,8 +79,8 @@ public static partial class Checks
             if (!view.TryNextStep()) bad.Add("Next refused with client and trips: " + string.Join(" | ", boxes.Boxes.Skip(before)));
             Pump(300);
             Expect(2, "Next from step 1");
-            if (!back.Visible || !next.Visible || save.Visible || clear.Visible) bad.Add($"step 2 buttons wrong (back {back.Visible}, next {next.Visible}, save {save.Visible}, clear {clear.Visible})");
-            if (!next.Text.Contains("Sign-off & save")) bad.Add("step 2 Next text: " + next.Text);
+            if (!back.Visible || !next.Visible || save.Visible || ClearShown(clear)) bad.Add($"step 2 buttons wrong (back {back.Visible}, next {next.Visible}, save {save.Visible}, clear {ClearShown(clear)})");
+            if (next.Text != "Next →") bad.Add("step 2 Next text: " + next.Text);
             if (!CanJump(1) || CanJump(3)) bad.Add("header clickability wrong at step 2 of a new statement");
 
             // step 2 with no amounts: stays, with the save's message
@@ -95,7 +95,7 @@ public static partial class Checks
             Expect(1, "Back from step 2");
             view.GoToStep(3); Pump(100);   // (code may jump; the header may not)
             Expect(3, "GoToStep(3)");
-            if (!save.Visible || next.Visible || !back.Visible || clear.Visible) bad.Add($"step 3 buttons wrong (save {save.Visible}, next {next.Visible}, back {back.Visible}, clear {clear.Visible})");
+            if (!save.Visible || next.Visible || !back.Visible || ClearShown(clear)) bad.Add($"step 3 buttons wrong (save {save.Visible}, next {next.Visible}, back {back.Visible}, clear {ClearShown(clear)})");
             T.GetMethod("ShowStepFor", SwF)!.Invoke(view, new object?[] { cbClient }); Pump(100);
             Expect(1, "ShowStepFor(client)");
             T.GetMethod("ShowStepFor", SwF)!.Invoke(view, new object?[] { grid }); Pump(100);
@@ -105,7 +105,7 @@ public static partial class Checks
             T.GetMethod("ClearForm", SwF)!.Invoke(view, null); Pump(300);
             Expect(1, "Reset form");
             if (cbClient.Text.Trim().Length != 0 || grid.Rows.Cast<DataGridViewRow>().Any(r => !r.IsNewRow)) bad.Add("Reset did not clear the client and trips");
-            if (!clear.Visible || back.Visible) bad.Add("Reset did not restore the step 1 buttons");
+            if (ClearShown(clear) || back.Visible) bad.Add("Reset did not restore the step 1 buttons");
             // the trips list on step 1 is read-only: no tick column, no SI No. column, no Tick all / Add ticked buttons
             var picker = FieldOf<DataGridView>(view, "gridPicker")!;
             if (picker.Columns["pkPick"]!.Visible || picker.Columns["pkSi"]!.Visible) bad.Add("the trips list still shows the tick or SI No. column");
@@ -157,9 +157,9 @@ public static partial class Checks
             Open(openSoa);
             if (view.CurrentWizardStep != 1) bad.Add("an opened statement starts on step " + view.CurrentWizardStep);
             if (!CanJump(2) || !CanJump(3)) bad.Add("steps 2 / 3 are not clickable on a saved statement");
-            if (save.Visible || clear.Visible || !next.Visible || back.Visible) bad.Add($"step 1 of a saved statement: save {save.Visible}, reset {clear.Visible}, next {next.Visible}, back {back.Visible}");
+            if (save.Visible || ClearShown(clear) || !next.Visible || back.Visible) bad.Add($"step 1 of a saved statement: save {save.Visible}, reset {ClearShown(clear)}, next {next.Visible}, back {back.Visible}");
             view.GoToStep(3); Pump(200);
-            if (!save.Visible || next.Visible || clear.Visible) bad.Add($"step 3 of a saved statement: save {save.Visible}, next {next.Visible}, reset {clear.Visible}");
+            if (!save.Visible || next.Visible || ClearShown(clear)) bad.Add($"step 3 of a saved statement: save {save.Visible}, next {next.Visible}, reset {ClearShown(clear)}");
             if (!CanJump(1) || !CanJump(2)) bad.Add("steps 1 / 2 are not clickable from step 3");
             view.GoToStep(2); Pump(200);
             if (save.Visible) bad.Add("Save is shown on step 2");
@@ -174,7 +174,7 @@ public static partial class Checks
             {
                 view.GoToStep(s); Pump(200);
                 if (save.Visible) bad.Add($"Save is shown on step {s} of a paid statement");
-                if (clear.Visible) bad.Add($"Reset is shown on step {s} of a paid statement");
+                if (ClearShown(clear)) bad.Add($"Reset is shown on step {s} of a paid statement");
             }
             view.GoToStep(1); Pump(100);
             if (!view.TryNextStep() || view.CurrentWizardStep != 2) bad.Add("Next from step 1 of a paid statement did not just move on");

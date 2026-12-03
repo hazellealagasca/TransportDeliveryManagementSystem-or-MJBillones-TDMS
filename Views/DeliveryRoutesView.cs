@@ -71,7 +71,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 MinimumSize = new Size(0, D(36)),
                 Padding = new Padding(D(12), 0, D(12), 0),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9.5F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 Cursor = Cursors.Hand,
                 UseMnemonic = false,
                 Margin = new Padding(0, D(4), D(8), D(4))
@@ -178,6 +178,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             colArchive.DefaultCellStyle.Font = new Font("Segoe UI Semibold", 9F);
             gridRoutes.Columns.Add(colArchive);
             gridRoutes.DataError += (s, e) => { e.ThrowException = false; };
+            DataExportHelper.BindExportEnabled(gridRoutes, btnExport);
             gridRoutes.CurrentCellDirtyStateChanged += (s, e) =>
             {
                 if (gridRoutes.IsCurrentCellDirty && gridRoutes.CurrentCell is DataGridViewComboBoxCell) gridRoutes.CommitEdit(DataGridViewDataErrorContexts.Commit);

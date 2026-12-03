@@ -122,7 +122,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         private Button Btn(string text, string role)
         {
-            var b = new Button { Text = text, AutoSize = true, MinimumSize = new Size(D(104), D(34)), Padding = new Padding(D(8), 0, D(8), 0), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, D(6)), UseMnemonic = false };
+            var b = new Button { Text = text, AutoSize = true, MinimumSize = new Size(D(104), D(34)), Padding = new Padding(D(8), 0, D(8), 0), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, D(6)), UseMnemonic = false };
             b.FlatAppearance.BorderSize = 0;
             UIThemeHelper.SetButtonRole(b, role);
             return b;

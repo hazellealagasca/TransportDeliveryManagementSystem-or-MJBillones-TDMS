@@ -20,7 +20,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Panel? pnlSidebarFooter;
         private Image? logoFull;
         private Image? logoMark;
-        private static readonly Font NavFont = new Font("Segoe UI Semibold", 9.75F, FontStyle.Regular);
+        private static readonly Font NavFont = UITheme.ButtonFont();
         private static readonly Font NavIconFont = new Font("Segoe UI Emoji", 11F, FontStyle.Regular);
         private static readonly Font ChipFont = new Font("Segoe UI Semibold", 8.75F, FontStyle.Regular);
         private int S(int v) => (int)Math.Round(v * this.DeviceDpi / 96f);
@@ -82,7 +82,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnToggleSidebar.Location = new Point(S(16), S(15));
             btnToggleSidebar.Size = new Size(S(34), S(34));
             btnToggleSidebar.Text = "☰";
-            btnToggleSidebar.Font = new Font("Segoe UI Symbol", 12F, FontStyle.Regular);
+            btnToggleSidebar.Font = UITheme.ButtonFont("Segoe UI Symbol", FontStyle.Regular);
             btnToggleSidebar.BackColor = AppTheme.Surface;
             btnToggleSidebar.ForeColor = AppTheme.TextSecondary;
             btnToggleSidebar.FlatStyle = FlatStyle.Flat;
@@ -332,6 +332,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 : (AppTheme.IsDark ? "☀️  Light mode" : "🌙  Dark mode");
         }
         // ---------- Pop-over styling (nav flyout & notifications) ----------
+        /// <summary>Flyout border: a slightly lighter mix of the sidebar colour (never white).</summary>
+        private static void PaintNavFlyoutBorder(Control c, PaintEventArgs e)
+        {
+            using var pen = new Pen(AppTheme.SidebarDivider);
+            e.Graphics.DrawRectangle(pen, 0, 0, c.Width - 1, c.Height - 1);
+        }
         private static void PaintPopoverBorder(Control c, PaintEventArgs e)
         {
             using var pen = new Pen(AppTheme.BorderStrong);

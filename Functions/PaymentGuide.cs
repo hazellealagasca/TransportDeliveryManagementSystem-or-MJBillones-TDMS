@@ -248,7 +248,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = "❓  " + title + "  ▾",
                 AutoSize = true,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F),
+                Font = UITheme.ButtonFont("Segoe UI Semibold"),
                 Cursor = Cursors.Hand,
                 UseMnemonic = false,
                 Location = new Point(0, D(2))
@@ -307,7 +307,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             inner.SetFlowBreak(lbl, true);
             foreach (var c in choices.Take(12))
             {
-                var b = new Button { Text = c, AutoSize = true, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9F), Cursor = Cursors.Hand, Margin = new Padding(0, 0, D(6), D(6)), UseMnemonic = false };
+                var b = new Button { Text = c, AutoSize = true, FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand, Margin = new Padding(0, 0, D(6), D(6)), UseMnemonic = false };
                 UIThemeHelper.SetButtonRole(b, "secondary");
                 b.FlatAppearance.BorderSize = 1;
                 b.FlatAppearance.BorderColor = AppTheme.Accent;
@@ -688,7 +688,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         AutoSize = true,
                         AutoSizeMode = AutoSizeMode.GrowAndShrink,
                         FlatStyle = FlatStyle.Flat,
-                        Font = new Font("Segoe UI Semibold", 9F),
+                        Font = UITheme.ButtonFont("Segoe UI Semibold"),
                         Cursor = Cursors.Hand,
                         UseMnemonic = false,
                         Padding = new Padding(D(6), 0, D(6), 0),

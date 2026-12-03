@@ -298,9 +298,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnCloseForm.Padding = new Padding(0);
             btnCloseForm.Dock = DockStyle.Left;
             btnCloseForm.Width = Dpi(190);
-            btnCloseForm.Font = new Font("Segoe UI Semibold", 9.5F);
+            btnCloseForm.Font = UITheme.ButtonFont("Segoe UI Semibold");
             UIThemeHelper.SetButtonRole(btnCloseForm, "secondary");
-            btnCloseForm.ForeColor = AppTheme.TextPrimary;
             pnlHeaderSpacer ??= new Panel { Dock = DockStyle.Left, Width = Dpi(16), BackColor = AppTheme.Canvas };
             if (!pnlFormHeaderBar.Controls.Contains(pnlHeaderSpacer)) pnlFormHeaderBar.Controls.Add(pnlHeaderSpacer);
             lblFormHeader.AutoSize = false;
@@ -340,7 +339,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false,
+                WrapContents = true,
                 BackColor = AppTheme.Surface,
                 Padding = new Padding(0),
                 Margin = new Padding(0)
@@ -354,12 +353,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnSave.Text = "➡  Proceed to SOA";
             btnUpdate.Text = "💾  Save changes";
             btnClear.Text = "Clear form";
-            foreach (var b in new[] { btnSave, btnUpdate, btnPrintFromForm, btnClear })
+            foreach (var b in new[] { btnSave, btnUpdate, btnPrintFromForm })   // Dec 3: no Clear form button
             {
                 b.Dock = DockStyle.None;
                 b.Height = Dpi(40);
                 b.Margin = new Padding(Dpi(10), 0, 0, 0);
-                b.Font = new Font("Segoe UI Semibold", 9.5F);
+                b.Font = UITheme.ButtonFont();
                 b.Width = Dpi(180);
             }
             UIThemeHelper.SetButtonRole(btnSave, "primary");
@@ -370,7 +369,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             flowFormActions.Controls.Add(btnSave);
             flowFormActions.Controls.Add(btnUpdate);
             flowFormActions.Controls.Add(btnPrintFromForm);
-            flowFormActions.Controls.Add(btnClear);
             InitWorkflowButtons(flowFormActions);
             pnlFormActionsBar.Controls.Add(flowFormActions);
             flowFormActions.BringToFront();

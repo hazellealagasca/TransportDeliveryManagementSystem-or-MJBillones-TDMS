@@ -143,7 +143,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             var w = new FormWizard(this, incOn ? TripStepNames3 : TripStepNames2, () => isEditingExistingReport, ValidateTripStep);
             wizard = w;
-            w.FirstStepButton = btnClear;
+            // Dec 3: no Clear form button
             w.ScrollHost = pnlFormBody;
             w.AddLastStepButton(btnSave, () => !isEditingExistingReport);
             w.AddLastStepButton(btnUpdate, () => isEditingExistingReport);
@@ -156,7 +156,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 b.Dock = DockStyle.None;
                 b.Height = Dpi(40);
                 b.Margin = new Padding(Dpi(10), 0, 0, 0);
-                b.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold); // Nov 28: Back and Next in bold
+                b.Font = UITheme.ButtonFont("Segoe UI", FontStyle.Bold); // Nov 28: Back and Next in bold
             }
             w.NextButton.Width = Dpi(320);
             // Right-to-left bar: Next first = far right (Proceed to SOA / Save changes take its place on the last step).

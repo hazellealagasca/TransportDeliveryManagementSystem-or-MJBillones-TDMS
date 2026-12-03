@@ -35,7 +35,7 @@ public static partial class Checks
             }
             Expect(1, "new order start");
             if (!clear.Visible || back.Visible || !next.Visible || save.Visible) bad.Add("step 1 buttons wrong");
-            if (!next.Text.Contains("Crates, truck & crew")) bad.Add("step 1 Next text: " + next.Text);
+            if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(3) || CanJump(2)) bad.Add("a future step is clickable on a new order");
 
             int before = boxes.Boxes.Count;
@@ -82,7 +82,7 @@ public static partial class Checks
             temp.SelectedIndex = 1; Pump(200);
             view.TryNextStep(); Pump(300);
             Expect(2, "Next with client, temp type and store");
-            if (!back.Visible || clear.Visible || !next.Text.Contains("Schedule & status")) bad.Add("step 2 buttons wrong");
+            if (!back.Visible || clear.Visible || next.Text != "Next →") bad.Add("step 2 buttons wrong");
             if (!CanJump(1) || CanJump(3)) bad.Add("stepper clickability wrong at step 2 of a new order");
 
             g.Value = 0; DcGet<NumericUpDown>(view, "numECrate").Value = 0; Pump(200);

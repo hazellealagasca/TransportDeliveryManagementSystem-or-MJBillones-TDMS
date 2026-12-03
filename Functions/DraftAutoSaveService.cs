@@ -70,7 +70,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Button btnRestore = new Button
             {
                 Text = "Restore",
-                Font = new Font("Segoe UI Semibold", 8.25F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 ForeColor = Pal.White,
                 BackColor = Pal.C(217, 119, 6),
                 FlatStyle = FlatStyle.Flat,
@@ -88,7 +88,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Button btnDiscard = new Button
             {
                 Text = "Discard",
-                Font = new Font("Segoe UI", 8.25F),
+                Font = UITheme.ButtonFont("Segoe UI"),
                 ForeColor = Pal.C(180, 83, 9),
                 BackColor = Color.Transparent,
                 FlatStyle = FlatStyle.Flat,

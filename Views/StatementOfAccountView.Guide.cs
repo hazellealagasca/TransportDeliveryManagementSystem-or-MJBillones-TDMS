@@ -59,7 +59,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             pnlFormHeaderBar.Height = Dpi(44);
             lblFormHeader.Font = UITheme.CardHeaderFont;
             btnCloseForm.Width = Dpi(176);
-            btnCloseForm.Font = new Font("Segoe UI Semibold", 9F);
+            btnCloseForm.Font = UITheme.ButtonFont("Segoe UI Semibold");
             // Sticky totals strip right under the header (outside the scrolling body).
             soaStrip = new PaymentSummaryStrip { Cursor = Cursors.Hand };
             soaStrip.Click += (s, e) => ShowSoaChecklist();
@@ -454,7 +454,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>"← Back to statements" bar at the top left of the creation page.</summary>
         private void BuildSoaBackBar()
         {
-            btnSoaBack = new Button { Text = "←  Back to statements", Dock = DockStyle.Left, Width = Dpi(190), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI Semibold", 9.5F), Cursor = Cursors.Hand };
+            btnSoaBack = new Button { Text = "←  Back to statements", Dock = DockStyle.Left, Width = Dpi(190), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand };
             btnSoaBack.Click += (s, e) => ShowSoaListPage();
             soaBackBar = new Panel { Dock = DockStyle.Top, Height = Dpi(48), Padding = new Padding(Dpi(16), Dpi(8), 0, Dpi(4)), BackColor = Color.Transparent, Visible = false };
             soaBackBar.Controls.Add(btnSoaBack);

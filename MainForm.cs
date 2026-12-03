@@ -362,12 +362,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             pnlNavFlyout = new Panel
             {
                 Size = new Size(240, 200),
-                BackColor = AppTheme.Surface,
+                BackColor = AppTheme.Sidebar,
                 BorderStyle = BorderStyle.None,
                 Padding = new Padding(1),
                 Visible = false
             };
-            pnlNavFlyout.Paint += (s, e) => PaintPopoverBorder(pnlNavFlyout, e);
+            pnlNavFlyout.Paint += (s, e) => PaintNavFlyoutBorder(pnlNavFlyout, e);
             this.Controls.Add(pnlNavFlyout);
             pnlNavFlyout.BringToFront();
 
@@ -395,8 +395,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     {
                         ("🚚  Loading Schedule & Dispatch", () => NavigateToOperations("Dispatch")),
                         ("📝  Trip Reports", () => NavigateToOperations("TripReports")),
-                        ("📜  Order History", () => NavigateToOperations("History")),
-                        ("✅  Completed trips (in Order History)", () => NavigateToOperations("Completed"))
+                        ("📜  Order History", () => NavigateToOperations("History"))
                     }
                 ),
                 (
@@ -481,6 +480,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (pnlNavFlyout == null) return;
 
+            pnlNavFlyout.BackColor = AppTheme.Sidebar;   // follows the Sidebar theme setting each time it opens
             pnlNavFlyout.SuspendLayout();
             pnlNavFlyout.Controls.Clear();
 
@@ -492,7 +492,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 Dock = DockStyle.Top,
                 Height = headerHeight,
-                BackColor = AppTheme.Surface,
+                BackColor = AppTheme.Sidebar,
                 Padding = new Padding(16, 10, 8, 2)
             };
 
@@ -501,7 +501,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 Text = cleanTitle,
                 Font = new Font("Segoe UI Semibold", 8F, FontStyle.Regular),
-                ForeColor = AppTheme.TextMuted,
+                ForeColor = AppTheme.SidebarTextMuted,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft
             };
@@ -512,7 +512,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Panel pnlItemsContainer = new Panel
             {
                 Dock = DockStyle.Fill,
-                BackColor = AppTheme.Surface,
+                BackColor = AppTheme.Sidebar,
                 Padding = new Padding(6, 2, 6, 6)
             };
             pnlItemsContainer.MouseEnter += (s, e) => tmrNavFlyoutGrace?.Stop();
@@ -527,18 +527,20 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     Dock = DockStyle.Top,
                     Height = itemHeight,
                     FlatStyle = FlatStyle.Flat,
-                    BackColor = AppTheme.Surface,
-                    ForeColor = AppTheme.TextPrimary,
-                    Font = new Font("Segoe UI", 9.5F, FontStyle.Regular),
+                    BackColor = AppTheme.Sidebar,
+                    ForeColor = AppTheme.SidebarText,
+                    Font = UITheme.ButtonFont("Segoe UI", FontStyle.Regular),
                     TextAlign = ContentAlignment.MiddleLeft,
                     Padding = new Padding(4, 0, 8, 0),
                     Cursor = Cursors.Hand,
                     Margin = Padding.Empty
                 };
                 btnItm.FlatAppearance.BorderSize = 0;
-                btnItm.FlatAppearance.MouseOverBackColor = AppTheme.SurfaceHover;
-                btnItm.FlatAppearance.MouseDownBackColor = AppTheme.Border;
+                btnItm.FlatAppearance.MouseOverBackColor = AppTheme.SidebarHover;
+                btnItm.FlatAppearance.MouseDownBackColor = AppTheme.SidebarActive;
                 UIThemeHelper.StyleButtonChrome(btnItm);
+                btnItm.GotFocus += (s, e) => btnItm.BackColor = AppTheme.SidebarHover;
+                btnItm.LostFocus += (s, e) => btnItm.BackColor = AppTheme.Sidebar;
                 btnItm.MouseEnter += (s, e) =>
                 {
                     tmrNavFlyoutGrace?.Stop();
@@ -604,7 +606,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.C(147, 197, 253),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnKpiScheduled.FlatAppearance.BorderSize = 0;
@@ -631,7 +633,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.C(253, 224, 71),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnKpiInTransit.FlatAppearance.BorderSize = 0;
@@ -658,7 +660,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(30, 41, 59),
                 ForeColor = Pal.C(252, 165, 165),
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnKpiUnpaid.FlatAppearance.BorderSize = 0;
@@ -683,14 +685,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnNotificationBell.BackColor = Pal.C(30, 41, 59);
             btnNotificationBell.ForeColor = Pal.C(226, 232, 240);
             btnNotificationBell.FlatStyle = FlatStyle.Flat;
-            btnNotificationBell.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnNotificationBell.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnNotificationBell.Cursor = Cursors.Hand;
             btnNotificationBell.FlatAppearance.BorderSize = 0;
             btnNotificationBell.Click += (s, e) => ToggleNotificationMenu();
 
             btnHeaderSettings.Size = new Size(110, 30);
             btnHeaderSettings.Margin = new Padding(4, 0, 6, 0);
-            btnHeaderSettings.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnHeaderSettings.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnHeaderSettings.Visible = SessionContext.IsAdmin;
 
             btnLogout.Text = "\U0001f6aa Log out";
@@ -699,7 +701,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnLogout.BackColor = Pal.C(185, 28, 28);
             btnLogout.ForeColor = Pal.White;
             btnLogout.FlatStyle = FlatStyle.Flat;
-            btnLogout.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
+            btnLogout.Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold);
             btnLogout.Cursor = Cursors.Hand;
             btnLogout.FlatAppearance.BorderSize = 0;
             btnLogout.Visible = true;
@@ -1022,7 +1024,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(37, 99, 235),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnClose.FlatAppearance.BorderSize = 0;
@@ -1515,7 +1517,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 BackColor = Pal.C(37, 99, 235),
                 ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
+                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Location = new Point(450, 335),
                 Size = new Size(120, 32),
                 Cursor = Cursors.Hand
