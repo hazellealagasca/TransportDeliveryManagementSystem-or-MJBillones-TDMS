@@ -44,7 +44,7 @@ public static partial class Checks
             if (save.Visible) bad.Add("Save is still shown");
             if (!items.ReadOnly) bad.Add("the trip lines can still be edited");
             if (!Field<ComboBox>("cbClient").Enabled == false) bad.Add("the client box is still enabled");
-            if (history.Rows.Count == 0 || !history.Rows.Cast<DataGridViewRow>().Any(r => (r.Cells[1].Value?.ToString() ?? "").StartsWith("Payment received"))) bad.Add("the history does not list the payment");
+            if (history.Rows.Count == 0 || !history.Rows.Cast<DataGridViewRow>().Any(r => (r.Cells["hWhat"].Value?.ToString() ?? "").StartsWith("Payment received"))) bad.Add("the history does not list the payment");
             if (boxes.Boxes.Count > before) bad.Add("a message box appeared instead of the view");
             // Leaving and opening one that can be edited puts everything back.
             typeof(StatementOfAccountView).GetMethod("SetFormVisibility", F)!.Invoke(view, new object[] { false });

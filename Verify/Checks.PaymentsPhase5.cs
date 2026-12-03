@@ -267,15 +267,16 @@ public static partial class Checks
             var top = P5Get<Control>(view, "pnlTopBar");
             var bottom = P5Get<Control>(view, "pnlListActionsBar");
             var bad = new List<string>();
-            if (toggle.Text != "＋ New Statement") bad.Add("button text is '" + toggle.Text + "'");
+            // Dec 4: the button is "＋ Create Statement of Account" (first in the toolbar row) and opens the Creation of Statement of Account page.
+            if (toggle.Text != "＋ Create Statement of Account") bad.Add("button text is '" + toggle.Text + "'");
             bool InTree(Control root, Control c) { for (Control? p = c; p != null; p = p.Parent) if (p == root) return true; return false; }
-            if (!InTree(top, toggle)) bad.Add("+ New Statement is not in the list toolbar");
-            if (InTree(bottom, toggle)) bad.Add("+ New Statement is still in the bottom bar");
+            if (!InTree(top, toggle)) bad.Add("Create Statement of Account is not in the list toolbar");
+            if (InTree(bottom, toggle)) bad.Add("Create Statement of Account is in the bottom bar");
             if (!InTree(bottom, print)) bad.Add("Print official SOA is not in the bottom bar");
             if (bottom.Dock != DockStyle.Bottom) bad.Add("the bar is not at the bottom");
             toggle.PerformClick(); Pump(500);
-            if (P5Get<Control>(view, "pnlForm").Visible) bad.Add("+ New Statement opened the form instead of the creation page");
-            if (!P5Get<Control>(view, "soaReadyBanner").Visible) bad.Add("+ New Statement does not open the creation page");
+            if (P5Get<Control>(view, "pnlForm").Visible) bad.Add("Create Statement of Account opened the form instead of the creation page");
+            if (!P5Get<Control>(view, "soaReadyBanner").Visible) bad.Add("Create Statement of Account does not open the creation page");
             host.Close();
             return string.Join("; ", bad);
         });

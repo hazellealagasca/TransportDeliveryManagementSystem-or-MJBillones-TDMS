@@ -1285,11 +1285,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = text;
                 this.back = back;
                 this.fore = fore;
-                Font = new Font("Segoe UI Semibold", 9F);
+                Font = UIThemeHelper.PillFont;   // Dec 4: status pills are 9.25 pt bold with a black border
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
                 BackColor = Color.Transparent;
                 var sz = TextRenderer.MeasureText(text, Font);
-                Size = new Size(sz.Width + 24 * DeviceDpi / 96, sz.Height + 8 * DeviceDpi / 96);
+                Size = new Size(sz.Width + 30 * DeviceDpi / 96, sz.Height + 10 * DeviceDpi / 96);
             }
             protected override void OnPaint(PaintEventArgs e)
             {
@@ -1297,6 +1297,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 using var path = Gfx.RoundedRect(new Rectangle(0, 0, Width - 1, Height - 1), Height / 2);
                 using var b = new SolidBrush(back);
                 e.Graphics.FillPath(b, path);
+                UIThemeHelper.StrokePill(e.Graphics, new RectangleF(0, 0, Width - 1, Height - 1));
                 TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             }
         }

@@ -163,45 +163,55 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 AutoScroll = false
             };
 
+            // Dec 4: "＋ Create Statement of Account" is the FIRST button of the action row (maroon, same 12 pt font and height as the others);
+            // the number of completed trip reports waiting for a statement is a small pill on its right side (see PaintSoaCreateBadge).
             btnToggleForm = new Button
             {
-                Text = "＋ New Statement",
-                Size = new Size(170, 32),
+                Text = "＋ Create Statement of Account",
+                Size = new Size(Dpi(300), Dpi(32)),
                 FlatStyle = FlatStyle.Flat,
                 Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
-                Margin = new Padding(Dpi(6), 1, 0, 0)
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(Dpi(14), 0, 0, 0),
+                Margin = new Padding(0, 1, 12, 0)
             };
-            btnToggleForm.FlatAppearance.BorderSize = 0;
-            // Nov 28: "＋ New Statement" is in the list toolbar and opens the creation page (a kept draft still resumes straight away).
-            btnToggleForm.Click += (s, e) => { if (keep.Kept) OpenNewStatement(); else ShowSoaCreatePage(); };
+            UIThemeHelper.PinButtonRole(btnToggleForm, "primary");   // also registers the rounded button painting, so the pill below is drawn on top of it
+            btnToggleForm.Paint += (s, e) => PaintSoaCreateBadge(e.Graphics);
+            btnToggleForm.TextChanged += (s, e) => SizeSoaCreateButton();
+            btnToggleForm.FontChanged += (s, e) => SizeSoaCreateButton();
+            btnToggleForm.HandleCreated += (s, e) => SizeSoaCreateButton();
+            // Dec 4: opens the separate "Creation of Statement of Account" page (a kept draft still resumes straight away); "Statement ▸" there opens the form.
+            btnToggleForm.Click += (s, e) =>
+            {
+                if (!Permissions.Can("Payments", "StatementOfAccount")) { Permissions.TellDenied(this, "Payments", "StatementOfAccount"); return; }
+                if (keep.Kept) OpenNewStatement(); else ShowSoaCreatePage();
+            };
+            pnlGridActionsFlow.Controls.Add(btnToggleForm);
+            SizeSoaCreateButton();
 
             btnPrintOfficial = new Button
             {
                 Text = "🖨️ Print official SOA",
                 Size = new Size(160, 32),
-                BackColor = Pal.C(30, 58, 138),
-                ForeColor = Pal.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 8, 0)
             };
-            btnPrintOfficial.FlatAppearance.BorderSize = 0;
+            UIThemeHelper.PinButtonRole(btnPrintOfficial, "secondary");
             btnPrintOfficial.Click += (s, e) => PrintSelectedSoa();
 
             btnExportCsv = new Button
             {
                 Text = "📊 Export to CSV",
                 Size = new Size(130, 32),
-                BackColor = Pal.C(241, 245, 249),
-                ForeColor = Pal.C(51, 65, 85),
                 FlatStyle = FlatStyle.Flat,
                 Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
                 Cursor = Cursors.Hand,
-                Margin = new Padding(0, 1, 8, 0)
+                Margin = new Padding(0, 1, 12, 0)
             };
-            btnExportCsv.FlatAppearance.BorderColor = Pal.C(203, 213, 225);
+            UIThemeHelper.PinButtonRole(btnExportCsv, "secondary");
             btnExportCsv.Click += (s, e) => DataExportHelper.ExportToCsv(gridSoa, "Statements_of_Account", "Issued Statements of Account");
             pnlGridActionsFlow.Controls.Add(btnExportCsv);
 
@@ -230,7 +240,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 12, 0)
             };
-            UIThemeHelper.SetButtonRole(btnEditSoa, "secondary");
+            UIThemeHelper.PinButtonRole(btnEditSoa, "secondary");   // Dec 4: white with a 2 px ink border, never the black block the "Edit" text used to give
             btnEditSoa.Click += (s, e) =>
             {
                 var soa = gridSoa.CurrentRow?.DataBoundItem as StatementOfAccount ?? selectedSoa;
@@ -248,7 +258,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Cursor = Cursors.Hand,
                 Margin = new Padding(0, 1, 12, 0)
             };
-            UIThemeHelper.SetButtonRole(btnCancelSoa, "danger");
+            UIThemeHelper.PinButtonRole(btnCancelSoa, "danger");
             btnCancelSoa.Click += (s, e) =>
             {
                 var soa = gridSoa.CurrentRow?.DataBoundItem as StatementOfAccount ?? selectedSoa;
@@ -274,8 +284,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cancelledChip = new ChoiceChip("Cancelled", new[] { "Hidden", "Shown" }, "✓") { Margin = new Padding(Dpi(6), Dpi(4), 0, 0) };
             cancelledChip.SelectionChanged += (s, e) => FilterGridData();
             new ToolTip().SetToolTip(cancelledChip, "Cancelled statements stay in the audit log. Searching always finds them.");
-            pnlGridActionsFlow.Controls.Add(cancelledChip);
-            pnlGridActionsFlow.Controls.Add(btnToggleForm);
+            pnlGridActionsFlow.Controls.Add(cancelledChip);   // Dec 4: nothing sits under the filters any more (the create button moved to the front of the row)
 
             pnlTopBar.Controls.Add(pnlGridActionsFlow);
             // H3: the toolbar wraps onto a second row (search, client filter, Paid / Cancelled chips). An AutoSize panel measured it one row too
@@ -297,7 +306,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             this.Controls.Add(pnlListActionsBar);
 
             // Page title like the other list pages (Trucks, Crew, Order History).
-            var soaHeader = PageKit.Header("Creation of Statement of Account", "A statement groups the service invoices of one client into one bill. Pick the invoices that are ready, make the statement, then collect one payment in Collections.");
+            var soaHeader = PageKit.Header("Creation of Statement of Account", "A statement of account bills the completed trips of one client. Tick the trip reports that are ready, then make the statement.");
             var soaHeaderHost = soaPageHeaderHost = new Panel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(Dpi(16), Dpi(8), Dpi(16), Dpi(4)), BackColor = Color.Transparent };
             soaHeader.MakeCompact();
             soaHeaderHost.Controls.Add(soaHeader);
@@ -1231,6 +1240,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             tblMasterContent.ResumeLayout(true);
             if (visible)
             {
+                // Dec 4: the form can be shown while the table that holds it was hidden (the creation page), so its docked children (header, body,
+                // pinned action bar) may still be laid out for an old size: lay the whole form out again now that it is visible.
+                pnlForm.PerformLayout();
+                foreach (Control c in pnlForm.Controls) c.PerformLayout();
                 CenterFormContent();
                 if (!keep.Resuming) wizard?.GoToStep(1); // a form opens on its first step (a kept draft comes back on the step it was left on)
                 pnlFormBody.AutoScrollPosition = new Point(0, 0);

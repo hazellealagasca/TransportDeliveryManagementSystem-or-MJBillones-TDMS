@@ -62,8 +62,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             int h = Math.Max(Math.Min(LineHeight, (Height - 2) / NewLabels.Length), 16);
             decimal[] v = values();
             using var normal = new Font("Segoe UI", MainPt * UiZoom.Factor);
-            using var strong = new Font("Segoe UI Semibold", MainPt * UiZoom.Factor);
-            const TextFormatFlags m = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            using var strong = new Font("Segoe UI", MainPt * UiZoom.Factor, FontStyle.Bold);
+            const TextFormatFlags m =TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
             int labW = 0;
             foreach (var i in new[] { 0, 3 }) labW = Math.Max(labW, TextRenderer.MeasureText(NewLabels[i], normal, Size.Empty, m).Width);
             labW = Math.Max(labW, TextRenderer.MeasureText(NewLabels[4], strong, Size.Empty, m).Width) + D(24);
@@ -79,10 +79,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // the bracket group lives entirely in the label column: [ labels : values ]
             int groupNeed = bx + bw + gap + subLab + colonW + subVal + gap + bw + bx + gap;
             labW = Math.Max(labW, groupNeed);
-            int valW = Math.Max(D(110), valText + D(40));   // the text is drawn 16 px in from each side (padding x 2)
+            // Dec 4: the amount column is always as wide as the widest amount in the 12 pt bold font plus its padding; a narrow window shrinks the label column, never the amounts
+            int valW = Math.Max(D(110), valText + AmountPadding());
             int want = Math.Max(D(450), labW + valW);
             int tw = Math.Min(want, Width);
-            if (tw < want) { valW = Math.Max((int)(tw * 0.34), 1); }   // narrow window: the table gets what there is, label column shrinks first
             valW = Math.Min(valW, tw);
             int x0 = Width - tw;
             var L = new TotalsLayout { RowHeight = h, Table = new Rectangle(x0, 0, tw, h * NewLabels.Length + 1) };
@@ -103,6 +103,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             L.SubValues = new[] { new Rectangle(L.ColonX + colonW, h, valRight - L.ColonX - colonW, h), new Rectangle(L.ColonX + colonW, h * 2, valRight - L.ColonX - colonW, h) };
             return L;
         }
+        /// <summary>Dec 4: room kept around an amount in the value column (the text is drawn this far in from each side, plus a little spare).</summary>
+        public int AmountPadding() => D(8) * 2 * 2 + 4;
+        /// <summary>Dec 4: how the amounts are drawn: no ellipsis and no padding, so a figure is never shortened.</summary>
+        public const TextFormatFlags AmountFlags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.Right;
+        /// <summary>Dec 4: the amount font (12 pt bold) and text, for the checks.</summary>
+        public static Font AmountFont() => new Font("Segoe UI", MainPt * UiZoom.Factor, FontStyle.Bold);
+        public static string AmountText(decimal v) => v.ToString("N2", CultureInfo.InvariantCulture);
+        /// <summary>Dec 4: the padding the amount is drawn inside the value column (each side), for the checks.</summary>
+        public int AmountInset() => D(8) * 2;
         public int TotalHeight => LineHeight * Labels.Length + 2 + (IsOld ? LineHeight : 0);
         /// <summary>Re-reads the rule and fits the panel to its lines.</summary>
         public void Relayout() { int h = TotalHeight; if (Height != h) { Height = h; AfterResize?.Invoke(); } Invalidate(); }
@@ -169,7 +178,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             string F(int i) => i < v.Length ? v[i].ToString("N2", CultureInfo.InvariantCulture) : "";
             using var line = new Pen(grid.GridColor);
             using var normal = new Font("Segoe UI", MainPt * UiZoom.Factor);
-            using var strong = new Font("Segoe UI Semibold", MainPt * UiZoom.Factor);
+            using var strong = new Font("Segoe UI", MainPt * UiZoom.Factor, FontStyle.Bold);
             using var sub = new Font("Segoe UI", SubPt * UiZoom.Factor);
             const TextFormatFlags f = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
             int pad = D(8);
@@ -184,7 +193,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 g.DrawRectangle(line, val.X, val.Y, val.Width, val.Height);
                 var font = i == 4 ? strong : normal;
                 TextRenderer.DrawText(g, NewLabels[i], font, Rectangle.Inflate(lab, -pad, 0), AppTheme.TextPrimary, f | TextFormatFlags.Right);
-                TextRenderer.DrawText(g, F(i), font, Rectangle.Inflate(val, -pad * 2, 0), AppTheme.TextPrimary, f | TextFormatFlags.Right);
+                TextRenderer.DrawText(g, F(i), font, Rectangle.Inflate(val, -pad * 2, 0), AppTheme.TextPrimary, AmountFlags);
             }
             // the sub-group: one box, brackets left and right, label : value stacked inside
             // the group box: the label column's two rows hold the bracket group, the value column is empty beside it

@@ -701,6 +701,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 name.Contains("SAVE") || name.Contains("ADD")) return ButtonRole.Primary;
             return ButtonRole.Keep;
         }
+        private static readonly ConditionalWeakTable<Button, string> pinnedRoles = new ConditionalWeakTable<Button, string>();
+        /// <summary>Dec 4: sets the role AND keeps it: the automatic pass that picks a role from the button's text ("Edit" = black, "Cancel" = secondary) no longer overrides it.</summary>
+        public static void PinButtonRole(Button btn, string role)
+        {
+            pinnedRoles.Remove(btn); pinnedRoles.Add(btn, role);
+            SetButtonRole(btn, role);
+        }
         public static void SetButtonRole(Button btn, string role)
         {
             switch (role.ToLowerInvariant())
@@ -885,7 +892,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 btn.Height = Math.Max(34, MinButtonHeight(btn));
             }
-            var role = RoleFor(btn);
+            var role = pinnedRoles.TryGetValue(btn, out var pinned)
+                ? (pinned.ToLowerInvariant() switch { "primary" => ButtonRole.Primary, "strong" => ButtonRole.Strong, "danger" => ButtonRole.Danger, "back" => ButtonRole.Back, "utility" => ButtonRole.Utility, _ => ButtonRole.Secondary })
+                : RoleFor(btn);
             if (role != ButtonRole.Keep) ColorButton(btn, role);
             else btn.FlatAppearance.BorderSize = 0;
             StyleButtonChrome(btn);
@@ -1282,6 +1291,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             float dpi = grid.DeviceDpi / 96f;
             int rowH = (int)Math.Round(UITheme.CompactRowHeight * Math.Max(1f, dpi * 0.9f));
             grid.ColumnHeadersHeight = (int)Math.Round(UITheme.CompactHeaderHeight * Math.Max(1f, dpi * 0.9f));
+            rowH = Math.Max(rowH, PillFont.Height + 20);   // Dec 4: the bigger status pill always fits its row
             grid.RowTemplate.Height = rowH;
             if (grid.Rows.Count > 0 && grid.Rows.Count <= 150)
             {
@@ -1407,11 +1417,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         using (var gl = new Pen(grid.GridColor)) g.DrawLine(gl, e.CellBounds.Left, e.CellBounds.Bottom - 1, e.CellBounds.Right, e.CellBounds.Bottom - 1);
                         var oldMode = g.SmoothingMode;
                         g.SmoothingMode = SmoothingMode.AntiAlias;
-                        var pillFont = FontCache.Get("Segoe UI Semibold", 8.25F);
+                        var pillFont = PillFont;
                         {
                             Size ts = TextRenderer.MeasureText(g, val, pillFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-                            int pillHeight = val.StartsWith("✔") ? 26 : 22;
-                            int pillWidth = Math.Max(20, Math.Min(e.CellBounds.Width - 12, ts.Width + (val.StartsWith("✔") ? 24 : 30)));
+                            int pillHeight = Math.Min(Math.Max(val.StartsWith("✔") ? 32 : 28, ts.Height + 10), Math.Max(e.CellBounds.Height - 2, 16));
+                            int pillWidth = Math.Max(20, Math.Min(e.CellBounds.Width - 12, ts.Width + (val.StartsWith("✔") ? 30 : 36)));
                             var align = column.DefaultCellStyle.Alignment;
                             int pillX = align == DataGridViewContentAlignment.MiddleCenter
                                 ? e.CellBounds.X + (e.CellBounds.Width - pillWidth) / 2
@@ -1423,6 +1433,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                             {
                                 g.FillPath(brush, path);
                             }
+                            StrokePill(g, rect);
                             if (isAction)
                             {
                                 TextRenderer.DrawText(g, val, pillFont, Rectangle.Round(rect), fg, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
@@ -1433,7 +1444,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                                 {
                                     g.FillEllipse(db, pillX + 10, pillY + pillHeight / 2f - 3, 6, 6);
                                 }
-                                var textRect = new Rectangle(pillX + 21, pillY, pillWidth - 25, pillHeight);
+                                var textRect = new Rectangle(pillX + 23, pillY, pillWidth - 27, pillHeight);
                                 TextRenderer.DrawText(g, val, pillFont, textRect, fg, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                             }
                         }
@@ -1442,6 +1453,20 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     }
                 }
             };
+        }
+        /// <summary>Dec 4: every status pill is 9.25 pt bold Segoe UI inside a 1.75 px near-black border (near-white in dark mode).</summary>
+        public const float PillFontPt = 9.25F, PillBorderWidth = 1.75F;
+        public static Font PillFont => FontCache.Get("Segoe UI", PillFontPt, FontStyle.Bold);
+        public static Color PillBorderColor => AppTheme.IsDark ? Color.FromArgb(0xF5, 0xF5, 0xF4) : Color.FromArgb(0x1A, 0x1A, 0x1A);
+        /// <summary>Strokes the pill outline (rounded to its height) just inside <paramref name="rect"/> so the border is never cut.</summary>
+        public static void StrokePill(Graphics g, RectangleF rect)
+        {
+            var inner = RectangleF.Inflate(rect, -PillBorderWidth / 2f, -PillBorderWidth / 2f);
+            using var path = Gfx.RoundedRect(inner, inner.Height / 2f);
+            using var pen = new Pen(PillBorderColor, PillBorderWidth) { LineJoin = LineJoin.Round };
+            var old = g.SmoothingMode; g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.DrawPath(pen, path);
+            g.SmoothingMode = old;
         }
         /// <summary>Soft pill colours for a status word: (background, text, dot).</summary>
         public static (Color bg, Color fg, Color dot) StatusColors(string value)

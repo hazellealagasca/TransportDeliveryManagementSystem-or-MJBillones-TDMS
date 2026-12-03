@@ -104,7 +104,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var vsz = TextRenderer.MeasureText(g, v, val, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
                 int vw = Math.Min(vsz.Width + D(4), Width - pad * 2 - lsz.Width - D(24));
                 TextRenderer.DrawText(g, l, lab, new Rectangle(pad, y, lsz.Width + D(4), D(30)), AppTheme.TextSecondary, f);
-                TextRenderer.DrawText(g, v, val, new Rectangle(Width - pad - vw, y, vw, D(30)), AppTheme.TextPrimary, f | TextFormatFlags.Right);
+                TextRenderer.DrawText(g, v, val, new Rectangle(Width - pad - vw, y, vw, D(30)), AppTheme.TextPrimary, (f & ~TextFormatFlags.EndEllipsis) | TextFormatFlags.Right);
                 int x1 = pad + lsz.Width + D(10), x2 = Width - pad - vw - D(8);
                 if (x2 > x1)
                     using (var dot = new Pen(AppTheme.BorderStrong, 1.5f) { DashStyle = DashStyle.Dot }) g.DrawLine(dot, x1, y + D(22), x2, y + D(22));
@@ -137,7 +137,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             using var sv = new Font("Segoe UI Semibold", 24F * UiZoomFactor);
             using var sn = new Font("Segoe UI", 9F * UiZoomFactor);
             TextRenderer.DrawText(g, slabLabel.ToUpperInvariant(), sc, new Rectangle(slab.Left + D(18), slab.Top + D(10), slab.Width - D(36), D(18)), ink, f | TextFormatFlags.Right);
-            TextRenderer.DrawText(g, slabValue, sv, new Rectangle(slab.Left + D(18), slab.Top + D(26), slab.Width - D(36), D(38)), ink, f | TextFormatFlags.Right);
+            TextRenderer.DrawText(g, slabValue, sv, new Rectangle(slab.Left + D(18), slab.Top + D(26), slab.Width - D(36), D(38)), ink, (f & ~TextFormatFlags.EndEllipsis) | TextFormatFlags.Right);
             TextRenderer.DrawText(g, slabNote, sn, new Rectangle(slab.Left + D(18), slab.Top + D(62), slab.Width - D(36), D(18)), ink, f | TextFormatFlags.Right);
         }
 

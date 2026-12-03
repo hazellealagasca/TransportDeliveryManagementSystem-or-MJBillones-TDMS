@@ -23,6 +23,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>"Normal" (a dispatch) or "Special" (a special trip): the two kinds go on separate statements.</summary>
         public string Kind { get; set; } = SoaTypes.Normal;
         public int DaysWaiting { get; set; }
+        /// <summary>Dec 4: where the trip goes (trip reports only).</summary>
+        public string Destination { get; set; } = "";
     }
 
     /// <summary>Who cancelled a statement, when and why (empty fields when it is not cancelled or was cancelled before this was recorded).</summary>

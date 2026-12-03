@@ -526,12 +526,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 int right = Width - pad;
                 // status pill on the right
                 string status = u.IsActive ? "● Active" : "● Inactive";
-                using var pf = new Font("Segoe UI Semibold", 8.75F);
+                var pf = UIThemeHelper.PillFont;   // Dec 4: 9.25 pt bold with the black border, like every status pill
                 var ps = TextRenderer.MeasureText(status, pf);
-                var pr = new Rectangle(right - ps.Width - S(16), ay + S(4), ps.Width + S(16), S(24));
+                var pr = new Rectangle(right - ps.Width - S(24), ay + S(2), ps.Width + S(24), Math.Max(S(28), pf.Height + S(8)));
                 using (var path = Gfx.RoundedRect(pr, pr.Height / 2f))
                 using (var pb = new SolidBrush(u.IsActive ? AppTheme.SuccessSoft : AppTheme.DangerSoft))
                     g.FillPath(pb, path);
+                UIThemeHelper.StrokePill(g, pr);
                 TextRenderer.DrawText(g, status, pf, pr, u.IsActive ? AppTheme.SuccessText : AppTheme.DangerText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 if (SignedInAt.HasValue)
                 {

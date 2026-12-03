@@ -8,52 +8,47 @@ using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.D
 namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions
 {
     /// <summary>
-    /// The worklist at the top of Statement of Account: every service invoice that is ready to go on a statement. Tick several (or "Select all")
-    /// to make one statement; a statement is for ONE client and one kind of trip, so ticking an invoice of another client starts a new selection.
+    /// The list on the "Creation of Statement of Account" page (Dec 4), built like <see cref="WaitingListPanel"/> on the service invoice page:
+    /// count line, search box, a primary "Statement ▸" button (greyed until a trip report is ticked) and the completed trip reports that have
+    /// no statement yet, for all clients. A statement is for ONE client: once a row is ticked, the rows of other clients are greyed and can't be ticked.
     /// </summary>
     public sealed class StatementReadyPanel : Panel
     {
         private readonly Label lblHeader = new() { AutoSize = true, Font = new Font("Segoe UI Semibold", 10F), UseMnemonic = false };
         private readonly Label lblHint = new() { AutoSize = true, ForeColor = AppTheme.TextMuted, Font = new Font("Segoe UI", 9F), UseMnemonic = false };
-        private readonly ComboBox cbClient = new() { Width = 220, DropDownStyle = ComboBoxStyle.DropDownList };
-        private readonly TextBox txtSearch = new() { Width = 240 };
-        private readonly CheckBox chkAll = new() { AutoSize = true, Text = "Select all", Font = new Font("Segoe UI Semibold", 9F), Cursor = Cursors.Hand };
-        private readonly Button btnMake = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), UseMnemonic = false };
+        private readonly Button btnMake = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), Text = "Statement ▸", UseMnemonic = false };
+        private readonly TextBox txtSearch = new() { Width = 300 };
         private readonly DataGridView grid = new();
         private readonly Label lblEmpty = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill, ForeColor = AppTheme.TextMuted, Font = new Font("Segoe UI", 10F), UseMnemonic = false };
         private readonly System.Windows.Forms.Timer searchTimer = new() { Interval = 200 };
         private List<ReadyInvoiceRow> all = new();
         private readonly HashSet<int> picked = new();
         private bool rendering;
-        private string? note; // shown once under the buttons after the next redraw
+        private string? note; // shown once next to the button after the next redraw
 
-        /// <summary>The person asked for a statement of these invoices (all of one client and kind).</summary>
+        /// <summary>The person asked for a statement of these trip reports (all of one client).</summary>
         public event Action<string, List<ReadyInvoiceRow>>? StatementRequested;
+        /// <summary>Raised after a refresh with the number of trip reports waiting for a statement.</summary>
         public event Action<int>? CountChanged;
         public int Count => all.Count;
 
         public StatementReadyPanel()
         {
             Dock = DockStyle.Top;
-            Height = (int)Math.Round(190 * DeviceDpi / 96f); // H3: a queue card never takes more than ~190 px, so the ledger below keeps its room
+            Height = (int)Math.Round(190 * DeviceDpi / 96f);
             Padding = new Padding(0, 0, 0, 10);
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Padding = new Padding(0, 0, 0, 6) };
-            PageKit.StyleCombo(cbClient);
-            PageKit.StyleSearch(txtSearch, "Search SI, trip, client…");
-            cbClient.SelectedIndexChanged += (s, e) => { if (!rendering) { picked.Clear(); Render(); } };
+            btnMake.Click += (s, e) => Request();
+            PageKit.StyleSearch(txtSearch, "Search trip report, client, destination…");
             txtSearch.TextChanged += (s, e) => { searchTimer.Stop(); searchTimer.Start(); };
             txtSearch.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { txtSearch.Clear(); e.SuppressKeyPress = true; } };
             searchTimer.Tick += (s, e) => { searchTimer.Stop(); Render(); };
-            chkAll.CheckedChanged += (s, e) => { if (!rendering) ToggleAll(chkAll.Checked); };
-            btnMake.Click += (s, e) => Request(null);
+            btnMake.Margin = new Padding(0, 0, 10, 0);
             UIThemeHelper.SetButtonRole(btnMake, "primary");
             lblHeader.Margin = new Padding(0, 6, 14, 0);
-            cbClient.Margin = new Padding(0, 2, 8, 0);
-            txtSearch.Margin = new Padding(0, 2, 12, 0);
-            chkAll.Margin = new Padding(0, 6, 14, 0);
-            btnMake.Margin = new Padding(0, 0, 10, 0);
+            txtSearch.Margin = new Padding(0, 2, 10, 0);
             lblHint.Margin = new Padding(0, 7, 0, 0);
-            top.Controls.AddRange(new Control[] { lblHeader, cbClient, txtSearch, chkAll, btnMake, lblHint });
+            top.Controls.AddRange(new Control[] { lblHeader, txtSearch, btnMake, lblHint });
 
             grid.Dock = DockStyle.Fill;
             grid.AllowUserToAddRows = false;
@@ -76,10 +71,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grid.CurrentCellDirtyStateChanged += (s, e) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.CellValueChanged += Grid_CellValueChanged;
-            grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && e.ColumnIndex > 0 && grid.Rows[e.RowIndex].Tag is ReadyInvoiceRow r) Request(r); };
-            grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { Request(grid.CurrentRow?.Tag as ReadyInvoiceRow); e.SuppressKeyPress = true; } };
+            grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { Request(); e.SuppressKeyPress = true; } };
             grid.CellFormatting += Grid_CellFormatting;
-            grid.CurrentCellChanged += (s, e) => UpdateButton();
 
             var host = new Panel { Dock = DockStyle.Fill };
             host.Controls.Add(grid);
@@ -89,107 +82,71 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Disposed += (s, e) => searchTimer.Dispose();
         }
 
-        private static string Group(ReadyInvoiceRow r) => r.ClientName.ToUpperInvariant() + "|" + r.Kind;
-
         /// <summary>Reads the list again from the database and redraws (keeps the ticks that are still valid).</summary>
-        public void RefreshData()
+        public void RefreshData(bool clearTicks = false)
         {
-            // Nov 9 (statement first): the queue is the COMPLETED TRIP REPORTS that have no statement yet (not invoices). Row key = dispatch id.
-            // Special trips keep coming from their service invoices.
             try
             {
                 var today = DateTime.Today;
                 all = MJdatabase.GetTripReportsWaitingForStatement().Select(c => new ReadyInvoiceRow
                 {
                     InvoiceId = c.DeliveryId, InvoiceNumber = c.TripReportNumber, TripNumber = c.DispatchNumber, ClientName = c.ClientName, Kind = "Normal",
-                    TripDate = c.ReportDate, IssueDate = c.ReportDate, Net = 0m, DaysWaiting = Math.Max(0, (int)(today - c.ReportDate.Date).TotalDays)
+                    TripDate = c.ReportDate, IssueDate = c.ReportDate, Destination = c.Route ?? "", Net = 0m, DaysWaiting = Math.Max(0, (int)(today - c.ReportDate.Date).TotalDays)
                 }).ToList();
-                if (Features.On(Features.SpecialTrips))   // Nov 17: special trips are hidden, so none are offered for a statement
-                    all.AddRange(MJdatabase.GetInvoicesReadyForStatement().Where(r => r.Kind == "Special"));
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); all = new(); }
+            if (clearTicks) picked.Clear();
             picked.IntersectWith(all.Select(r => r.InvoiceId));
-            rendering = true;
-            try
-            {
-                string keep = cbClient.SelectedItem as string ?? "All clients";
-                cbClient.Items.Clear();
-                cbClient.Items.Add("All clients");
-                foreach (var c in all.Select(r => r.ClientName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)) cbClient.Items.Add(c);
-                int idx = cbClient.Items.IndexOf(keep);
-                cbClient.SelectedIndex = idx >= 0 ? idx : 0;
-            }
-            finally { rendering = false; }
             Render();
             CountChanged?.Invoke(all.Count);
         }
 
-        private List<ReadyInvoiceRow> VisibleRows()
-        {
-            string q = txtSearch.Text.Trim();
-            string client = cbClient.SelectedIndex > 0 ? cbClient.SelectedItem as string ?? "" : "";
-            return all.Where(r => (client.Length == 0 || string.Equals(r.ClientName, client, StringComparison.OrdinalIgnoreCase))
-                               && (q.Length == 0 || new[] { r.InvoiceNumber, r.TripNumber, r.ClientName, r.Kind }.Any(f => (f ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)))).ToList();
-        }
+        private static bool Hit(string q, params string[] fields) => fields.Any(f => (f ?? "").Contains(q, StringComparison.OrdinalIgnoreCase));
+        private static string ClientKey(ReadyInvoiceRow r) => r.ClientName.Trim().ToUpperInvariant();
+        /// <summary>The client of the ticked rows (a statement is for one client), or null while nothing is ticked.</summary>
+        private string? PickedClient() => all.Where(r => picked.Contains(r.InvoiceId)).Select(ClientKey).FirstOrDefault();
 
         private void Render()
         {
             rendering = true;
             try
             {
-                var rows = VisibleRows();
+                string q = txtSearch.Text.Trim();
+                var rows = all.Where(r => q.Length == 0 || Hit(q, r.InvoiceNumber, r.TripNumber, r.ClientName, r.Destination, Fmt.Short(r.TripDate), r.TripDate.ToString("MMM d yyyy"))).ToList();
+                string? mine = PickedClient();
                 grid.SuspendLayout();
                 grid.Columns.Clear(); grid.Rows.Clear();
                 grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = "", FillWeight = 4, MinimumWidth = 34, SortMode = DataGridViewColumnSortMode.NotSortable });
-                AddCol("Trip report / SI", 12); AddCol("Dispatch", 12); AddCol("Client", 24); AddCol("Completed", 10); AddCol("Invoiced", 10); AddCol("Amount", 12); AddCol("Waiting", 9);
-                grid.Columns[5].Visible = false; // Nov 28: "Invoiced" is not shown (its value stays in the row)
-                AddCol("Status", 16);
-                using (var bold = new Font(grid.Font, FontStyle.Bold))   // wide enough for the whole pill text at 100%
-                    grid.Columns[8].MinimumWidth = TextRenderer.MeasureText(DispatchStage.LabelSoa, bold).Width + (int)Math.Ceiling(24 * (DeviceDpi / 96.0));
-                grid.Columns[8].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                AddCol("Trip report #", 14); AddCol("Dispatch", 14); AddCol("Client", 22); AddCol("Destination", 22); AddCol("Date completed", 12); AddCol("Waiting", 9); AddCol("Status", 16);
+                using (var bold = new Font(grid.Font, FontStyle.Bold))   // wide enough for the whole pill text
+                    grid.Columns[7].MinimumWidth = TextRenderer.MeasureText(DispatchStage.LabelSoa, bold).Width + (int)Math.Ceiling(24 * (DeviceDpi / 96.0));
+                grid.Columns[7].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
                 foreach (var r in rows)
                 {
-                    int i = grid.Rows.Add(picked.Contains(r.InvoiceId), r.InvoiceNumber, r.TripNumber + (r.Kind == "Special" ? " (special)" : ""), r.ClientName, Fmt.Short(r.TripDate), r.Kind == "Special" ? Fmt.Short(r.IssueDate) : "no invoice yet", r.Net > 0 ? $"₱{r.Net:N2}" : "typed on the statement", r.DaysWaiting == 0 ? "today" : $"{r.DaysWaiting} d", DispatchStage.LabelSoa);
+                    int i = grid.Rows.Add(picked.Contains(r.InvoiceId), r.InvoiceNumber, r.TripNumber, r.ClientName, r.Destination, Fmt.Short(r.TripDate), r.DaysWaiting == 0 ? "today" : r.DaysWaiting == 1 ? "1 day" : $"{r.DaysWaiting} days", DispatchStage.LabelSoa);
                     grid.Rows[i].Tag = r;
+                    if (mine != null && mine != ClientKey(r)) grid.Rows[i].Cells[0].ReadOnly = true;   // another client: greyed (see CellFormatting) and can't be ticked
                 }
                 grid.ResumeLayout();
-                int clients = all.Select(r => r.ClientName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-                lblHeader.Text = $"{all.Count} completed trip report{(all.Count == 1 ? "" : "s")} waiting for a statement" + (all.Count > 0 ? $" · {clients} client{(clients == 1 ? "" : "s")}" : "");
-                lblEmpty.Text = all.Count == 0 ? "Nothing is waiting. When a trip report is completed and has no statement yet, it appears here." : "No trip report matches your search.";
+                lblHeader.Text = $"{all.Count} trip report{(all.Count == 1 ? "" : "s")} waiting for their Statement of Account";
+                lblEmpty.Text = all.Count == 0 ? "All caught up — no trip report is waiting for its Statement of Account." : "No trip report matches your search.";
                 lblEmpty.Visible = rows.Count == 0; lblEmpty.BringToFront(); grid.Visible = rows.Count > 0;
-                chkAll.Enabled = rows.Count > 0;
-                chkAll.Checked = rows.Count > 0 && picked.Count > 0 && rows.Where(r => Group(r) == SelectedGroup()).All(r => picked.Contains(r.InvoiceId)) && rows.All(r => Group(r) == SelectedGroup());
             }
             finally { rendering = false; }
             UpdateButton();
         }
 
-        private void AddCol(string header, float weight)
-        {
-            var col = new DataGridViewTextBoxColumn { HeaderText = header, FillWeight = weight, MinimumWidth = 60, SortMode = DataGridViewColumnSortMode.NotSortable, ReadOnly = true };
-            if (header == "Amount") col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            grid.Columns.Add(col);
-        }
+        private void AddCol(string header, float weight) =>
+            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = header, FillWeight = weight, MinimumWidth = 60, SortMode = DataGridViewColumnSortMode.NotSortable, ReadOnly = true });
 
-        private string? SelectedGroup() => all.Where(r => picked.Contains(r.InvoiceId)).Select(Group).FirstOrDefault();
-
-        /// <summary>The invoices a statement would be made from: the ticked ones, or (nothing ticked) all of the highlighted row's client.</summary>
-        private List<ReadyInvoiceRow> Target(ReadyInvoiceRow? focus)
-        {
-            if (picked.Count > 0) return all.Where(r => picked.Contains(r.InvoiceId)).ToList();
-            var row = focus ?? grid.CurrentRow?.Tag as ReadyInvoiceRow;
-            return row == null ? new() : all.Where(r => Group(r) == Group(row)).ToList();
-        }
+        private List<ReadyInvoiceRow> Target() => all.Where(r => picked.Contains(r.InvoiceId)).ToList();
 
         private void UpdateButton()
         {
-            var t = Target(null);
-            if (t.Count == 0) { btnMake.Text = "Make statement ▸"; btnMake.Enabled = false; lblHint.Text = note ?? (all.Count > 0 ? "Tick invoices of one client, or press Select all." : ""); note = null; return; }
-            btnMake.Enabled = true;
-            string label = picked.Count > 0 ? $"{t.Count} invoice{(t.Count == 1 ? "" : "s")}" : $"all {t.Count} of this client";
-            decimal known = t.Sum(r => r.Net);
-            btnMake.Text = $"＋ New Statement ▸ {t[0].ClientName} · {label.Replace("invoice", "trip report")}" + (known > 0 ? $" · ₱{known:N2}" : "");
-            lblHint.Text = note ?? (picked.Count > 0 ? "One statement is for one client." : "Nothing ticked: this uses every ready invoice of the highlighted client.");
+            int n = picked.Count;
+            btnMake.Enabled = n > 0;
+            lblHint.Text = note ?? (n > 0 ? $"{n} ticked · {Target()[0].ClientName}. One statement is for one client." : all.Count > 0 ? "Tick the trip reports of one client." : "");
+            lblHint.ForeColor = note != null ? AppTheme.WarningText : AppTheme.TextMuted;
             note = null;
         }
 
@@ -199,47 +156,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             bool on = grid.Rows[e.RowIndex].Cells[0].Value is true;
             if (on)
             {
-                string? current = SelectedGroup();
-                if (current != null && current != Group(r)) // another client or kind: a statement can't mix them, so start a new selection
-                {
-                    picked.Clear();
-                    note = $"A statement is for one client, so the selection moved to {r.ClientName}.";
-                }
-                picked.Add(r.InvoiceId);
+                string? mine = PickedClient();
+                if (mine != null && mine != ClientKey(r))   // one client only: the tick is refused and the reason shows next to the button
+                    note = $"A statement is for one client. Untick {all.First(x => picked.Contains(x.InvoiceId)).ClientName} first to pick {r.ClientName}.";
+                else picked.Add(r.InvoiceId);
             }
             else picked.Remove(r.InvoiceId);
             BeginInvoke(new Action(Render)); // not inside the grid's own change event
         }
 
-        private void ToggleAll(bool on)
+        private void Request()
         {
-            var rows = VisibleRows();
-            picked.Clear();
-            if (on && rows.Count > 0)
-            {
-                // The group of the highlighted row (or the first row) - a statement is for one client.
-                var focus = grid.CurrentRow?.Tag as ReadyInvoiceRow ?? rows[0];
-                foreach (var r in rows.Where(r => Group(r) == Group(focus))) picked.Add(r.InvoiceId);
-                if (rows.Any(r => Group(r) != Group(focus))) note = $"Selected all of {focus.ClientName}. Other clients need their own statement.";
-                Render();
-            }
-            else Render();
-        }
-
-        private void Request(ReadyInvoiceRow? focus)
-        {
-            var t = Target(focus);
+            var t = Target();
             if (t.Count == 0) return;
             StatementRequested?.Invoke(t[0].ClientName, t);
         }
 
         private void Grid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0 || grid.Columns[e.ColumnIndex].HeaderText != "Waiting") return;
-            int days = grid.Rows[e.RowIndex].Tag is ReadyInvoiceRow r ? r.DaysWaiting : 0;
-            string age = MJdatabase.WaitingAge(days);
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || grid.Rows[e.RowIndex].Tag is not ReadyInvoiceRow r) return;
+            string? mine = PickedClient();
+            if (mine != null && mine != ClientKey(r)) { e.CellStyle.ForeColor = AppTheme.TextMuted; e.CellStyle.BackColor = AppTheme.Canvas; }   // greyed: another client
+            if (grid.Columns[e.ColumnIndex].HeaderText != "Waiting") return;
+            string age = MJdatabase.WaitingAge(r.DaysWaiting);
             e.CellStyle.Font = new Font("Segoe UI Semibold", 9F);
-            e.CellStyle.ForeColor = age == "Red" ? AppTheme.DangerText : age == "Amber" ? AppTheme.WarningText : AppTheme.TextMuted;
+            if (age == "Red") e.CellStyle.ForeColor = AppTheme.DangerText;
+            else if (age == "Amber") e.CellStyle.ForeColor = AppTheme.WarningText;
+            else e.CellStyle.ForeColor = AppTheme.TextMuted;
             if (age != "Normal") e.Value = (age == "Red" ? "● " : "◐ ") + e.Value;
         }
     }

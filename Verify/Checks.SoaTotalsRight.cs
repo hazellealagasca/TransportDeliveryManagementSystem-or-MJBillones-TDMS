@@ -53,7 +53,7 @@ public static partial class Checks
         // nothing clips: the widest label and the biggest figure fit their columns
         float z = UiZoom.Factor;
         using (var normal = new Font("Segoe UI", 12F * z))
-        using (var strong = new Font("Segoe UI Semibold", 12F * z))
+        using (var strong = new Font("Segoe UI", 12F * z, FontStyle.Bold))
         using (var subF = new Font("Segoe UI", 10F * z))
         {
             const TextFormatFlags m = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;

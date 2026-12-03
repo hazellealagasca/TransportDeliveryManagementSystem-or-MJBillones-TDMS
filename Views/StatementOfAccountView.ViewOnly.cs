@@ -39,10 +39,22 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             gridSoaHistory.DefaultCellStyle.BackColor = AppTheme.Surface;
             gridSoaHistory.DefaultCellStyle.ForeColor = AppTheme.TextPrimary;
             gridSoaHistory.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hWhen", HeaderText = "When", FillWeight = 24, MinimumWidth = 90 });
-            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hEvent", HeaderText = "What happened", FillWeight = 30, MinimumWidth = 110 });
-            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hDetail", HeaderText = "Details", FillWeight = 34, MinimumWidth = 110 });
-            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hAmount", HeaderText = "Amount", FillWeight = 20, MinimumWidth = 80, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight } });
+            // Dec 4: Date | SOA number | Trip reports (one per line) | Client | Amount | What happened. 12 pt cells; columns never narrower than their longest text
+            gridSoaHistory.DefaultCellStyle.Font = new Font("Segoe UI", 12F);
+            gridSoaHistory.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 9.25F);
+            gridSoaHistory.DefaultCellStyle.Padding = new Padding(Dpi(4), Dpi(4), Dpi(4), Dpi(4));
+            gridSoaHistory.DefaultCellStyle.Alignment = DataGridViewContentAlignment.TopLeft;
+            gridSoaHistory.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+            gridSoaHistory.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hWhen", HeaderText = "Date", FillWeight = 20, MinimumWidth = Dpi(200) });
+            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hSoaNo", HeaderText = "SOA number", FillWeight = 16, MinimumWidth = Dpi(170) });
+            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hTrips", HeaderText = "Trip reports", FillWeight = 28, MinimumWidth = Dpi(330) });
+            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hClient", HeaderText = "Client", FillWeight = 20, MinimumWidth = Dpi(180) });
+            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hAmount", HeaderText = "Amount", FillWeight = 14, MinimumWidth = Dpi(140), DefaultCellStyle = { Alignment = DataGridViewContentAlignment.TopRight } });
+            gridSoaHistory.Columns.Add(new DataGridViewTextBoxColumn { Name = "hWhat", HeaderText = "What happened", FillWeight = 18, MinimumWidth = Dpi(170), DefaultCellStyle = { Font = new Font("Segoe UI", 10F) } });
+            gridSoaHistory.Columns["hClient"]!.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            gridSoaHistory.Columns["hTrips"]!.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            gridSoaHistory.Columns["hWhat"]!.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
             soaHistoryCard.Controls.Add(gridSoaHistory);
             soaHistoryCard.Controls.Add(lblSoaViewOnly);
             soaHistoryCard.Controls.Add(title);
@@ -52,15 +64,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void FillSoaHistory(StatementOfAccount soa, string why)
         {
             if (gridSoaHistory == null || lblSoaViewOnly == null) return;
-            var rows = new List<(DateTime When, string Event, string Detail, string Amount)>();
+            var rows = new List<(DateTime When, string What, string Amount)>();
             decimal paid = 0m;
+            string trips = SoaHistoryTripReports(soa.Id);
+            string money(decimal v) => "₱" + v.ToString("N2");
+            bool hasSaved = false;
             try
             {
                 foreach (var a in MJdatabase.GetAuditTrail(new[] { "StatementsOfAccount" }, null, 2000).Where(a => a.RecordId == soa.Id))
                 {
-                    string ev = string.Equals(a.ActionType, "ADD", StringComparison.OrdinalIgnoreCase) ? "Statement saved" : string.Equals(a.ActionType, "UPDATE", StringComparison.OrdinalIgnoreCase) ? "Statement changed" : a.ActionType;
+                    bool add = string.Equals(a.ActionType, "ADD", StringComparison.OrdinalIgnoreCase), upd = string.Equals(a.ActionType, "UPDATE", StringComparison.OrdinalIgnoreCase);
+                    string who = string.IsNullOrWhiteSpace(a.Username) ? "" : " by " + a.Username.Trim();
                     string note = (a.ReasonOrNotes ?? "").Trim();
-                    rows.Add((a.Timestamp, ev, $"by {a.Username}" + (note.Length > 0 ? " · " + (note.Length > 110 ? note.Substring(0, 110) + "…" : note) : ""), ""));
+                    string what;
+                    if (add) { what = "Saved" + who; hasSaved = true; }
+                    else if (upd) what = "Edited" + who;
+                    else if (string.Equals(a.ActionType, "CANCEL", StringComparison.OrdinalIgnoreCase)) continue;   // the cancel row below carries who, when and why
+                    else
+                    {
+                        string t = a.ActionType ?? "";
+                        what = (t.Length > 0 ? char.ToUpper(t[0]) + t.Substring(1).ToLowerInvariant() : "Changed") + who;
+                        if (note.Length > 0) what += "\nReason: " + (note.Length > 110 ? note.Substring(0, 110) + "…" : note);
+                    }
+                    decimal amt = soa.TotalAmount;
+                    var m = System.Text.RegularExpressions.Regex.Match(note, @"PHP\s*([\d,]+(?:\.\d+)?)");
+                    if (m.Success && decimal.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsed)) amt = parsed;
+                    else if (string.Equals(a.FieldName, "TotalAmount", StringComparison.OrdinalIgnoreCase) && decimal.TryParse((a.NewValue ?? "").Replace(",", ""), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var nv)) amt = nv;
+                    rows.Add((a.Timestamp, what, money(amt)));
                 }
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); }
@@ -73,21 +103,41 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     decimal sum = g.Sum(r => r.AmountPaid);
                     paid += sum;
                     string by = (first.PaymentMethod ?? "").Trim() + (string.IsNullOrWhiteSpace(first.ReferenceNumber) ? "" : " · ref " + first.ReferenceNumber.Trim());
-                    rows.Add((g.Min(r => r.PaymentDate), $"Payment received · receipt {g.Key}", by, "₱" + sum.ToString("N2")));
+                    rows.Add((g.Min(r => r.PaymentDate), $"Payment received · receipt {g.Key}" + (by.Length > 0 ? "\n" + by : ""), money(sum)));
                 }
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); }
             try
             {
                 var ci = MJdatabase.GetSoaCancelInfo(soa.Id);
-                if (ci.Any) rows.Add((ci.At ?? DateTime.MinValue, "Statement cancelled", (ci.By.Length > 0 ? "by " + ci.By : "") + (ci.Reason.Length > 0 ? " · " + ci.Reason : ""), ""));
+                if (ci.Any) rows.Add((ci.At ?? DateTime.MinValue, "Cancelled" + (ci.By.Length > 0 ? " by " + ci.By : "") + (ci.Reason.Length > 0 ? "\nReason: " + ci.Reason : ""), money(soa.TotalAmount)));
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); }
-            if (!rows.Any(r => r.Event == "Statement saved")) rows.Add((soa.IssueDate, "Statement dated", $"{soa.SoaNumber} for {soa.ClientName}", "₱" + soa.TotalAmount.ToString("N2")));
+            if (!hasSaved) rows.Add((soa.IssueDate, "Statement dated", money(soa.TotalAmount)));
             gridSoaHistory.Rows.Clear();
             foreach (var r in rows.OrderBy(r => r.When))
-                gridSoaHistory.Rows.Add(r.When == DateTime.MinValue ? "" : (r.When.TimeOfDay == TimeSpan.Zero ? Fmt.Date(r.When) : Fmt.DateTimeText(r.When)), r.Event, r.Detail, r.Amount);
+                gridSoaHistory.Rows.Add(r.When == DateTime.MinValue ? "" : (r.When.TimeOfDay == TimeSpan.Zero ? Fmt.Date(r.When) : Fmt.DateTimeText(r.When)), soa.SoaNumber, trips, soa.ClientName, r.Amount, r.What);
             lblSoaViewOnly.Text = why + (paid > 0 ? $"\nTotal due ₱{soa.TotalAmount:N2}  ·  received ₱{paid:N2}" : "");
+        }
+
+        /// <summary>Every trip report number on the statement, one per line (same source as the form's Trip report # column: the line's own number, else the delivery's or special trip's report); a dash when none.</summary>
+        private static string SoaHistoryTripReports(int soaId)
+        {
+            var nos = new List<string>();
+            try
+            {
+                var byDelivery = MJdatabase.GetTripReportsByDelivery();
+                var specials = MJdatabase.GetSpecialTripLinks();
+                foreach (var it in MJdatabase.GetStatementOfAccountItems(soaId))
+                {
+                    string no = (it.TripReportNumber ?? "").Trim();
+                    if (no.Length == 0 && it.DeliveryId > 0 && byDelivery.TryGetValue(it.DeliveryId, out var tr)) no = (tr.TripReportNumber ?? "").Trim();
+                    if (no.Length == 0 && it.SpecialTripId > 0 && specials.TryGetValue(it.SpecialTripId, out var l) && l.HasReport) no = (l.TripReportNumber ?? "").Trim();
+                    if (no.Length > 0 && !nos.Contains(no, StringComparer.OrdinalIgnoreCase)) nos.Add(no);
+                }
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); }
+            return nos.Count == 0 ? "—" : string.Join("\n", nos);
         }
 
         /// <summary>Locks the page: no field or button that changes the statement works, nothing can be saved. Everything is put back by <see cref="ExitSoaViewOnly"/>.</summary>

@@ -27,6 +27,7 @@ public static partial class Checks
             var toggle = P5Get<Button>(view, "btnToggleForm"); var form = P5Get<Control>(view, "pnlForm");
             void List(string w) { if (!grid.Visible || !title.Visible || !bar.Visible || header.Visible || ready.Visible || back.Visible || form.Visible) bad.Add($"{w}: not the list page (grid {grid.Visible}, title {title.Visible}, bar {bar.Visible}, header {header.Visible}, waiting {ready.Visible}, back {back.Visible}, form {form.Visible})"); }
             List("default");
+            // Dec 4: "＋ Create Statement of Account" opens the creation page.
             toggle.PerformClick(); Pump(500);
             if (grid.Visible || title.Visible || bar.Visible || form.Visible) bad.Add("creation page still shows the list or the form");
             if (!header.Visible || !ready.Visible || !back.Visible) bad.Add($"creation page incomplete (header {header.Visible}, waiting {ready.Visible}, back {back.Visible})");

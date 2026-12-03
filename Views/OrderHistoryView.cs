@@ -492,7 +492,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             int pad = D(4), top = b.Top + D(9), lineH = D(21);
             // right side: status pill + amount/crates
-            using var fPill = new Font("Segoe UI Semibold", 8.5F);
+            var fPill = UIThemeHelper.PillFont;   // Dec 4: 9.25 pt bold with the black border, like every status pill
             string st = r.StageLabel;
             // Nov 28: a dispatch wears the same stage pill (words and colours) as the Dispatch list.
             var (pillBg, pillFg) = r.Stage != null
@@ -504,9 +504,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     "On the road" => (AppTheme.InfoSoft, AppTheme.InfoText),
                     _ => (AppTheme.WarningSoft, AppTheme.WarningText)
                 };
-            int pw = TextRenderer.MeasureText(g, st, fPill).Width + D(14);
-            var pill = new Rectangle(b.Right - pw - D(14), top + D(1), pw, D(22));
-            using (var path = Gfx.RoundedRect(pill, D(11))) using (var pb = new SolidBrush(pillBg)) g.FillPath(pb, path);
+            int pw = TextRenderer.MeasureText(g, st, fPill).Width + D(22);
+            int ph = Math.Max(D(25), fPill.Height + D(6));
+            var pill = new Rectangle(b.Right - pw - D(14), top - D(2), pw, ph);
+            using (var path = Gfx.RoundedRect(pill, ph / 2)) using (var pb = new SolidBrush(pillBg)) g.FillPath(pb, path);
+            UIThemeHelper.StrokePill(g, pill);
             TextRenderer.DrawText(g, st, fPill, pill, pillFg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             using var fBig = new Font("Segoe UI Semibold", 10.5F);
             using var fNorm = new Font("Segoe UI", 10F);

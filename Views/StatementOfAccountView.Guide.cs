@@ -440,9 +440,62 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             soaReadyBanner = new StatementReadyPanel { Dock = DockStyle.Fill, Padding = new Padding(Dpi(16), Dpi(2), Dpi(16), Dpi(8)), Visible = false }; // Nov 28: fills the creation page
             soaReadyBanner.StatementRequested += (client, rows) => StartSoaFor(client, rows);
+            soaReadyBanner.CountChanged += n => SetSoaReadyCount(n);   // Dec 4: the pill on the create button follows the same list
             Controls.Add(soaReadyBanner);
             Controls.SetChildIndex(soaReadyBanner, Controls.GetChildIndex(soaPageHeaderHost));
             soaPageHeaderHost.Visible = false;
+        }
+
+        // ------------------------------------------------------------------ Count pill on the create button (Dec 4)
+        /// <summary>How many completed trip reports wait for a statement (the same list as the ready panel). The pill shows it; 0 hides the pill.</summary>
+        private int soaReadyCount;
+        /// <summary>The pill's text: the number ("99+" above 99), or "" when nothing waits (no pill is drawn).</summary>
+        private string SoaBadgeText() => soaReadyCount <= 0 ? "" : soaReadyCount > 99 ? "99+" : soaReadyCount.ToString();
+        private void SetSoaReadyCount(int n)
+        {
+            if (n < 0) n = 0;
+            if (n == soaReadyCount) return;
+            soaReadyCount = n;
+            SizeSoaCreateButton();
+        }
+        private Font SoaBadgeFont() => FontCache.Get("Segoe UI Semibold", Math.Max(8f, (float)Math.Round(btnToggleForm.Font.SizeInPoints * 0.8f, 2)), FontStyle.Bold);
+        /// <summary>The pill's size from its text: round ends, at least as wide as it is tall.</summary>
+        private Size SoaBadgeSize()
+        {
+            string t = SoaBadgeText();
+            if (t.Length == 0) return Size.Empty;
+            int th = TextRenderer.MeasureText("0", SoaBadgeFont(), Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height;
+            int h = Math.Min(Math.Max(Dpi(8), btnToggleForm.Height - Dpi(10)), th + Dpi(4));
+            int tw = TextRenderer.MeasureText(t, SoaBadgeFont(), Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+            return new Size(Math.Max(h, tw + Dpi(12)), h);
+        }
+        private Rectangle SoaBadgeRect()
+        {
+            var sz = SoaBadgeSize();
+            if (sz.IsEmpty) return Rectangle.Empty;
+            return new Rectangle(btnToggleForm.Width - Dpi(12) - sz.Width, (btnToggleForm.Height - sz.Height) / 2, sz.Width, sz.Height);
+        }
+        /// <summary>The button is exactly as wide as its text plus the pill (when shown), so nothing clips at any zoom.</summary>
+        private void SizeSoaCreateButton()
+        {
+            if (btnToggleForm == null) return;
+            int tw = TextRenderer.MeasureText(btnToggleForm.Text, btnToggleForm.Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width;
+            var badge = SoaBadgeSize();
+            int w = btnToggleForm.Padding.Left + tw + (badge.IsEmpty ? Dpi(14) : Dpi(12) + badge.Width + Dpi(12));
+            if (btnToggleForm.Width != w) btnToggleForm.Width = w;
+            UIThemeHelper.FitButtonToText(btnToggleForm);   // height of one 12 pt line; never narrower than the text needs
+            btnToggleForm.Invalidate();
+        }
+        private void PaintSoaCreateBadge(Graphics g)
+        {
+            var r = SoaBadgeRect();
+            if (r.IsEmpty) return;
+            Gfx.HighQuality(g);
+            using (var path = Gfx.RoundedRect(new RectangleF(r.X, r.Y, r.Width - 1, r.Height - 1), (r.Height - 1) / 2f))
+            using (var fill = new SolidBrush(AppTheme.OnAccent))
+                g.FillPath(fill, path);
+            TextRenderer.DrawText(g, SoaBadgeText(), SoaBadgeFont(), r, AppTheme.Accent,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         }
 
         // ------------------------------------------------------------------ Two pages in the tab (Nov 28)
@@ -455,6 +508,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void BuildSoaBackBar()
         {
             btnSoaBack = new Button { Text = "←  Back to statements", Dock = DockStyle.Left, Width = Dpi(190), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont("Segoe UI Semibold"), Cursor = Cursors.Hand };
+            UIThemeHelper.SetButtonRole(btnSoaBack, "secondary");
             btnSoaBack.Click += (s, e) => ShowSoaListPage();
             soaBackBar = new Panel { Dock = DockStyle.Top, Height = Dpi(48), Padding = new Padding(Dpi(16), Dpi(8), 0, Dpi(4)), BackColor = Color.Transparent, Visible = false };
             soaBackBar.Controls.Add(btnSoaBack);
@@ -496,7 +550,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (!Permissions.Can("Payments", "StatementOfAccount")) { Permissions.TellDenied(this, "Payments", "StatementOfAccount"); return; }
             soaPage = SoaPage.Create;
-            RefreshSoaReadyBanner();
+            soaReadyBanner?.RefreshData(true);   // read again, with nothing ticked, each time the page opens
             ApplySoaPage();
         }
         private void ShowSoaListPage() { soaPage = SoaPage.List; ApplySoaPage(); }
@@ -523,7 +577,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void StartSoaCore(string client, DateTime from, DateTime to, Func<PickRow, bool> pick)
         {
             if (!Permissions.Can("Payments", "StatementOfAccount")) { Permissions.TellDenied(this, "Payments", "StatementOfAccount"); return; }
-            OpenNewStatement();
+            OpenNewStatement(); FillNewStatement(client, from, to, pick);
+        }
+
+        /// <summary>Fills the OPEN new statement: the client and period, the chosen trips ticked and added. Used by the direct starts and by "Statement ▸" on the creation page.</summary>
+        private void FillNewStatement(string client, DateTime from, DateTime to, Func<PickRow, bool> pick)
+        {
             if (chkPickerAllClients != null) chkPickerAllClients.Checked = false;
             SetClientQuietly(client);
             dtpPeriodFrom.SetSafe(from.Date);
