@@ -115,7 +115,7 @@ public static partial class Checks
         if (t.TotalSales != 331924m || t.Vat != 35563.29m || t.NetOfVat != 296360.71m || t.Withholding != 5927.21m || t.Due != 325996.79m) bad.Add($"formula gave vat {t.Vat}, net {t.NetOfVat}, withholding {t.Withholding}, due {t.Due}");
         var order = new[] { "Total Sales + Fuel surcharge (VAT Inclusive)", "Less: VAT (12%)", "Amount: Net of VAT", "Less: Withholding Tax (2%)", "TOTAL AMOUNT DUE" };
         int last = h.IndexOf("<tfoot>"); if (last < 0) bad.Add("no totals block under the table");
-        foreach (var o in order) { int at = h.IndexOf(">" + o + "<", Math.Max(0, last)); if (at < 0 || at < last) bad.Add("line missing or out of order: " + o); else last = at; }
+        foreach (var o in order) { int at = h.IndexOf(">" + o + "<", Math.Max(0, last)); if (at < 0) at = h.IndexOf(">" + o + " <span", Math.Max(0, last)); /* Dec 4: bracketed VAT pair */ if (at < 0 || at < last) bad.Add("line missing or out of order: " + o); else last = at; }
         foreach (var n in new[] { "331,924.00", "35,563.29", "296,360.71", "65,424.00", "5,927.21", "325,996.79" }) if (!h.Contains(n)) bad.Add("figure missing: " + n);
         if (h.Contains("Expanded withholding tax")) bad.Add("the older five-line computation still prints");
         if (h.Contains("Add: VAT")) bad.Add("the old 'Add: VAT' line still prints");

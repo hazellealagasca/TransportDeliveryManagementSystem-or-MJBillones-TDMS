@@ -116,7 +116,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             formKit =new FullPageFormKit(this, tblMasterContent, pnlForm, pnlGridCard, pnlFormHeaderBar, lblFormHeader, btnCloseForm, pnlFormBody, pnlFormActionsBar, "Back to receipts");
             formKit.Build(new[]
             {
-                new FullPageFormKit.Section("Statement or invoice being paid", "Pick the statement (all its service invoices) or the service invoice this receipt pays in full.", lblInv, cbInvoice, pnlLinkedInvoice, chkVerifyAmount),
+                new FullPageFormKit.Section("Statement or invoice being paid", "Pick the statement (all its service invoices) or the service invoice this receipt pays in full.", lblInv, cbInvoice, pnlLinkedInvoice, collTotals),
                 new FullPageFormKit.Section("Payment", "Receipt no., the full amount due, method and reference.", BuildReceiptNoField()[0], txtReceiptNo, receiptNumberGuard.Message, receiptNumberGuard.Tick, tblPaymentRow, BuildCollCapLabel(), BuildPaymentDateField()[0], dtpPaymentDate, lblRef, txtRefNo, lblNotes, txtNotes)
             });
             InitCollGuide();
@@ -562,7 +562,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             OpenNewRecordForm();
             cbInvoice.SelectedIndex = idx;
-            FocusStep(chkVerifyAmount); // statement picked: stay on step 1 so the overall amount is checked and ticked, then Next
+            FocusStep(cbInvoice);
         }
         /// <summary>Opens a new receipt with the invoice already picked (from Billing → Record payment).</summary>
         /// <summary>Nov 6 workflow: a new receipt for this statement's full amount (from "Proceed to Collection Receipt" on the SOA).</summary>
@@ -577,7 +577,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             OpenNewRecordForm();
             cbInvoice.SelectedIndex = idx;
-            FocusStep(chkVerifyAmount); // statement picked: stay on step 1 so the overall amount is checked and ticked, then Next
+            FocusStep(cbInvoice);
         }
 
         /// <summary>
@@ -610,7 +610,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 idx = payTargets.Count - 1;
             }
             cbInvoice.SelectedIndex = idx;
-            FocusStep(chkVerifyAmount);
+            FocusStep(cbInvoice);
         }
 
         public void PrefillForInvoice(Invoice inv)
@@ -624,7 +624,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             OpenNewRecordForm();
             cbInvoice.SelectedIndex = idx;
-            FocusStep(chkVerifyAmount); // statement picked: stay on step 1 so the overall amount is checked and ticked, then Next
+            FocusStep(cbInvoice);
         }
     }
 }

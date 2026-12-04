@@ -34,8 +34,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 decimal vat = list.Sum(s => s.VatAmount);
                 decimal wht = list.Sum(s => s.WithholdingTax);
                 int paid = list.Count(s => RowMenu.Is(s.Status, "Paid"));
-                int unpaid = list.Count(s => RowMenu.Is(s.Status, PayStatus.Unpaid));
-                int noInvoice = list.Count(s => RowMenu.Is(s.Status, "No invoice") || (string.IsNullOrWhiteSpace(s.SalesInvoiceNo) && !RowMenu.Is(s.Status, "Paid", "Unpaid", "Draft")));
+                int unpaid = list.Count(s => ShownSoaStatus(s).StartsWith("For Collection", StringComparison.OrdinalIgnoreCase));
+                int noInvoice = list.Count(s => ShownSoaStatus(s).StartsWith("For Service Invoice", StringComparison.OrdinalIgnoreCase));
                 int drafts = list.Count(s => RowMenu.Is(s.Status, "Draft"));
                 var m = new List<SummaryMetric>
                 {
@@ -45,7 +45,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     new("Withholding tax", AllInOneSummaryBar.Money(wht), SummaryTone.Neutral, "2% EWT"),
                     new("Paid", paid.ToString("N0"), SummaryTone.Green, "statements fully paid"),
                     new(StatusText.Display("Unpaid"), unpaid.ToString("N0"), SummaryTone.Amber, "awaiting the collection receipt"),
-                    new("No invoice yet", noInvoice.ToString("N0"), SummaryTone.Red, "need a sales invoice", Strong: noInvoice > 0),
+                    new(StatusText.Display("For Service Invoice"), noInvoice.ToString("N0"), SummaryTone.Red, "need a service invoice", Strong: noInvoice > 0),
                     new("Drafts / cancelled", $"{drafts:N0} / {cancelled:N0}", SummaryTone.Purple, "not billed"),
                 };
                 string context = $"Statements shown: {soaSummaryShown.Count:N0} (follows your search and filters)";
@@ -53,10 +53,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var sel = gridSoa.SelectedRows.Count == 1 ? gridSoa.SelectedRows[0].DataBoundItem as StatementOfAccount : null;
                 if (sel != null)
                 {
-                    m.Add(new SummaryMetric("Selected statement", sel.SoaNumber, SummaryTone.Purple, $"{StatusText.BillingText(sel.Status, sel.TotalAmount)} · {sel.ClientName}", Strong: true));
+                    m.Add(new SummaryMetric("Selected statement", sel.SoaNumber, SummaryTone.Purple, $"{ShownSoaStatus(sel)} · {sel.ClientName}", Strong: true));
                     m.Add(new SummaryMetric("Its amount", AllInOneSummaryBar.Money(sel.TotalAmount), SummaryTone.Teal, string.IsNullOrWhiteSpace(sel.PeriodCovered) ? Fmt.Date(sel.IssueDate) : sel.PeriodCovered));
                     m.Add(new SummaryMetric("Its sales invoice", string.IsNullOrWhiteSpace(sel.SalesInvoiceNo) ? "—" : sel.SalesInvoiceNo, SummaryTone.Neutral, string.IsNullOrWhiteSpace(sel.SalesInvoiceNo) ? "no invoice yet" : "linked invoice"));
-                    context = $"Selected statement {sel.SoaNumber} — {sel.ClientName} · {StatusText.BillingText(sel.Status, sel.TotalAmount)}   ·   Statements shown: {soaSummaryShown.Count:N0}";
+                    context = $"Selected statement {sel.SoaNumber} — {sel.ClientName} · {ShownSoaStatus(sel)}   ·   Statements shown: {soaSummaryShown.Count:N0}";
                 }
                 soaSummary.SetMetrics(m, preview, context);
             }

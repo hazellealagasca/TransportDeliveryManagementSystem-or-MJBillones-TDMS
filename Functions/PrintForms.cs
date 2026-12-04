@@ -49,6 +49,26 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             def.Body = opt => FieldGrid(opt, 2, o.Fields.Select(f => f.Key).ToArray());
             return def;
         }
+        /// <summary>
+        /// Dec 4: the printed service invoice: its details (the record sheet) and, for an invoice that bills a statement under the current rule,
+        /// the same totals block as the statement (the figures are the ones the invoice and the Collection Receipt form already use).
+        /// </summary>
+        public static PrintFormDef ServiceInvoiceSheet(string title, string subtitle, IEnumerable<(string Label, string Value)> details, Invoice inv)
+        {
+            var t = SoaTotals.From(inv.Freight, inv.FuelSurcharge);
+            bool block = inv.SoaId > 0 && SoaTotals.IsNewRule(t.TotalSales, t.Withholding, inv.NetAmount);
+            var list = block
+                ? details.Where(d => !(d.Label.StartsWith("Amount (freight") || d.Label.StartsWith("Fuel surcharge") || d.Label.StartsWith("Withholding tax (its") || d.Label.StartsWith("To collect (on"))).ToList()
+                : details.ToList();
+            var def = RecordSheet(title, subtitle, list);
+            if (block)
+            {
+                var inner = def.Body;
+                def.Body = opt => inner(opt) + TotalsBlock(t.TotalSales, t.Vat, t.NetOfVat, t.Withholding, inv.NetAmount);
+            }
+            return def;
+        }
+
         public static PrintFormDef GridReport(string title, DataGridView grid, string notes)
         {
             var cols = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible && !(c is DataGridViewButtonColumn) && !(c is DataGridViewImageColumn)).OrderBy(c => c.DisplayIndex).ToList();
@@ -192,7 +212,18 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                                 ("amount", Money(x.Inv?.Freight ?? x.Row.AmountPaid)), ("fuel", (x.Inv?.FuelSurcharge ?? 0) > 0 ? Money(x.Inv!.FuelSurcharge) : "-"), ("wht", (x.Inv?.Deductions ?? 0) > 0 ? "- " + Money(x.Inv!.Deductions) : "-"), ("net", Money(x.Inv?.NetAmount ?? x.Row.AmountPaid)), ("paid", $"<b>{Esc(Money(x.Row.AmountPaid))}</b>"))).ToArray()));
                 }
                 // Paid in full: the summary shows what was received, never a balance.
-                if (opt.On("totals")) sb.Append(Summary(new[] { (special ? "Special trips paid" : "Invoices paid", paidInvs.Count.ToString()), ("Amount", Money(gross)), ("Fuel surcharge", Money(fuelSum)), ("Less: withholding tax", "- " + Money(whtSum)), ("Total due", Money(net)), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", new[] { "Total due" }, "Amount received", "Method / reference"));
+                if (opt.On("totals"))
+                {
+                    // Dec 4: a statement's receipt shows the same totals block as the statement (figures from SoaTotals, as the Collection Receipt form shows them); the receipt facts stay under it.
+                    var rcT = SoaTotals.From(gross, fuelSum);
+                    if (rcSoa != null && SoaTotals.IsNewRule(rcT.TotalSales, rcT.Withholding, net))
+                    {
+                        sb.Append(TotalsBlock(rcT.TotalSales, rcT.Vat, rcT.NetOfVat, rcT.Withholding, net));
+                        sb.Append(Summary(new[] { (special ? "Special trips paid" : "Invoices paid", paidInvs.Count.ToString()), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", null, "Amount received", "Method / reference"));
+                    }
+                    else
+                        sb.Append(Summary(new[] { (special ? "Special trips paid" : "Invoices paid", paidInvs.Count.ToString()), ("Amount", Money(gross)), ("Fuel surcharge", Money(fuelSum)), ("Less: withholding tax", "- " + Money(whtSum)), ("Total due", Money(net)), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", new[] { "Total due" }, "Amount received", "Method / reference"));
+                }
                 sb.Append(FieldGrid(opt, 1, "remarks"));
                 if (opt.FOn("atp") && !string.IsNullOrWhiteSpace(opt.F("atp"))) sb.Append($"<div style='margin-top:10px;font-size:.78em;text-align:center;color:#333'>{Multi(opt.F("atp"))}</div>");
                 return sb.ToString();
@@ -285,11 +316,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             o.Columns = special
                 ? new List<PrintChoice> { new("no", "No."), new("date", "Date completed"), new("trip_report", "Trip reference"), new("dest", "Destination"), new("plate", "Plate no."), new("tons", "Tons"), new("amount", "Trip charge"), new("fuel", "Fuel surcharge"), new("driver", "Driver / helper") }
                 : new List<PrintChoice> { new("no", "Trip"), new("date", "Date store received"), new("zone", "Zone"), new("dr", "DR no."), new("dest", "Destination"), new("type", "Type of delivery"), new("plate", "Plate no."), new("tons", "Tons"), new("drops", "No. of drops"), new("amount", "Amount"), new("fuel", "Fuel surcharge"), new("driver", "Driver / Aide") };
+            // Dec 4: the sign-off names are typed on the service invoice; a statement with no live invoice yet prints blank signature lines.
+            bool soaSigned = false;
+            try { soaSigned = soa.Id > 0 && MJdatabase.GetSoaIdsWithLiveInvoice().Contains(soa.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); }
             o.Signatures = new List<PrintSig>
             {
-                new PrintSig("Prepared by", soa.PreparedBy, "Billing Officer", true),
-                new PrintSig("Received by", soa.ReceivedBy1, "Accountant", true),
-                new PrintSig("Received by", soa.ReceivedBy2, "Accountant", true, !string.IsNullOrWhiteSpace(soa.ReceivedBy2)),
+                new PrintSig("Prepared by", soaSigned ? soa.PreparedBy : "", "Billing Officer", true),
+                new PrintSig("Received by", soaSigned ? soa.ReceivedBy1 : "", "Accountant", true),
+                new PrintSig("Received by", soaSigned ? soa.ReceivedBy2 : "", "Accountant", true, !soaSigned || !string.IsNullOrWhiteSpace(soa.ReceivedBy2)),
                 new PrintSig("Approved by", OwnerName, "Owner", false, false)
             };
             var def = new PrintFormDef { Key = o.FormKey, Name = special ? "Statement of account (special trips)" : "Statement of account", FileName = $"SOA_{soa.SoaNumber}", Defaults = o };
@@ -362,7 +396,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         for (int li = 0; li < lines.Length; li++)
                         {
                             string strong = li == lines.Length - 1 ? " strong" : "";
-                            sb.Append($"<tr class='tot'><td colspan='{amtIdx}' class='lbl{strong}'>{(strong.Length > 0 ? "<strong>" + Esc(lines[li].Label) + "</strong>" : Esc(lines[li].Label))}</td><td class='num{strong}'>{(strong.Length > 0 ? "<strong>" + lines[li].Value.ToString("N2") + "</strong>" : lines[li].Value.ToString("N2"))}</td>");
+                            bool brk = !oldRule && (li == 1 || li == 2);   // Dec 4: VAT / net of VAT sit in a bracket (label : amount), nothing in the amount column
+                            string lblHtml = brk ? BracketLine(lines[li].Label, lines[li].Value, li == 1) : strong.Length > 0 ? "<strong>" + Esc(lines[li].Label) + "</strong>" : Esc(lines[li].Label);
+                            string valHtml = brk ? "" : strong.Length > 0 ? "<strong>" + lines[li].Value.ToString("N2") + "</strong>" : lines[li].Value.ToString("N2");
+                            sb.Append($"<tr class='tot'><td colspan='{amtIdx}' class='lbl{strong}'>{lblHtml}</td><td class='num{strong}'>{valHtml}</td>");
                             if (after > 0)
                             {
                                 if (li == 0 && fuelIdx == amtIdx + 1) { sb.Append($"<td class='num'>{fuel:N2}</td>"); if (after > 1) sb.Append($"<td colspan='{after - 1}' class='nob'></td>"); }
@@ -386,7 +423,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     }
                     sb.Append("</table>");
                 }
-                if (opt.On("taxes") && !sheetBlock)
+                if (opt.On("taxes") && !sheetBlock && !oldRule)
+                    sb.Append(TotalsBlock(totalSales, vat, netOfVat, wtax, due));   // Dec 4: the same five rows with the bracketed VAT pair
+                else if (opt.On("taxes") && !sheetBlock)
                     sb.Append(Summary(new[]
                     {
                         ("Total Sales + Fuel surcharge (VAT Inclusive)", totalSales.ToString("N2")), ("Less: VAT (12%)", vat.ToString("N2")), ("Amount: Net of VAT", netOfVat.ToString("N2")),
@@ -413,7 +452,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             o.Sections = new List<PrintChoice> { new("billto", "Billed-to details"), new("invoices", "Invoice table"), new("totals", "Totals"), new("pay", "Payment instructions") };
             AddCommon(o);
             o.Columns = new List<PrintChoice> { new("no", "No."), new("inv", "Invoice #"), new("trip_report", "Trip report #"), new("dispatch", "Dispatch #"), new("completed", "Date completed", false), new("issued", "Issued"), new("due", "Due"), new("amount", "Amount"), new("fuel", "Fuel surcharge"), new("wht", "Less: withholding tax"), new("net", "Total due"), new("status", "Status") };
-            o.Signatures = new List<PrintSig> { new PrintSig("Prepared by", string.IsNullOrWhiteSpace(soa.PreparedBy) ? CurrentUserName : soa.PreparedBy, "Billing Officer", true), new PrintSig("Received by", soa.ReceivedBy1, "Client", true) };
+            o.Signatures = new List<PrintSig> { new PrintSig("Prepared by", string.IsNullOrWhiteSpace(soa.PreparedBy) ? CurrentUserName : soa.PreparedBy, "Billing Officer", true), new PrintSig("Received by", soa.ReceivedBy1, "Client", true), new PrintSig("Received by", soa.ReceivedBy2, "Client", true, !string.IsNullOrWhiteSpace(soa.ReceivedBy2)) };
             var def = new PrintFormDef { Key = o.FormKey, Name = "Statement of account (invoices)", FileName = $"SOA_{soa.SoaNumber}", Defaults = o };
             def.Body = opt =>
             {

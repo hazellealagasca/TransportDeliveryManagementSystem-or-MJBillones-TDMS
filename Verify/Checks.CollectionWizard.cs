@@ -67,18 +67,10 @@ public static partial class Checks
             Expect(1, "Next with nothing picked");
             if (!boxes.Boxes.Skip(before).Any(m => m.Contains("Pick the statement or invoice being paid"))) bad.Add("no message for a missing statement / invoice: " + string.Join(" | ", boxes.Boxes.Skip(before)));
 
-            // pick one but don't tick "I checked the overall amount": Next stays on step 1 and says so
+            // pick one: no overall-amount tick any more, Next goes straight to step 2
             pick.SelectedIndex = 0; Pump(400);
-            var verify = FieldOf<CheckBox>(view, "chkVerifyAmount")!;
-            if (!Inside(verify, panels[0])) bad.Add("the \"I checked the overall amount\" tick is not on step 1");
-            before = boxes.Boxes.Count;
-            if (view.TryNextStep()) bad.Add("Next passed without ticking the overall amount");
+            if (FieldOf<CheckBox>(view, "chkVerifyAmount") != null) bad.Add("the overall-amount tick still exists");
             Pump(200);
-            Expect(1, "Next without the overall-amount tick");
-            if (!boxes.Boxes.Skip(before).Any(m => m.Contains("I checked the overall amount"))) bad.Add("no message for the missing overall-amount tick: " + string.Join(" | ", boxes.Boxes.Skip(before)));
-
-            // tick it: Next goes to step 2, which shows Save
-            verify.Checked = true; Pump(200);
             if (!view.TryNextStep()) bad.Add("Next refused with a statement picked and the amount ticked");
             Pump(300);
             Expect(2, "Next with a statement picked");
@@ -139,7 +131,7 @@ public static partial class Checks
             var method = FieldOf<ComboBox>(view, "cbPaymentMethod")!;
             int cash = method.FindStringExact("Cash"); if (cash >= 0) method.SelectedIndex = cash; else method.Text = "Cash";
             FieldOf<TextBox>(view, "txtRefNo")!.Text = "REF-4611";
-            FieldOf<CheckBox>(view, "chkVerifyAmount")!.Checked = true;
+
             Pump(300);
             T.GetMethod("SaveNewReceipt", CwF)!.Invoke(view, null); Pump(600);
             if (view.CurrentWizardStep != 1) bad.Add("after saving the form is on step " + view.CurrentWizardStep);

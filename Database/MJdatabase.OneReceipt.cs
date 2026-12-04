@@ -139,7 +139,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static List<CollectionReceipt> SaveOneReceipt(string receiptNumber, PayTarget target, string method, string reference, string notes, DateTime? paymentDate = null, bool crossTypeConfirmed = false, decimal? verifiedAmount = null)
         {
             string no = (receiptNumber ?? "").Trim();
-            // Nov 10: the person ticked "I checked the overall amount": the receipt is issued only for exactly that amount.
+            // Nov 10 / Dec 4: the receipt is issued only for exactly the linked amount (the form passes it automatically; there is no tick box).
             if (verifiedAmount.HasValue && target != null && Centavos(verifiedAmount.Value) != Centavos(target.Net))
                 throw new InvalidOperationException($"The amount you checked (PHP {verifiedAmount.Value:N2}) is not the amount due (PHP {target.Net:N2}). Reload the list and check it again. Nothing was saved.");
             EnsureNumberSchema(); // before the write transaction: it may write

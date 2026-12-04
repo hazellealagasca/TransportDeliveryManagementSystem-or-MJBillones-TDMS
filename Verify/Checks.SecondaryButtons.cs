@@ -143,7 +143,7 @@ public static partial class Checks
         if (next.FlatAppearance.BorderSize == 2 && next.FlatAppearance.BorderColor.ToArgb() == SbInk.ToArgb()) bad.Add("Next got the secondary border");
         view.GoToStep(3); Pump(400);
         var save = (Button)SbGet(view, "btnSaveSoa");
-        if (save.BackColor.ToArgb() != AppTheme.Accent.ToArgb()) bad.Add($"Sign-off & save: fill {Hex(save.BackColor)}, want the accent {Hex(AppTheme.Accent)}");
+        if (save.BackColor.ToArgb() != AppTheme.Accent.ToArgb()) bad.Add($"Check & save: fill {Hex(save.BackColor)}, want the accent {Hex(AppTheme.Accent)}");
         return bad;
     });
 }

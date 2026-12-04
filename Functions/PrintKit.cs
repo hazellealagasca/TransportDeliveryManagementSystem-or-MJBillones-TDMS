@@ -363,6 +363,25 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         /// <summary>Right-aligned summary box: label/amount lines. The last line is the final total (bold, larger) unless <paramref name="grandLabel"/> names another one.
         /// <paramref name="boldLabels"/> are further lines printed bold; <paramref name="refLabel"/> is a reference line, printed at the receipt's one small reference size.</summary>
+        /// <summary>Dec 4: one VAT / net-of-VAT line of the totals block: smaller text inside a square bracket ("label : amount"), no amount in the right column. <paramref name="top"/> is the first of the pair.</summary>
+        public static string BracketLine(string label, decimal value, bool top)
+            => $"<span class='brk {(top ? "brk-top" : "brk-bot")}'>{Esc(label)} <span class='brk-colon'>:</span> {value.ToString("N2")}</span>";
+
+        /// <summary>
+        /// Dec 4: the totals block every printed statement, service invoice and collection receipt shares (the same rows as the statement form's totals table):
+        /// Total Sales + Fuel surcharge (VAT Inclusive) / [Less: VAT (12%) / Amount: Net of VAT] / Less: Withholding Tax (2%) / TOTAL AMOUNT DUE (bold). The figures are passed in; nothing is worked out here.
+        /// </summary>
+        public static string TotalsBlock(decimal totalSales, decimal vat, decimal netOfVat, decimal withholding, decimal due)
+        {
+            var sb = new StringBuilder("<table class='totblock'>");
+            sb.Append($"<tr><td class='lbl'>{Esc("Total Sales + Fuel surcharge (VAT Inclusive)")}</td><td class='num'>{totalSales:N2}</td></tr>");
+            sb.Append($"<tr><td class='lbl sub'>{BracketLine("Less: VAT (12%)", vat, true)}</td><td class='nob'></td></tr>");
+            sb.Append($"<tr><td class='lbl sub'>{BracketLine("Amount: Net of VAT", netOfVat, false)}</td><td class='nob'></td></tr>");
+            sb.Append($"<tr><td class='lbl'>{Esc("Less: Withholding Tax (2%)")}</td><td class='num'>{withholding:N2}</td></tr>");
+            sb.Append($"<tr class='grand'><td class='lbl strong'><strong>TOTAL AMOUNT DUE</strong></td><td class='num strong'><strong>{due:N2}</strong></td></tr>");
+            return sb.Append("</table>").ToString();
+        }
+
         public static string Summary(IEnumerable<(string Label, string Value)> lines, string title = "", IEnumerable<string>? boldLabels = null, string? grandLabel = null, string? refLabel = null)
         {
             var list = lines.ToList();
@@ -428,6 +447,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             sb.Append("table.grid.sheet td { border:1px solid #000; text-align:center; vertical-align:middle; padding:6px 6px; } table.grid.sheet tbody tr:nth-child(even) td { background:#fff; } table.grid.sheet td.num { text-align:center !important; } table.grid.sheet tfoot td { border:1px solid #000; font-weight:400; padding:5px 8px; } table.grid.sheet tfoot tr:first-child td { border-top:2px solid #000; } table.grid.sheet tfoot td.lbl { text-align:right; } table.grid.sheet tfoot td.num { text-align:right !important; } table.grid.sheet tfoot td.strong { font-weight:800; } table.grid.sheet tfoot td.nob { border:none; background:#fff; }");
             sb.Append("table.grid tr.blank td { height:20px; background:#fff; } .num { text-align:right !important; } td.num { white-space:nowrap; } .center { text-align:center !important; } .empty { text-align:center; font-style:italic; color:#555; padding:10px; }");
             sb.Append($"table.summary {{ border-collapse:collapse; min-width:300px; margin-left:auto; margin-top:8px; border:1.5px solid {ink}; }} table.summary th {{ background:{soft}; text-align:left; padding:5px 8px; font-size:.86em; text-transform:uppercase; }} table.summary td {{ padding:4px 8px; border-bottom:1px solid {line}; }} table.summary tr.grand td {{ font-weight:800; font-size:1.12em; border-top:2px solid {ink}; }} strong, b, .strong {{ font-weight:800; }}");
+            sb.Append(".brk { display:inline-block; font-size:.86em; min-width:15em; text-align:right; padding:1px 10px; border-left:2px solid #000; border-right:2px solid #000; } .brk-top { border-top:2px solid #000; } .brk-bot { border-bottom:2px solid #000; } .brk-colon { margin:0 4px; } table.totblock { border-collapse:collapse; margin-left:auto; margin-top:8px; } table.totblock td { padding:4px 8px; border:1px solid #000; } table.totblock td.lbl { text-align:right; } table.totblock td.num { text-align:right; } table.totblock td.nob { border:none; } table.totblock td.sub { border-top:none; border-bottom:none; } table.totblock tr.grand td { font-weight:800; font-size:1.08em; border-top:2px solid #000; }");
             // Collection receipt: the amount box is the largest figure; the reference / check no. (field and summary line) is one small size, never above it.
             sb.Append(".amt-total { font-size:1.9em; font-weight:900; } td.ref, table.summary tr.ref td { font-size:1em; font-weight:600; }");
             sb.Append($"table.stats {{ width:100%; border-collapse:separate; border-spacing:6px 0; margin:6px -6px; }} table.stats td {{ border:1.5px solid {ink}; text-align:center; padding:6px; }} .sv {{ font-size:1.35em; font-weight:800; }} .sl {{ font-size:.78em; text-transform:uppercase; font-weight:700; color:#333; }}");

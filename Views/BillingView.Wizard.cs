@@ -61,6 +61,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// </summary>
         private bool ValidateWizardStep(int step)
         {
+            bool ok = ValidateWizardStepCore(step);
+            if (!ok) RevealBillOnMiss(); // Dec 5: a failed Next shows the "to fix" count
+            return ok;
+        }
+        private bool ValidateWizardStepCore(int step)
+        {
             if (step != 1) return true;
             if (selectedInvoice != null && IsInvoiceLocked(selectedInvoice)) return true;
             ValidationHelper.ClearErrors(pnlForm);
@@ -114,7 +120,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 bool last = n >= wizard.StepCount;
                 if (billChecklist != null) billChecklist.Visible = last;   // the problem list belongs to the amounts step
-                if (billBottomSpacer != null) billBottomSpacer.Visible = last;
+                ApplyBillReveal();   // Dec 5: the gap above the list and the "to fix" note exist only once the list has been revealed
                 ScheduleBillGuide();
             };
             foreach (var b in new[] { wizard.BackButton, wizard.NextButton })

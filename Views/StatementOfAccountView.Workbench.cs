@@ -12,7 +12,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     /// Layout only: the section cards, every field and every handler are the same controls, re-homed.
     ///   Step 1 "Client &amp; trips": the client card, then the read-only list of the client's trips.
     ///   Step 2 "Trips &amp; totals": the trips table (with the sheet's totals block), the live totals tape with the total amount due, the adjustment reason.
-    ///   Step 3 "Sign-off &amp; save": the sign-off, the open problems (checklist) and, for a statement that can't be edited, its history.
+    ///   Step 3 "Check &amp; save": the open problems (checklist) and, for a statement that can't be edited, its history.
     /// The totals strip in the header (Sales + fuel, Withholding, Total due) stays on every step.
     /// </summary>
     public partial class StatementOfAccountView

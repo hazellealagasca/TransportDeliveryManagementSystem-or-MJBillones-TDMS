@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Database;
 using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions;
+using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Models;
 
 namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Views
 {
@@ -107,6 +108,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (SelectedSoa() == null) { numTotalAmount.Enabled = false; numFuel.Enabled = false; }
             }
             else if (selectedInvoice == null && cbDelivery.SelectedIndex < 0) { numTotalAmount.Enabled = false; numFuel.Enabled = false; lblTariffMatch.Visible = false; } // no trip picked yet: nothing to bill, amounts stay locked until one is
+            SetBillSignVisible(soa || ownSoa); // Dec 4: the Sign-off section belongs to an invoice that bills a statement
             ApplySoaLock();
         }
 
@@ -171,6 +173,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblTariffMatch.Text = $"🔒 From {s.SoaNumber}: total sales PHP {t.TotalSales:N2} (freight PHP {freightOnly:N2} + fuel surcharge PHP {t.Fuel:N2}, VAT inclusive) − withholding tax PHP {t.Withholding:N2} = total amount due PHP {t.Due:N2}. Nothing is typed here except the Service Invoice No.";
             lblTariffMatch.Visible = true;
             RecalculateNet(this, EventArgs.Empty);
+            PrefillBillSign(s);
             ApplySoaLock();
             ScheduleBillGuide();
         }
@@ -189,6 +192,79 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             return true;
         }
 
+
+        // ------------------------------------------------------------------ Dec 4: Sign-off on the invoice (moved from the Statement of Account)
+        private Label lblBillSignHeader = null!, lblBillPrepared = null!, lblBillReceived1 = null!, lblBillReceived2 = null!;
+        private TextBox txtBillPreparedBy = null!, txtBillReceivedBy1 = null!, txtBillReceivedBy2 = null!;
+        private Panel[] billSignSpacers = Array.Empty<Panel>();
+        /// <summary>The statement whose saved names were last shown, so a name already saved on it is never refused.</summary>
+        private string billSignSavedPrepared = "";
+
+        /// <summary>Builds the Sign-off controls (same labels, MaxLength and name rule the statement had); the form kit puts them on the last step.</summary>
+        private Control[] BuildBillSignOff()
+        {
+            Label L(string text, string name) => new Label { Name = name, AutoSize = true, Dock = DockStyle.Top, Font = lblClient.Font, ForeColor = lblClient.ForeColor, Padding = lblClient.Padding, Text = text, UseMnemonic = false };
+            TextBox T(string name) => new TextBox { Name = name, Dock = DockStyle.Top, Font = txtInvoiceNumber.Font, MaxLength = DailyRules.SignOffNameMax, Margin = txtInvoiceNumber.Margin };
+            lblBillSignHeader = new Label { Name = "lblBillSignHeader", AutoSize = true, Dock = DockStyle.Top, Font = UITheme.CardHeaderFont, ForeColor = AppTheme.TextPrimary, Padding = new Padding(0, Dpi(10), 0, Dpi(2)), Text = "Sign-off", UseMnemonic = false };
+            lblBillPrepared = L("Prepared by (billing officer) *:", "lblBillPrepared"); txtBillPreparedBy = T("txtBillPreparedBy");
+            lblBillReceived1 = L("Received by 1 (client accountant):", "lblBillReceived1"); txtBillReceivedBy1 = T("txtBillReceivedBy1");
+            lblBillReceived2 = L("Received by 2 (client accountant):", "lblBillReceived2"); txtBillReceivedBy2 = T("txtBillReceivedBy2");
+            billSignSpacers = new[] { new Panel { Dock = DockStyle.Top, Height = Dpi(8) }, new Panel { Dock = DockStyle.Top, Height = Dpi(8) }, new Panel { Dock = DockStyle.Top, Height = Dpi(8) } };
+            foreach (var t in new[] { txtBillPreparedBy, txtBillReceivedBy1, txtBillReceivedBy2 }) t.TextChanged += (s, e) => ScheduleBillGuide();
+            return new Control[] { lblBillSignHeader, lblBillPrepared, txtBillPreparedBy, billSignSpacers[0], lblBillReceived1, txtBillReceivedBy1, billSignSpacers[1], lblBillReceived2, txtBillReceivedBy2, billSignSpacers[2] };
+        }
+
+        private void SetBillSignVisible(bool on)
+        {
+            if (txtBillPreparedBy == null) return;
+            foreach (Control c in new Control[] { lblBillSignHeader, lblBillPrepared, txtBillPreparedBy, lblBillReceived1, txtBillReceivedBy1, lblBillReceived2, txtBillReceivedBy2 }) c.Visible = on;
+            foreach (var p in billSignSpacers) p.Visible = on;
+        }
+
+        private void ResetBillSign()
+        {
+            if (txtBillPreparedBy == null) return;
+            txtBillPreparedBy.Text = txtBillReceivedBy1.Text = txtBillReceivedBy2.Text = "";
+            txtBillPreparedBy.ReadOnly = txtBillReceivedBy1.ReadOnly = txtBillReceivedBy2.ReadOnly = false;
+            billSignSavedPrepared = "";
+        }
+
+        /// <summary>Shows the names saved on a statement (a saved invoice: read only).</summary>
+        private void LoadBillSignFrom(StatementOfAccount soa, bool readOnly)
+        {
+            if (txtBillPreparedBy == null) return;
+            txtBillPreparedBy.Text = soa.PreparedBy ?? ""; txtBillReceivedBy1.Text = soa.ReceivedBy1 ?? ""; txtBillReceivedBy2.Text = soa.ReceivedBy2 ?? "";
+            txtBillPreparedBy.ReadOnly = txtBillReceivedBy1.ReadOnly = txtBillReceivedBy2.ReadOnly = readOnly;
+            billSignSavedPrepared = DailyRules.Tidy(soa.PreparedBy);
+        }
+
+        /// <summary>A statement was picked for a new invoice: Prepared by = the signed-in user; Received by = the client's accountants, else what the statement holds. Typed text is not overwritten by a re-pick of the same statement.</summary>
+        private void PrefillBillSign(SoaToInvoice s)
+        {
+            if (txtBillPreparedBy == null) return;
+            try
+            {
+                var soa = MJdatabase.GetStatementOfAccountById(s.SoaId);
+                var cl = MJdatabase.GetClientByCompanyName(s.ClientName);
+                string me = DailyRules.Tidy(PrintKit.CurrentUserName);
+                txtBillPreparedBy.Text = me.Length > 0 && DailyRules.SignOffNameOk(me) ? me : DailyRules.Tidy(soa?.PreparedBy);
+                txtBillReceivedBy1.Text = DailyRules.Tidy(cl?.Accountant1).Length > 0 ? DailyRules.Tidy(cl?.Accountant1) : DailyRules.Tidy(soa?.ReceivedBy1);
+                txtBillReceivedBy2.Text = DailyRules.Tidy(cl?.Accountant2).Length > 0 ? DailyRules.Tidy(cl?.Accountant2) : DailyRules.Tidy(soa?.ReceivedBy2);
+                billSignSavedPrepared = DailyRules.Tidy(soa?.PreparedBy);
+            }
+            catch (Exception ex) { ErrLog.Swallowed(ex); }
+        }
+
+        /// <summary>Prepared by is required (as it was on the statement) and must be a name; a name already saved on the statement is never refused.</summary>
+        private bool BillPreparedByOk(out string why)
+        {
+            string t = DailyRules.Tidy(txtBillPreparedBy?.Text);
+            why = "";
+            if (t.Length == 0) { why = "Please type who prepared this invoice (Prepared by)."; return false; }
+            if (t == billSignSavedPrepared || DailyRules.SignOffNameOk(t)) return true;
+            why = "Prepared by must be a name: letters, spaces, period, hyphen or apostrophe (up to 100 characters).";
+            return false;
+        }
         /// <summary>The checklist lines of a statement invoice.</summary>
         private void AddSoaChecks(List<PaymentCheck> checks, string client)
         {
@@ -204,12 +280,25 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             bool clientOk = string.Equals(s.ClientName, client, StringComparison.OrdinalIgnoreCase);
             checks.Add(new PaymentCheck(clientOk ? $"Client is the statement's client ({s.ClientName})" : $"Client must be {s.ClientName} (the statement's client)", clientOk));
             checks.Add(new PaymentCheck($"Amounts come from the statement: total amount due PHP {s.Totals.Due:N2}", true));
+            bool prepOk = BillPreparedByOk(out string prepWhy);
+            checks.Add(new PaymentCheck(prepOk ? "Prepared by is filled" : prepWhy, prepOk));
+        }
+
+        /// <summary>Dec 4: the totals table of the statement being billed: the same table as the statement form's step 2 (the grid is only a placeholder).</summary>
+        private SoaSheetTotalsPanel billTotals = null!;
+        private decimal[] BillTotalsValues()
+        {
+            var s = SelectedSoa();
+            if (s == null) return new decimal[6];
+            var t = s.Totals;
+            return new[] { t.TotalSales, t.Vat, t.NetOfVat, t.Withholding, t.Due, t.Fuel };
         }
 
         /// <summary>The statement card on the left and its computation on the right.</summary>
         private void UpdateBillSoa()
         {
             if (billTape == null || billNetTape == null) return;
+            { bool showTotals = SelectedSoa() != null && SoaModeOn; if (billTotals != null) { billTotals.Visible = showTotals; if (showTotals) billTotals.Relayout(); } billNetTape.Visible = !showTotals; } // Dec 4: a picked statement shows the statement form's totals table instead of the tape
             var s = SelectedSoa();
             if (s == null) { billTape.Set("The statement being billed", Array.Empty<(string, string)>(), "", "", ""); return; }
             billTape.Set("The statement being billed", new List<(string, string)> { ("Statement", s.SoaNumber), ("Client", s.ClientName), ("Trips", s.Trips.ToString("N0")), ("Trip reports", s.TripReports.Length > 0 ? s.TripReports : "—") },
@@ -231,7 +320,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string invNum = txtInvoiceNumber.Text.Trim();
                 var siWhy = MJdatabase.CheckSiNumber(invNum, 0);
                 if (siWhy != null) { ShowStepFor(txtInvoiceNumber); MessageBox.Show(FindForm(), siWhy, "Service Invoice No.", MessageBoxButtons.OK, MessageBoxIcon.Warning); FocusStep(txtInvoiceNumber); return; }
-                var inv = MJdatabase.SaveInvoiceForSoa(s.SoaId, invNum, billNumberGuard.CrossTypeConfirmed);
+                if (!BillPreparedByOk(out string signWhy)) { ShowStepFor(txtBillPreparedBy); MissingInput.Show(txtBillPreparedBy, signWhy, FindForm(), goTo: FocusStep); return; }
+                var inv = MJdatabase.SaveInvoiceForSoa(s.SoaId, invNum, billNumberGuard.CrossTypeConfirmed, txtBillPreparedBy.Text, txtBillReceivedBy1.Text, txtBillReceivedBy2.Text);
                 BillAfterSave(inv.Id, inv.InvoiceNumber);
                 QuietBox.Show($"Service Invoice {inv.InvoiceNumber} was issued for statement {s.SoaNumber}: total amount due PHP {inv.NetAmount:N2}, 15-day credit terms.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ClearFields();

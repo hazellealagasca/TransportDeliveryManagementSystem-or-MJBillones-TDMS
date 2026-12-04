@@ -59,15 +59,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (selectedCollection != null) return true;
             if (cbInvoice.SelectedIndex >= 0)
             {
-                // A new receipt: the overall amount must be ticked as checked here, on step 1, before going to Payment & save.
-                if (chkVerifyAmount == null || chkVerifyAmount.Checked || !chkVerifyAmount.Enabled) return true;
-                FocusStep(chkVerifyAmount);
-                MessageBox.Show(FindForm(), "Tick \"I checked the overall amount\" under the linked invoice first. The receipt is issued only for the amount you checked.", "Verify the overall amount", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return false;
+                return true; // Dec 4: no overall-amount tick any more
             }
             const string why = "Pick the statement or invoice being paid.";
             ValidationHelper.ClearErrors(pnlForm);
             ValidationHelper.ApplyValidationState(cbInvoice, false, why);
+            RevealCollOnMiss(); // Dec 5: a failed Next shows the "to fix" count
             return ValidationHelper.ShowValidationSummaryIfAny(this, new List<string> { why }, cbInvoice);
         }
 
@@ -89,7 +86,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 bool last = n >= wizard.StepCount;
                 if (collChecklist != null) collChecklist.Visible = last;   // the problem list belongs to the payment step
-                if (collBottomSpacer != null) collBottomSpacer.Visible = last;
+                ApplyCollReveal();   // Dec 5: the gap above the list and the "to fix" note exist only once the list has been revealed
                 ScheduleCollGuide();
             };
             foreach (var b in new[] { wizard.BackButton, wizard.NextButton })

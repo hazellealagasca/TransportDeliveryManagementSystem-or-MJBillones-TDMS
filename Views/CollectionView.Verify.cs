@@ -14,17 +14,38 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     /// </summary>
     public partial class CollectionView
     {
-        private CheckBox chkVerifyAmount = null!;
         private ReceiptDetailsCard linkedCard = null!;
         /// <summary>The overall amount the person is asked to verify (the picked statement's or invoice's total due); 0 when none is picked.</summary>
         private decimal verifyAmount;
 
+        /// <summary>Dec 4: the amount computation of a picked statement, drawn by the statement form's own totals table (SoaSheetTotalsPanel; its grid is only a placeholder, never shown).</summary>
+        private SoaSheetTotalsPanel collTotals = null!;
+        private decimal[] collTotalsValues = new decimal[6];
+        private void BuildCollTotals()
+        {
+            collTotals = new SoaSheetTotalsPanel(new DataGridView(), () => collTotalsValues) { Name = "collTotals", Dock = DockStyle.Top, Visible = false };
+            pnlFormBody.Controls.Add(collTotals);
+        }
+        /// <summary>Shows the totals table for a statement that follows the current rule (the card keeps the other cases); returns true when it is shown.</summary>
+        private bool ShowCollTotals(PayTarget? t)
+        {
+            bool on = false;
+            if (t != null && t.IsSoa)
+            {
+                var r = SoaTotals.From(t.Gross - t.Fuel, t.Fuel);
+                if (SoaTotals.IsNewRule(r.TotalSales, r.Withholding, t.Net))
+                {
+                    collTotalsValues = new[] { r.TotalSales, r.Vat, r.NetOfVat, r.Withholding, t.Net, r.Fuel };
+                    on = true;
+                }
+            }
+            if (collTotals != null) { collTotals.Visible = on; if (on) collTotals.Relayout(); }
+            return on;
+        }
+
         private void BuildVerifyBox()
         {
-            chkVerifyAmount = new BigCheckBox { Dock = DockStyle.Top, Height = Dpi(60), Margin = new Padding(0, Dpi(8), 0, 0), Text = "I checked the overall amount of the linked invoice (pick the statement or invoice first)", Enabled = false };
-            chkVerifyAmount.CheckedChanged += (s, e) => ScheduleCollGuide();
-            chkVerifyAmount.Resize += (s, e) => FitCollectionBoxes();
-            pnlFormBody.Controls.Add(chkVerifyAmount);
+            BuildCollTotals();
             // the old grey text box becomes a details card; the label stays (hidden) because it still carries the plain text of each state
             lblLinkedInvoiceInfo.Visible = false;
             pnlLinkedInvoice.BorderStyle = BorderStyle.None;
@@ -41,7 +62,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void SetLinkedInfo(string labelText, string cardText)
         {
             lblLinkedInvoiceInfo.Text = labelText;
-            linkedCard?.ShowMessage(cardText);
+            if (linkedCard != null) linkedCard.HideTotal = false;
+            linkedCard?.ShowMessage(cardText); ShowCollTotals(null);
             FitCollectionBoxes();
         }
 
@@ -63,20 +85,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     int w = pnlLinkedInvoice.ClientSize.Width;
                     if (w > 0) pnlLinkedInvoice.Height = linkedCard.MeasureHeight(w);
                 }
-                if (chkVerifyAmount is BigCheckBox big && big.Width > 0) big.Height = big.MeasureHeight(big.Width);
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); }
         }
 
-        /// <summary>The overall amount of the picked statement / invoice is shown and must be ticked as checked.</summary>
+        /// <summary>Dec 4: remembers the linked amount (no tick box any more); the receipt is issued for exactly this amount.</summary>
         private void ShowVerifyFor(PayTarget? t)
         {
-            if (chkVerifyAmount == null) return;
-            chkVerifyAmount.Checked = false;
             verifyAmount = t?.Net ?? 0m;
-            chkVerifyAmount.Enabled = t != null;
-            chkVerifyAmount.Text = t == null ? "I checked the overall amount of the linked invoice (pick the statement or invoice first)"
-                : $"I checked the overall amount: PHP {t.Net:N2} for {(t.IsSoa ? "statement " + t.SoaNumber : "invoice SI " + t.Invoices[0].Number)} is correct";
             FitCollectionBoxes();
         }
 

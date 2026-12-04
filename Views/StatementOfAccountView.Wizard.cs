@@ -10,14 +10,14 @@ using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.M
 namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Views
 {
     /// <summary>
-    /// The New / open Statement of Account form as a 3-step wizard: 1 Client &amp; trips, 2 Trips &amp; totals, 3 Sign-off &amp; save.
+    /// The New / open Statement of Account form as a 3-step wizard: 1 Client &amp; trips, 2 Trips &amp; totals, 3 Check &amp; save.
     /// One step is visible at a time; the totals strip in the header and the action bar below stay on every step.
     /// The step machinery is the shared <see cref="FormWizard"/> (same as New Dispatch Order and the Collection Receipt); this file keeps the
     /// per-step validation (the save's own messages) and the wiring. Every control, calculation, number, lock and the save itself is the existing one.
     /// </summary>
     public partial class StatementOfAccountView
     {
-        private static readonly string[] SoaStepNames = { "Client & trips", "Trips & totals", "Sign-off & save" };
+        private static readonly string[] SoaStepNames = { "Client & trips", "Trips & totals", "Check & save" };
 
         private Button? btnCollectSoa;
 
@@ -26,7 +26,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (soa == null || soa.Id <= 0) return false;
             if (!StatusText.BillingText(soa.Status, soa.TotalAmount).StartsWith("For Collection", StringComparison.OrdinalIgnoreCase)) return false;
-            try { return MJdatabase.GetInvoicesForSoa(soa.Id).Count > 0; } catch (Exception ex) { ErrLog.Swallowed(ex); return false; }
+            try { return MJdatabase.GetSoaIdsWithLiveInvoice().Contains(soa.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); return false; }
         }
 
         /// <summary>Opens a new Collection Receipt for the statement (Payments &gt; Collection Receipts).</summary>
@@ -90,6 +90,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// </summary>
         private bool ValidateSoaStep(int step)
         {
+            bool ok = ValidateSoaStepCore(step);
+            if (!ok) RevealSoaOnMiss(); // Dec 5: a failed Next shows the "to fix" count
+            return ok;
+        }
+        private bool ValidateSoaStepCore(int step)
+        {
             if (soaViewOnly) return true;
             try { gridItems.EndEdit(); } catch (Exception ex) { ErrLog.Swallowed(ex); }
             if (step == 1)
@@ -136,7 +142,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 bool last = n >= wizard.StepCount;
                 if (btnClearForm != null && (isEditingExisting || soaViewOnly)) btnClearForm.Visible = false;
-                if (lblSaveBlocked != null) lblSaveBlocked.Visible = last && !soaViewOnly && lblSaveBlocked.Text.Length > 0;
+                if (lblSaveBlocked != null) lblSaveBlocked.Visible = last && !soaViewOnly && lblSaveBlocked.Text.Length > 0 && soaChecklist != null && soaChecklist.Revealed;
                 if (n == 2) { SizeItemsGrid(); sheetTotals?.Relayout(); }
                 try { gridItems.EndEdit(); } catch (Exception ex) { ErrLog.Swallowed(ex); }
             };

@@ -78,7 +78,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 "3. Only trips of the statement's client can be added, and a trip can be billed once (on one statement or one direct invoice).\n" +
                 "4. The totals are worked out from the lines. If you change one by hand, say why in Adjustment reason — it is kept with the statement and in the audit log.\n" +
                 "5. The checklist at the bottom must be all green before Save. The saved statement is Unpaid until \u201cProceed to Collection Receipt\u201d records its full payment in one receipt (no part payments).");
-            soaChecklist = new ValidationChecklist();
+            soaChecklist = new ValidationChecklist { Revealed = false }; // Dec 5: nothing about problems shows until a Next / Save click fails
+            soaStrip.Revealed = false;
             pnlFormBody.SuspendLayout();
             var spacerTop = CreateSectionSpacer();
             spacerTop.Height = Dpi(8);
@@ -95,6 +96,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblSaveBlocked = new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 9.25F), ForeColor = AppTheme.DangerText, Margin = new Padding(0, Dpi(11), Dpi(12), 0), Cursor = Cursors.Hand, UseMnemonic = false };
             lblSaveBlocked.Click += (s, e) => ShowSoaChecklist();
             flowFormActions.Controls.Add(lblSaveBlocked);
+            ConfirmGate.SkipConfirmWhen(btnSaveSoa, () => { try { gridItems.EndEdit(); } catch (Exception ex) { ErrLog.Swallowed(ex); } UpdateSoaGuide(); return soaChecklist.Failed > 0; }); // Dec 5: with something missing the click shows what to fix instead of asking "Are you sure?"
             // Money boxes: no minus sign, 2 decimals.
             foreach (var n in new[] { numTotalSales, numVat, numNetOfVat, numFuelSurchargeTotal, numWithholdingTax, numTotalAmountDue }) InputGuard.MoneyOnly(n);
             InputGuard.ReferenceOnly(txtSalesInvoiceNo, 30);
@@ -124,6 +126,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void OnSoaFormOpened()
         {
             ApplySoaPage(); // Nov 28: the form hides both pages
+            soaChecklist.Revealed = false; ApplySoaReveal(); // Dec 5: opened again, the problem list starts hidden
             soaSaving = false;
             btnSaveSoa.Enabled = true;
             if (!keep.Resuming) txtSoaAdjustReason.Text = isEditingExisting && selectedSoa != null ? MJdatabase.GetAdjustmentReason("StatementsOfAccount", selectedSoa.Id) : "";
@@ -134,6 +137,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void OnSoaFormClosed()
         {
             soaGuideTimer.Stop();
+            soaChecklist.Revealed = false; ApplySoaReveal(); // Dec 5: closed, the problem list starts hidden again
             ApplySoaPage();
             RefreshSoaReadyBanner();
             clientLookup?.HideList();
@@ -429,9 +433,24 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             FieldMarks.Mark(txtSalesInvoiceNo, txtSalesInvoiceNo.Text.Trim().Length == 0 ? FieldState.Warn : checks.Any(c => !c.Passed && c.Text.StartsWith("SI no.")) ? FieldState.Bad : FieldState.Ok);
             FieldMarks.Mark(numTotalAmountDue, checks.Any(c => !c.Passed && (c.Text.StartsWith("Totals") || c.Text.StartsWith("Total amount"))) ? FieldState.Bad : FieldState.None);
             // Save gate
-            btnSaveSoa.Enabled = fails == 0 && !soaSaving;
+            btnSaveSoa.Enabled = !soaSaving; // Dec 5: stays enabled while something is missing: clicking it shows what to fix
             lblSaveBlocked.Text = fails > 0 ? $"✗ {fails} to fix before saving" : "";
-            lblSaveBlocked.Visible = fails > 0 && OnLastSoaStep;
+            ApplySoaReveal();
+        }
+        /// <summary>Dec 5: what the problem list, the header cell and the bottom "to fix" note show follows one flag: the list's Revealed.</summary>
+        private void ApplySoaReveal()
+        {
+            if (soaChecklist == null || lblSaveBlocked == null) return;
+            bool r = soaChecklist.Revealed;
+            soaStrip.Revealed = r;
+            lblSaveBlocked.Visible = r && soaChecklist.Failed > 0 && OnLastSoaStep && !soaViewOnly;
+        }
+        /// <summary>A Next click failed: the header count shows (the list itself lives on the last step).</summary>
+        private void RevealSoaOnMiss()
+        {
+            if (soaChecklist == null) return;
+            soaChecklist.Revealed = true;
+            ApplySoaReveal();
         }
             // ------------------------------------------------------------------ Ready for a statement (list page)
         private StatementReadyPanel soaReadyBanner = null!;

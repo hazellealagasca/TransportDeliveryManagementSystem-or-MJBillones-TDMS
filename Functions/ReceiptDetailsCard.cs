@@ -17,6 +17,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private (string, string)[] breakdown = Array.Empty<(string, string)>();
         private string? total;
         private string? note;
+        /// <summary>Dec 5: true when the statement form's totals table shows the amounts on the same page: the card then leaves out its maroon TOTAL AMOUNT DUE block (the total shows once, in the table).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public bool HideTotal { get => hideTotal; set { if (hideTotal == value) return; hideTotal = value; Invalidate(); } }
+        private bool hideTotal;
+        /// <summary>True while the card draws its own maroon TOTAL AMOUNT DUE block (a statement or invoice is shown and the totals table is not).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public bool ShowsTotal => message == null && !hideTotal;
         private readonly Font fLabel = new Font("Segoe UI", 10F);
         private readonly Font fValue = new Font("Segoe UI Semibold", 10F);
         private readonly Font fBig = new Font("Segoe UI Semibold", 16F, FontStyle.Bold);
@@ -109,6 +116,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 y += rh + S(8);
             }
 
+            if (hideTotal && breakdown.Length == 0) return y - S(8) + S(14);   // nothing under the details: no divider, no total block, no gap
             y += S(4);
             if (g != null) using (var p = new Pen(AppTheme.Border)) g.DrawLine(p, left, y, right, y);
             y += S(12);
@@ -137,6 +145,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 y += lineH + S(6);
             }
             y += S(6);
+            if (hideTotal) return y + S(8);
             int th = TextRenderer.MeasureText("Ag", fBig, new Size(int.MaxValue, 0), one).Height;
             int blockH = lineH + th + S(20);
             if (g != null)

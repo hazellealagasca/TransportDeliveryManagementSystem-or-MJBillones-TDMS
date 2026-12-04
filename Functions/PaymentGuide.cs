@@ -33,6 +33,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)] public bool SecondIsAddition { get; set; }
         /// <summary>False on a service invoice: it shows only the figures typed on it, no total (the first computation is on the statement of account).</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)] public bool ShowNet { get; set; } = true;
+        /// <summary>Dec 5: false = the Validation / Checks cell is left out (nothing about problems shows until the person has tried to move on with something missing).</summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public bool Revealed { get => revealed; set { if (revealed == value) return; revealed = value; Invalidate(); } }
+        private bool revealed = true;
         public PaymentSummaryStrip()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
@@ -75,7 +79,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Color vc = problems > 0 ? AppTheme.DangerText : warnings > 0 ? AppTheme.WarningText : AppTheme.SuccessText;
             if (!ShowNet) parts = parts.Where((_, k) => k != 2).ToArray();
             if (!ShowPayment) parts = parts.Take(ShowNet ? 3 : 2).ToArray();
-            int n = parts.Length + 1;
+            int n = parts.Length + (revealed ? 1 : 0);
             int w = r.Width / n;
             using var cf = new Font("Segoe UI", 8.25F * UiZoom.Factor);
             using var vf = new Font("Segoe UI Semibold", 10.5F * UiZoom.Factor);
@@ -164,6 +168,40 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)] public bool ShowOnlyProblems { get; set; }
         /// <summary>Maps a line to the field it is about, so clicking the line jumps to that field (set by the screen; null = not clickable).</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)] public Func<PaymentCheck, Control?>? FocusResolver { get; set; }
+        private bool revealed = true, wantVisible = true;
+        /// <summary>
+        /// Dec 5: false hides the whole list (no space is taken) until the person has tried to move on or save with something missing; the form then sets it true
+        /// (see <see cref="RevealProblems"/>) and it stays shown, updating live, until the form is opened or closed again. Default true (always shown).
+        /// </summary>
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden), System.ComponentModel.Browsable(false)]
+        public bool Revealed
+        {
+            get => revealed;
+            set { if (revealed == value) return; revealed = value; base.SetVisibleCore(wantVisible && revealed); }
+        }
+        /// <summary>The screen asks for Visible as usual (e.g. only on the last step); the list really shows only once it is also revealed.</summary>
+        protected override void SetVisibleCore(bool value) { wantVisible = value; base.SetVisibleCore(value && revealed); }
+        /// <summary>
+        /// A Next / Complete / Issue / Save click failed: shows the list, tints every field a failing line is about, and focuses the first one with the
+        /// inline bubble (no pop-up). Returns that first field, or null when no failing line maps to a field.
+        /// </summary>
+        public Control? RevealProblems(IWin32Window? owner = null)
+        {
+            Revealed = true;
+            var bad = checks.Where(c => !c.Passed).ToList();
+            if (bad.Count == 0 || FocusResolver == null) return null;
+            Control? first = null; PaymentCheck? firstCheck = null;
+            for (int i = bad.Count - 1; i >= 0; i--)   // the resolver shows the step of its field: going backwards ends on the first problem's step
+            {
+                Control? t = null;
+                try { t = FocusResolver(bad[i]); } catch (Exception ex) { ErrLog.Swallowed(ex); }
+                if (t == null || t.IsDisposed) continue;
+                MissingInput.Mark(t);
+                first = t; firstCheck = bad[i];
+            }
+            if (first != null && firstCheck != null) MissingInput.Show(first, firstCheck.Text, owner);
+            return first;
+        }
         private IReadOnlyList<PaymentCheck> Shown => ShowOnlyProblems ? checks.Where(c => !c.Passed || c.Warning).ToList() : checks;
         public ValidationChecklist()
         {

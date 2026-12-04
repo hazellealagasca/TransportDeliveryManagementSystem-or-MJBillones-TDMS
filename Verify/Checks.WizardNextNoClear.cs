@@ -18,7 +18,7 @@ public static partial class Checks
     [ModuleInitializer]
     internal static void InstallInvoiceIssuedAutoAnswer()
     {
-        ChoiceDialog.AutoAnswer = (title, heading, buttons) => title == "Invoice issued" ? buttons.Length - 1 : null;
+        ChoiceDialog.AutoAnswer = (title, heading, buttons) => (title == "Invoice issued" || title == "Statement saved") ? buttons.Length - 1 : null;
     }
 
     /// <summary>A retired button may still exist as an object; it counts only when it sits on a screen and shows.</summary>

@@ -5,7 +5,7 @@ using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.V
 
 namespace TDMS.Verify;
 
-/// <summary>The Statement of Account form is a 3-step wizard (Client &amp; trips, Trips &amp; totals, Sign-off &amp; save): one step at a time, Next validates with the save's own messages, Back / Reset / header navigate, a paid statement is read-only on every step.</summary>
+/// <summary>The Statement of Account form is a 3-step wizard (Client &amp; trips, Trips &amp; totals, Check &amp; save): one step at a time, Next validates with the save's own messages, Back / Reset / header navigate, a paid statement is read-only on every step.</summary>
 public static partial class Checks
 {
     private const BindingFlags SwF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -54,7 +54,7 @@ public static partial class Checks
             // where the fields live
             if (!SwInside(cbClient, panels[0]) ||!SwInside(FieldOf<TextBox>(view, "txtClientTin")!, panels[0]) || !SwInside(FieldOf<DataGridView>(view, "gridPicker")!, panels[0])) bad.Add("client / TIN / service-invoice picker are not on step 1");
             if (!SwInside(grid, panels[1]) || !SwInside(FieldOf<Control>(view, "soaTape")!, panels[1]) || !SwInside(FieldOf<Control>(view, "sheetTotals")!, panels[1])) bad.Add("the trip table and totals are not on step 2");
-            if (!SwInside(FieldOf<TextBox>(view, "txtPreparedBy")!, panels[2]) || !SwInside(FieldOf<TextBox>(view, "txtReceivedBy1")!, panels[2]) || !SwInside(FieldOf<Control>(view, "soaChecklist")!, panels[2])) bad.Add("the sign-off and the problem list are not on step 3");
+            if (FieldOf<TextBox>(view, "txtPreparedBy")!.Visible || FieldOf<TextBox>(view, "txtReceivedBy1")!.Visible || !SwInside(FieldOf<Control>(view, "soaChecklist")!, panels[2])) bad.Add("the sign-off is still shown on the statement, or the problem list is not on step 3"); // Dec 4: the Sign-off card moved to the service invoice
 
             // Next with no client: stays, with the save's message
             int before = boxes.Boxes.Count;

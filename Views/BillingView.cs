@@ -78,6 +78,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// "Issue Invoice" from a statement: opens the service invoice form for each of its trips that has no invoice yet, in turn. The Amount and
         /// Fuel surcharge come from the statement and are locked; only the invoice number is typed. Nothing is made until each invoice is saved.
         /// </summary>
+        /// <summary>Dec 4: the entry point behind "Statement saved. Make the service invoice now? Yes": same as "Invoice ▸" on that statement in the waiting list.</summary>
+        public void StartInvoiceForSoa(int soaId) => StartForStatement(soaId);
+
         public void StartForStatement(int soaId)
         {
             if (OpenInvoiceForSoa(soaId)) { batchBackLabel = null; return; } // Nov 10: a statement is billed with one invoice
@@ -302,11 +305,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             billNumberGuard.Changed += () => ScheduleBillGuide();
             BuildSoaPicker();
             BuildBillTapes();
+            var signOffControls = BuildBillSignOff();
+            billTotals = new SoaSheetTotalsPanel(new DataGridView(), () => BillTotalsValues()) { Name = "billTotals", Dock = DockStyle.Top, Visible = false }; // Dec 4: the statement form's own totals table
             formKit =new FullPageFormKit(this, tblMasterContent, pnlForm, pnlGridCard, pnlFormHeaderBar, lblFormHeader, btnCloseForm, pnlFormBody, pnlFormActionsBar, "Back to invoices");
             formKit.Build(new[]
             {
                 new FullPageFormKit.Section("Invoice & statement", "Which statement of account (or trip) this invoice bills and who it is for.",lblInvoiceNumber, txtInvoiceNumber, billNumberGuard.Message, billNumberGuard.Tick, lblSoa, cbSoa, chkDirectTrip, lblDel, cbDelivery, lblLoadingSchedule, txtLoadingSchedule, lblClient, cbClient, new Panel { Height = Dpi(14) }, billTape),
-                new FullPageFormKit.Section("Amounts & save", "The amount, the fuel surcharge and what the invoice adds up to.", pnlClientSpacer, tblAmounts, pnlAmountsSpacer, pnlNetDue, pnlNetDueSpacer, lblTariffMatch, BuildBillAdjustPanel(), new Panel { Height = Dpi(14) }, billNetTape)
+                new FullPageFormKit.Section("Amounts & save", "The amount, the fuel surcharge, what the invoice adds up to and who signs it.", new Control?[] { pnlClientSpacer, tblAmounts, pnlAmountsSpacer, pnlNetDue, pnlNetDueSpacer, lblTariffMatch, BuildBillAdjustPanel(), new Panel { Height = Dpi(14) }, billNetTape, billTotals }.Concat(signOffControls).ToArray())
             });
             InitBillGuide();
             ApplyBillGuideLayout();
@@ -613,6 +618,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         var own = MJdatabase.GetStatementOfAccountById(inv.SoaId);
                         if (own != null)
                         {
+                            LoadBillSignFrom(own, true); // Dec 4: the names saved on the statement (read only)
                             int n = MJdatabase.GetStatementOfAccountItems(own.Id).Where(i => i.DeliveryId > 0 || i.SpecialTripId > 0).Select(i => (i.DeliveryId, i.SpecialTripId)).Distinct().Count();
                             txtLoadingSchedule.Text = $"{own.SoaNumber} · {n} trip{(n == 1 ? "" : "s")} · {own.PeriodCovered}";
                         }
@@ -1057,6 +1063,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbDelivery.Enabled = true;
             txtInvoiceNumber.Text = "";
             billNumberGuard?.Reset();
+            ResetBillSign();
             lblFormHeader.Text = "Generate Service Invoice";
             txtLoadingSchedule.Text = "";
             cbClient.Text = "";

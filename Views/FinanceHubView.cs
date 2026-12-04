@@ -117,6 +117,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public void ProceedToCollection(int soaId) => OpenTab<CollectionView>("Collections")?.PrefillForSoa(soaId);
         /// <summary>"Issue Invoice" from a saved statement: opens Billing on that statement's trips (amounts locked to the statement).</summary>
         public void InvoiceStatement(int soaId) => OpenTab<BillingView>("Billing")?.StartForStatement(soaId);
+        /// <summary>Dec 4: after a statement is saved, "Yes, make the service invoice now": the Service Invoices tab opens its invoice form with THIS statement already picked (the same as picking it in Creation of Service Invoice and pressing Invoice ▸).</summary>
+        public void StartInvoiceForSoa(int soaId) => OpenTab<BillingView>("Billing")?.StartInvoiceForSoa(soaId);
         public void ShowInvoices(string search) => OpenTab<BillingView>("Billing")?.FilterByText(search);
         /// <summary>Opens a new receipt for a special trip's payment (Mode of Payment and destination pre-filled).</summary>
         public void RecordSpecialTripCollection(Models.SpecialTrip trip) => OpenTab<CollectionView>("Collections")?.PrefillForSpecialTrip(trip);

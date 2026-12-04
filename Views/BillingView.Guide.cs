@@ -65,7 +65,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 "3. The client is always the trip's client. The statement of account reads this invoice's amount and fuel surcharge, so type them here, once.\n" +
                 "4. If you change the amount the trip started with, write the adjustment reason — it is kept with the invoice and in the audit log. There are no deductions on an invoice.\n" +
                 "5. All checks must be green before Issue invoice. Payments are then recorded in full in Collection Receipts (no part payments).");
-            billChecklist = new ValidationChecklist();
+            billChecklist = new ValidationChecklist { Revealed = false }; // Dec 5: nothing about problems shows until a Next / Issue click fails
+            billStrip.Revealed = false;
             formKit.AddBodyTop(new Panel { Height = Dpi(8), BackColor = AppTheme.Canvas });
             formKit.AddBodyTop(billHelp);
             formKit.AddBodyTop(billStepper);
@@ -75,6 +76,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblBillBlocked = new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 9.25F), ForeColor = AppTheme.DangerText, Margin = new Padding(0, Dpi(11), Dpi(12), 0), Cursor = Cursors.Hand, UseMnemonic = false };
             lblBillBlocked.Click += (s, e) => ShowBillChecklist();
             formKit.Actions?.Controls.Add(lblBillBlocked);
+            foreach (var sb in new[] { btnSave, btnUpdate }) ConfirmGate.SkipConfirmWhen(sb, () => { UpdateBillGuide(); return billChecklist.Failed > 0; }); // Dec 5: with something missing the click shows what to fix instead of asking "Are you sure?"
             InputGuard.MoneyOnly(numTotalAmount);
             InputGuard.MoneyOnly(numFuel);
             InputGuard.ReferenceOnly(txtInvoiceNumber, 30);
@@ -110,6 +112,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Control? ControlForBillCheck(PaymentCheck c)
         {
             string t = c.Text;
+            if (t.Contains("Prepared by", StringComparison.OrdinalIgnoreCase)) return txtBillPreparedBy;
             if (t.Contains("adjustment reason", StringComparison.OrdinalIgnoreCase)) return txtBillAdjustReason;
             if (t.Contains("Service Invoice No", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Invoice #", StringComparison.OrdinalIgnoreCase)) return txtInvoiceNumber;
             if (cbSoa.Visible && t.Contains("statement", StringComparison.OrdinalIgnoreCase) && !t.StartsWith("Client", StringComparison.OrdinalIgnoreCase)) return cbSoa;
@@ -211,6 +214,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void OnBillFormShown(bool visible)
         {
             if (billChecklist == null) return;
+            billChecklist.Revealed = false; ApplyBillReveal(); // Dec 5: opened or closed, the problem list starts hidden again
             if (!visible) { billGuideTimer.Stop(); RefreshBillReady(); return; }
             billSaving = false;
             billGuideInvoiceId = -1; // reload on the first update
@@ -437,7 +441,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             bool editing = selectedInvoice != null;
             var d = SelectedBillDelivery();
             bool soaMode = SoaModeOn;
-            if (soaMode) UpdateBillSoa(); else { UpdateBillTrip(d); UpdateBillNet(net); }
+            if (soaMode) UpdateBillSoa(); else { if (billTotals != null) billTotals.Visible = false; if (billNetTape != null) billNetTape.Visible = true; UpdateBillTrip(d); UpdateBillNet(net); }
             if (soaMode)
             {
                 var soaSel = SelectedSoa();
@@ -462,11 +466,27 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             FieldMarks.Mark(cbClient, cbClient.Text.Trim().Length == 0 ? FieldState.None : checks.Any(c => !c.Passed && c.Text.StartsWith("Client")) ? FieldState.Bad : FieldState.Ok);
             FieldMarks.Mark(txtInvoiceNumber, txtInvoiceNumber.Text.Trim().Length == 0 ? FieldState.None : checks.Any(c => !c.Passed && c.Text.StartsWith("Invoice #")) ? FieldState.Bad : FieldState.Ok);
             // Save gate (Issue for a new invoice, Update for an existing one).
-            bool ok = fails == 0 && !billSaving;
+            bool ok = !billSaving; // Dec 5: the main button stays enabled while something is missing: clicking it shows what to fix
             if (saveVisWanted) { btnSave.Enabled = ok; ApplyButtonVisualState(btnSave, ok, Pal.C(13, 110, 253), Pal.White); } // (the step form shows Issue / Update on the last step only, so "wanted", not Visible)
             if (updateVisWanted) { btnUpdate.Enabled = ok; ApplyButtonVisualState(btnUpdate, ok, Pal.C(25, 135, 84), Pal.White); }
             lblBillBlocked.Text = fails > 0 ? $"✗ {fails} to fix before saving" : "";
-            lblBillBlocked.Visible = fails > 0 && OnLastWizardStep;
+            ApplyBillReveal();
+        }
+        /// <summary>Dec 5: what the problem list, the header cell and the bottom "to fix" note show follows one flag: the list's Revealed.</summary>
+        private void ApplyBillReveal()
+        {
+            if (billChecklist == null) return;
+            bool r = billChecklist.Revealed;
+            billStrip.Revealed = r;
+            if (billBottomSpacer != null) billBottomSpacer.Visible = r && OnLastWizardStep;
+            lblBillBlocked.Visible = r && billChecklist.Failed > 0 && OnLastWizardStep;
+        }
+        /// <summary>A Next click failed on step 1: the header count shows (the list itself lives on the amounts step).</summary>
+        private void RevealBillOnMiss()
+        {
+            if (billChecklist == null) return;
+            billChecklist.Revealed = true;
+            ApplyBillReveal();
         }
         /// <summary>Runs before Issue / Update: the checklist must be all green, and only one save at a time.</summary>
         private bool BillGateBeforeSave()
@@ -476,10 +496,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             UpdateBillGuide();
             if (billChecklist.Failed > 0)
             {
-                // A problem on the first step (invoice no., statement, client) takes the person back there; otherwise the list below the amounts shows it.
-                var firstProblem = ControlForBillCheck(billChecklist.Checks.First(c => !c.Passed));
-                if (firstProblem != null) wizard?.ShowStepFor(firstProblem);
-                MessageBox.Show(FindForm(), "This invoice can't be saved yet:\n\n• " + string.Join("\n• ", billChecklist.Checks.Where(c => !c.Passed).Select(c => c.Text)), "Check the invoice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                // Dec 5: the first failed try shows the list, tints the missing fields and focuses the first one (a problem on the first step takes the person back there).
+                var firstProblem = billChecklist.RevealProblems(FindForm());
+                ApplyBillReveal();
                 if (firstProblem == null) formKit?.ScrollTo(billChecklist);
                 return false;
             }

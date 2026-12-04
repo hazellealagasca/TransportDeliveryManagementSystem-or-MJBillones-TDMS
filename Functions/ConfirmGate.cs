@@ -25,6 +25,16 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Set while a gated handler runs, so code that asks its own question can skip a second prompt.</summary>
         [ThreadStatic] public static bool InsideConfirmedAction;
         private static readonly string[] NotData = { "file", "print", "pdf", "export", "layout", "draft", "remember", "copy to", "browser", "search", "filter" };
+        private static readonly ConditionalWeakTable<Button, Func<bool>> skipWhen = new ConditionalWeakTable<Button, Func<bool>>();
+        /// <summary>
+        /// Dec 5: a save button whose form still has something missing skips "Are you sure?" and goes straight to its own handler, which shows what to fix
+        /// (asking first and then refusing would be backwards). <paramref name="hasProblems"/> is asked on every click.
+        /// </summary>
+        public static void SkipConfirmWhen(Button b, Func<bool> hasProblems) { skipWhen.Remove(b); skipWhen.Add(b, hasProblems); }
+        private static bool Skips(Button b)
+        {
+            try { return skipWhen.TryGetValue(b, out var f) && f(); } catch (System.Exception ex) { ErrLog.Swallowed(ex); return false; }
+        }
         /// <summary>Watches every button under <paramref name="root"/> (called from the theme pass, which every screen runs).</summary>
         public static void Watch(Control root)
         {
@@ -160,7 +170,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 if (running) return;
                 var kind = KindOf(button);
-                if (kind != Kind.None && !InsideConfirmedAction && !Ask(button, kind)) return;
+                if (kind != Kind.None && !InsideConfirmedAction && !Skips(button) && !Ask(button, kind)) return;
                 running = true;
                 bool outer = InsideConfirmedAction;
                 InsideConfirmedAction = kind != Kind.None || outer;

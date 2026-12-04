@@ -34,8 +34,8 @@ public static partial class Checks
             var method = FieldOf<ComboBox>(view, "cbPaymentMethod")!;
             int cash = method.FindStringExact("Cash"); if (cash >= 0) method.SelectedIndex = cash; else method.Text = "Cash";
             FieldOf<TextBox>(view, "txtRefNo")!.Text = "REF-4501";
-            var chk = FieldOf<CheckBox>(view, "chkVerifyAmount");
-            if (chk != null) chk.Checked = true;
+
+
             Pump(300);
             typeof(CollectionView).GetMethod("SaveNewReceipt", F)!.Invoke(view, null);
             Pump(600);

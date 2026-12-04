@@ -29,6 +29,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             return Display(stored);
         }
 
+        /// <summary>Dec 4: the word shown for a STATEMENT. A live statement with no live service invoice yet reads "For Service Invoice"; once it has one it reads "For Collection"; Paid and Cancelled read as stored. The stored status never changes.</summary>
+        public static string Statement(string? stored, decimal amount, bool hasLiveInvoice)
+        {
+            string shown = BillingText(stored, amount);
+            if (!hasLiveInvoice && shown.StartsWith("For Collection", StringComparison.OrdinalIgnoreCase)) return "For Service Invoice" + shown.Substring("For Collection".Length);
+            return shown;
+        }
+
         /// <summary>Same as <see cref="Billing"/> for a status with a note after it ("Unpaid · overdue"): only the first word group is renamed.</summary>
         public static string BillingText(string? text, decimal amount)
         {

@@ -51,7 +51,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 "3. Cash needs no reference. Cheque, bank transfer, online and other payments need the cheque / transaction number, and the same number can't be recorded twice.\n" +
                 "4. The payment date is the day the money was received: today by default, or an earlier day (for example a cheque collected on Friday). It can't be in the future or before the invoice date.\n" +
                 "5. All checks must be green before Save. Every invoice it pays turns Paid.");
-            collChecklist = new ValidationChecklist();
+            collChecklist = new ValidationChecklist { Revealed = false }; // Dec 5: nothing about problems shows until a Next / Save click fails
+            collStrip.Revealed = false;
             formKit.AddBodyTop(new Panel { Height = Dpi(8), BackColor = AppTheme.Canvas });
             formKit.AddBodyTop(collHelp);
             formKit.AddBodyTop(collStepper);
@@ -61,6 +62,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblCollBlocked = new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 9.25F), ForeColor = AppTheme.DangerText, Margin = new Padding(0, Dpi(11), Dpi(12), 0), Cursor = Cursors.Hand, UseMnemonic = false };
             lblCollBlocked.Click += (s, e) => ShowCollChecklist();
             formKit.Actions?.Controls.Add(lblCollBlocked);
+            foreach (var sb in new[] { btnSave, btnUpdate }) ConfirmGate.SkipConfirmWhen(sb, () => { UpdateCollGuide(); return collChecklist.Failed > 0; }); // Dec 5: with something missing the click shows what to fix instead of asking "Are you sure?"
             InputGuard.MoneyOnly(numAmountPaid);
             InputGuard.ReferenceDashOnly(txtRefNo, Functions.DailyRules.ReferenceMax); // Nov 12
             collGuideTimer.Tick += (s, e) => { collGuideTimer.Stop(); UpdateCollGuide(); };
@@ -115,6 +117,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void OnCollFormShown(bool visible)
         {
             if (collChecklist == null) return;
+            collChecklist.Revealed = false; ApplyCollReveal(); // Dec 5: opened or closed, the problem list starts hidden again
             if (!visible) { collGuideTimer.Stop(); RefreshCollReady(); return; }
             collSaving = false;
             collGuideKey = int.MinValue;
@@ -175,8 +178,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             string rnText = (txtReceiptNo?.Text ?? "").Trim();
             checks.Add(new PaymentCheck(rnWhy ?? (rnTick ? "Tick the confirmation under the Collection Receipt No. (same digits as another document)" : editing ? $"Collection Receipt No. {rnText} (this receipt)" : $"Collection Receipt No. {rnText} is free"), rnWhy == null && !rnTick));
             decimal amt = numAmountPaid.Value;
-            if (!editing && inv != null && chkVerifyAmount != null)
-                checks.Add(new PaymentCheck(chkVerifyAmount.Checked ? $"Overall amount PHP {verifyAmount:N2} checked" : $"Tick \"I checked the overall amount\" (PHP {verifyAmount:N2}) under the linked invoice in step 1", chkVerifyAmount.Checked));
             if (inv != null)
             {
                 bool issued = !RowMenu.Is(inv.Status, "Draft") && inv.NetAmount > 0;
@@ -253,11 +254,27 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             string method = cbPaymentMethod.Text.Trim();
             FieldMarks.Mark(txtRefNo, checks.Any(c => !c.Passed && c.Text.StartsWith("Reference") || !c.Passed && c.Text.StartsWith("Enter the reference")) ? FieldState.Bad : txtRefNo.Text.Trim().Length > 0 ? FieldState.Ok : FieldState.None);
             FieldMarks.Mark(numAmountPaid, checks.Any(c => !c.Passed && (c.Text.Contains("full amount due") || c.Text.StartsWith("Enter the amount"))) ? FieldState.Bad : amt > 0 ? FieldState.Ok : FieldState.None);
-            bool ok = fails == 0 && !collSaving;
+            bool ok = !collSaving; // Dec 5: the main button stays enabled while something is missing: clicking it shows what to fix
             if (saveVisWanted) { btnSave.Enabled = ok; ApplyButtonVisualState(btnSave, ok, Pal.C(13, 110, 253), Pal.White); } // (the step form shows Save / Update on the last step only, so "wanted", not Visible)
             if (updateVisWanted) { btnUpdate.Enabled = ok; ApplyButtonVisualState(btnUpdate, ok, Pal.C(25, 135, 84), Pal.White); }
             lblCollBlocked.Text = fails > 0 ? $"✗ {fails} to fix before saving" : "";
-            lblCollBlocked.Visible = fails > 0 && OnLastWizardStep;
+            ApplyCollReveal();
+        }
+        /// <summary>Dec 5: what the problem list, the header cell and the bottom "to fix" note show follows one flag: the list's Revealed.</summary>
+        private void ApplyCollReveal()
+        {
+            if (collChecklist == null) return;
+            bool r = collChecklist.Revealed;
+            collStrip.Revealed = r;
+            if (collBottomSpacer != null) collBottomSpacer.Visible = r && OnLastWizardStep;
+            lblCollBlocked.Visible = r && collChecklist.Failed > 0 && OnLastWizardStep;
+        }
+        /// <summary>A Next click failed on step 1: the header count shows (the list itself lives on the payment step).</summary>
+        private void RevealCollOnMiss()
+        {
+            if (collChecklist == null) return;
+            collChecklist.Revealed = true;
+            ApplyCollReveal();
         }
         private bool CollGateBeforeSave()
         {
@@ -267,10 +284,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             UpdateCollGuide();
             if (collChecklist.Failed > 0)
             {
-                // A problem on the first step (the statement / invoice) takes the person back there; otherwise the list below the payment fields shows it.
-                var firstProblem = ControlForCheck(collChecklist.Checks.First(c => !c.Passed));
-                if (firstProblem != null) wizard?.ShowStepFor(firstProblem);
-                MessageBox.Show(FindForm(), "This payment can't be saved yet:\n\n• " + string.Join("\n• ", collChecklist.Checks.Where(c => !c.Passed).Select(c => c.Text)), "Check the payment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                // Dec 5: the first failed try shows the list, tints the missing fields and focuses the first one (a problem on the first step takes the person back there).
+                var firstProblem = collChecklist.RevealProblems(FindForm());
+                ApplyCollReveal();
                 if (firstProblem == null) formKit?.ScrollTo(collChecklist);
                 return false;
             }

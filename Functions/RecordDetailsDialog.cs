@@ -411,6 +411,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 // The computation (VAT, withholding tax, total due) is on the statement of account that compiles the invoices, not on the invoice.
                 if (inv.SoaId > 0 && inv.Deductions > 0) keyValues.Add(("Withholding tax (its share of the statement's)", $"-₱{inv.Deductions:N2}"));
                 if (inv.SoaId > 0) keyValues.Add(("To collect (on its statement)", $"₱{inv.NetAmount:N2}"));
+                if (inv.SoaId > 0)
+                {
+                    // Dec 4: the sign-off names typed on the invoice are kept on its statement; the printed invoice shows them.
+                    try
+                    {
+                        var own = MJdatabase.GetStatementOfAccountById(inv.SoaId);
+                        if (own != null)
+                        {
+                            keyValues.Add(("Prepared by", own.PreparedBy ?? ""));
+                            keyValues.Add(("Received by 1", own.ReceivedBy1 ?? ""));
+                            keyValues.Add(("Received by 2", own.ReceivedBy2 ?? ""));
+                        }
+                    }
+                    catch (Exception ex) { ErrLog.Swallowed(ex); }
+                }
                 keyValues.Add(("Amount Paid", totalPaid > 0 ? $"₱{totalPaid:N2} (in full)" : "Not yet paid"));
                 keyValues.Add(("Payment Settlement Status", StatusText.Billing(inv.Status, inv.NetAmount)));
 
@@ -837,7 +852,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 // Same print window as every other printout (readable options, preview, PDF / print).
                 var sheet = keyValues.ToList();
-                PrintStudio.Show(() => PrintForms.RecordSheet(title, subtitle, sheet));
+                PrintStudio.Show(() => record is Invoice printInv ? PrintForms.ServiceInvoiceSheet(title, subtitle, sheet, printInv) : PrintForms.RecordSheet(title, subtitle, sheet));
             };
 
             Button btnClose = new Button

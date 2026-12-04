@@ -421,7 +421,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             UiZoom.OnApplied(this, "center", CenterFormContent);
             BuildFormControls();
             InitSoaGuide();
-            ApplySoaWizard(); // the statement is a 3-step form (Client & service invoices → Trips & totals → Sign-off & save)
+            ApplySoaWizard(); // the statement is a 3-step form (Client & service invoices → Trips & totals → Check & save)
         }
         private void CenterFormContent()
         {
@@ -858,7 +858,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var cardPicker = CreateSectionCard(2, "Trips of this client", "Every completed trip report of this client that isn't billed yet is put on this statement. Type a trip report or dispatch number to add one that is missing.", BuildDispatchPicker());
             var card2 = CreateSectionCard(3, "Trips & stores", "Every trip and store billed on this statement.", bar, lblItemsHint, pnlItemsGridHost, lblItemsTotals);
             var card3 = CreateSectionCard(4, "Totals", "VAT, withholding tax and the amount the client pays. They follow the service invoices and can't be typed.", taxLayout, BuildSoaAdjustPanel());
-            var card4 = CreateSectionCard(5, "Sign-off", "The service invoices on this statement and the people who prepare and receive it.", gridSign, lblSiHint);
+            // Dec 4: the Sign-off card moved to the Creation of Service Invoice. The boxes stay (hidden, never shown) so the saved names load and save unchanged.
+            var card4 = new Panel { Name = "pnlSoaHiddenSignOff", Dock = DockStyle.Top, Height = 1, Visible = false };
+            card4.Controls.Add(gridSign);
+            card4.Controls.Add(lblSiHint);
             soaCardClient = card1; soaCardPicker = cardPicker; soaCardLines = card2; soaCardTotals = card3; soaCardSign = card4;
             pnlFormBody.Controls.Add(card4);
             pnlFormBody.Controls.Add(CreateSectionSpacer());
@@ -1012,17 +1015,20 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 if (e.RowIndex < 0 || e.ColumnIndex < 0 || gridSoa.Columns[e.ColumnIndex].DataPropertyName != "Status" || e.Value is not string st) return;
                 if (gridSoa.Rows[e.RowIndex].DataBoundItem is not StatementOfAccount row) return;
-                e.Value = StatusText.BillingText(st, row.TotalAmount); // Unpaid reads For Collection; the stored word is unchanged
+                e.Value = ShownSoaStatus(row); // Dec 4: For Service Invoice until it has an invoice, then For Collection; the stored word is unchanged
                 e.FormattingApplied = true;
             };
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Status", HeaderText = "Status", FillWeight = 75, MinimumWidth = StatusColumnMinWidth(), ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
         }
 
         /// <summary>Nov 17: the list's status for a saved statement that has no service invoice yet (see LoadData).</summary>
-        private const string NoInvoiceStatus = "No invoice";
+        private HashSet<int> soaIdsWithInvoice = new HashSet<int>();
 
-        /// <summary>Nov 17: true when the statement still needs its service invoice (the list shows "No invoice").</summary>
-        private static bool NeedsServiceInvoice(StatementOfAccount? soa) => soa != null && soa.Id > 0 && RowMenu.Is(soa.Status, NoInvoiceStatus);
+        /// <summary>Dec 4: the word the list shows for a statement: "For Service Invoice" until it has a live service invoice, then "For Collection"; Paid and Cancelled as stored. The stored status never changes.</summary>
+        internal string ShownSoaStatus(StatementOfAccount soa) => StatusText.Statement(soa.Status, soa.TotalAmount, soaIdsWithInvoice.Contains(soa.Id));
+
+        /// <summary>True when the statement is live and still waits for its service invoice (the list shows "For Service Invoice").</summary>
+        private bool NeedsServiceInvoice(StatementOfAccount? soa) => soa != null && soa.Id > 0 && ShownSoaStatus(soa).StartsWith("For Service Invoice", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Nov 17: "Create service invoice" (row menu and the button in the Status column): opens Service Invoices on this statement — one invoice for the
@@ -1036,80 +1042,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             hub.InvoiceStatement(soa.Id);
         }
 
-        /// <summary>Nov 28: the Status column is never narrower than its "+ Create service invoice" button text (plus the button's padding), so it is not cut.</summary>
+        /// <summary>Dec 4: the Status column is never narrower than its longest word, "For Service Invoice" (plus the pill's padding), so it is not cut.</summary>
         private int StatusColumnMinWidth()
         {
-            using var f = new Font("Segoe UI Semibold", 8.25F);
-            return TextRenderer.MeasureText("＋ Create service invoice", f).Width + Dpi(8) + Dpi(20);
-        }
-        /// <summary>The "+ Create service invoice" button drawn in the Status cell of a "No invoice" row (bounds inside the cell).</summary>
-        private Rectangle CreateInvoiceButtonRect(Rectangle cell)
-        {
-            int h = Math.Min(cell.Height - Dpi(8), Dpi(26));
-            var r = new Rectangle(cell.X + Dpi(4), cell.Y + (cell.Height - h) / 2, cell.Width - Dpi(8), h);
-            return r.Width < Dpi(40) ? Rectangle.Empty : r;
-        }
-
-        /// <summary>Nov 17: Status column: a "No invoice" statement shows a "+ Create service invoice" button there.</summary>
-        private void SetupCreateInvoiceButton()
-        {
-            bool IsStatusCol(int c) => c >= 0 && c < gridSoa.Columns.Count && gridSoa.Columns[c].DataPropertyName == "Status";
-            StatementOfAccount? RowSoa(int r) => r >= 0 && r < gridSoa.Rows.Count ? gridSoa.Rows[r].DataBoundItem as StatementOfAccount : null;
-            gridSoa.CellPainting += (s, e) =>
-            {
-                if (e.RowIndex < 0 || !IsStatusCol(e.ColumnIndex) || e.Graphics == null || !NeedsServiceInvoice(RowSoa(e.RowIndex))) return;
-                e.PaintBackground(e.CellBounds, (e.State & DataGridViewElementStates.Selected) != 0);
-                var r = CreateInvoiceButtonRect(e.CellBounds);
-                if (!r.IsEmpty)
-                {
-                    var g = e.Graphics;
-                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    using (var path = new System.Drawing.Drawing2D.GraphicsPath())
-                    {
-                        int rad = Dpi(6), d = rad * 2;
-                        path.AddArc(r.X, r.Y, d, d, 180, 90); path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); path.AddArc(r.X, r.Bottom - d, d, d, 90, 90); path.CloseFigure();
-                        using var b = new SolidBrush(AppTheme.Accent);
-                        g.FillPath(b, path);
-                    }
-                    using var f = new Font("Segoe UI Semibold", 8.25F);
-                    TextRenderer.DrawText(g, "＋ Create service invoice", f, r, AppTheme.OnAccent,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-                }
-                e.Handled = true;
-            };
-            gridSoa.CellMouseClick += (s, e) =>
-            {
-                if (e.Button != MouseButtons.Left || e.RowIndex < 0 || !IsStatusCol(e.ColumnIndex)) return;
-                var soa = RowSoa(e.RowIndex);
-                if (!NeedsServiceInvoice(soa)) return;
-                var cell = gridSoa.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, false);
-                var r = CreateInvoiceButtonRect(new Rectangle(0, 0, cell.Width, cell.Height));
-                if (r.Contains(e.Location)) BeginInvoke(new Action(() => CreateServiceInvoiceFor(soa!)));
-            };
-            gridSoa.CellMouseMove += (s, e) =>
-            {
-                bool over = e.RowIndex >= 0 && IsStatusCol(e.ColumnIndex) && NeedsServiceInvoice(RowSoa(e.RowIndex));
-                var want = over ? Cursors.Hand : Cursors.Default;
-                if (gridSoa.Cursor != want) gridSoa.Cursor = want;
-            };
-            gridSoa.MouseLeave += (s, e) => { if (gridSoa.Cursor != Cursors.Default) gridSoa.Cursor = Cursors.Default; };
-            gridSoa.CellToolTipTextNeeded += (s, e) =>
-            {
-                if (e.RowIndex >= 0 && IsStatusCol(e.ColumnIndex) && RowSoa(e.RowIndex) is StatementOfAccount soa && NeedsServiceInvoice(soa))
-                    e.ToolTipText = $"{soa.SoaNumber} has no service invoice yet. Click to make it.";
-            };
+            using var f = new Font("Segoe UI Semibold", 8.25F, FontStyle.Bold);
+            return TextRenderer.MeasureText("For Service Invoice", f).Width + Dpi(8) + Dpi(20);
         }
 
         private void SetupContextMenu()
         {
-            SetupCreateInvoiceButton();
             RowMenu.Attach(gridSoa, (m, rows) =>
             {
                 if (rows[0].DataBoundItem is not StatementOfAccount soa) return;
                 selectedSoa = soa;
                 m.Items.AddRange(RowMenu.Header($"📑  Statement {soa.SoaNumber}",
-                    $"{RowMenu.Short(soa.ClientName, 28)} · {RowMenu.Money(soa.TotalAmount)} · {soa.PeriodCovered} · {StatusText.BillingText(soa.Status, soa.TotalAmount)}"));
+                    $"{RowMenu.Short(soa.ClientName, 28)} · {RowMenu.Money(soa.TotalAmount)} · {soa.PeriodCovered} · {ShownSoaStatus(soa)}"));
                 m.Items.Add(RowMenu.Item("Edit statement", () => OpenEditStatement(soa), "Enter"));
                 m.Items.Add(RowMenu.Good("Print official statement", () => PrintOfficialSoa(soa)));
                 // Nov 17: "Mark as sent to client" removed; a statement with no service invoice yet can make one from here.
@@ -1440,6 +1387,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             try
             {
                 allSoas = MJdatabase.GetStatementsOfAccount();
+                soaIdsWithInvoice = MJdatabase.GetSoaIdsWithLiveInvoice();
                 ShowPaymentStateInList(allSoas);
                 FilterGridData();
                 if (pnlForm == null || !pnlForm.Visible) RefreshSoaReadyBanner();
@@ -1451,18 +1399,16 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         /// <summary>
         /// Nov 6: a statement is Unpaid until its one collection receipt makes it Paid (no part payments). For the list only,
-        /// a statement with no SI no. yet shows "No invoice". A paid statement can't be edited.
+        /// the word shown comes from ShownSoaStatus (For Service Invoice / For Collection). A paid statement can't be edited.
         /// </summary>
         private static void ShowPaymentStateInList(List<StatementOfAccount> list)
         {
             // Nov 6 workflow: a statement's status is stored (Unpaid until its receipt makes it Paid). The list only marks
-            // statements that have no service invoice yet, and old statements that hold both normal and special trips.
+            // old statements that hold both normal and special trips. (Dec 4: no stored word is replaced any more.)
             try
             {
-                var withInvoices = MJdatabase.GetInvoices().Where(i => i.SoaId > 0).Select(i => i.SoaId).ToHashSet();
                 foreach (var soa in list)
                 {
-                    if (soa.Status.Equals(PayStatus.Unpaid, StringComparison.OrdinalIgnoreCase) && !withInvoices.Contains(soa.Id) && string.IsNullOrWhiteSpace(soa.SalesInvoiceNo)) soa.Status = "No invoice";
                     if (soa.SoaType == SoaTypes.Mixed) soa.Status += " · Mixed (old)";
                 }
             }
@@ -1483,7 +1429,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                                  (soa.ClientName?.ToLower().Contains(q) ?? false) ||
                                  (soa.SalesInvoiceNo?.ToLower().Contains(q) ?? false) ||
                                  (soa.PeriodCovered?.ToLower().Contains(q) ?? false) ||
-                                 StatusText.BillingText(soa.Status, soa.TotalAmount).ToLower().Contains(q);
+                                 ShownSoaStatus(soa).ToLower().Contains(q);
                     if (!match) return false;
                 }
                 return true;
@@ -1778,9 +1724,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             UpdateSoaGuide();
             if (soaChecklist != null && soaChecklist.Failed > 0)
             {
-                MessageBox.Show(this.FindForm(), "This statement can't be saved yet:\n\n• " + string.Join("\n• ", soaChecklist.Checks.Where(c => !c.Passed).Select(c => c.Text)),
-                    "Check the statement", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                ShowSoaChecklist();
+                // Dec 5: the first failed try shows the list, tints the missing fields and focuses the first one (no pop-up).
+                var firstProblem = soaChecklist.RevealProblems(this.FindForm());
+                ApplySoaReveal();
+                if (firstProblem == null) ShowSoaChecklist();
                 return;
             }
             soaSaving = true;
@@ -1792,8 +1739,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     MissingInput.Show(cbClient, "Please select or enter the client company name.", FindForm(), goTo: FocusStep);
                     return;
                 }
-                if (string.IsNullOrWhiteSpace(txtPreparedBy.Text)) { MissingInput.Show(txtPreparedBy, "Please type who prepared this statement (Prepared by).", FindForm(), goTo: FocusStep); return; }
-                if (!SoaPreparedByAllowed(txtPreparedBy.Text)) { MissingInput.Show(txtPreparedBy, "Prepared by must be a name: letters, spaces, period, hyphen or apostrophe (up to 100 characters).", FindForm(), goTo: FocusStep, isFilled: () => SoaPreparedByAllowed(txtPreparedBy.Text)); return; } // Nov 12
+                // Dec 4: the sign-off names are typed on the service invoice now; a statement saves without them.
 
                 if (gridItems.Rows.Count == 0)
                 {
@@ -1853,6 +1799,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var items = CollectItemsFromGrid();
                 string period =$"{Fmt.Date(dtpPeriodFrom.Value)} to {Fmt.Date(dtpPeriodTo.Value)}";
 
+                bool isNewStatement = !isEditingExisting;
                 StatementOfAccount soa = isEditingExisting && selectedSoa != null ? selectedSoa : new StatementOfAccount();
                 soa.SoaNumber = string.IsNullOrWhiteSpace(txtSoaNumber.Text) ? MJdatabase.GenerateNextSoaNumber() : txtSoaNumber.Text.Trim();
                 soa.ClientName = cbClient.Text.Trim();
@@ -1896,6 +1843,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     LoadData();
                     SetFormVisibility(false);
                     PrintOfficialSoa(soa);
+                }
+                else if (isNewStatement)
+                {
+                    LoadData();
+                    SetFormVisibility(false);
+                    // Dec 4: statement saved -> offer the service invoice (Yes opens Service Invoices on THIS statement; Later stays on the list).
+                    int pick = ChoiceDialog.Show(FindForm(), "Statement saved", "Statement saved. Make the service invoice now?",
+                        $"Statement {soa.SoaNumber} · {soa.ClientName} · PHP {soa.TotalAmount:N2}.", "Yes", "Later");
+                    if (pick == 0) FinanceHubView.Of(this)?.StartInvoiceForSoa(savedId);
                 }
                 else
                 {

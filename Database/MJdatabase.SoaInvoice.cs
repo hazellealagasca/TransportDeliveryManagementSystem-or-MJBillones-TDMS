@@ -93,6 +93,19 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             return list;
         }
 
+        /// <summary>Dec 4: ids of the statements that have a live (not cancelled / void) service invoice: one query for the whole list.</summary>
+        public static HashSet<int> GetSoaIdsWithLiveInvoice()
+        {
+            var set = new HashSet<int>();
+            using var conn = new SqliteConnection(connectionString);
+            conn.Open();
+            using var c = conn.CreateCommand();
+            c.CommandText = "SELECT DISTINCT SoaId FROM Invoices WHERE COALESCE(SoaId,0) > 0 AND LOWER(COALESCE(Status,'')) NOT IN ('cancelled','void','voided')";
+            using var r = c.ExecuteReader();
+            while (r.Read()) set.Add(r.GetInt32(0));
+            return set;
+        }
+
         /// <summary>The statement's SAVED total amount due (read, never recalculated); null when the statement is not found.</summary>
         public static decimal? GetSavedStatementTotalDue(int soaId) => soaId <= 0 ? null : GetStatementOfAccountById(soaId)?.TotalAmount;
 
@@ -100,7 +113,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// Issues ONE service invoice for the whole statement. The amounts are the statement's, worked out here from its lines (never typed):
         /// total = freight + fuel (the statement sales), deductions = the statement's withholding, net = its Total Amount Due. The typed SI No. is the only input.
         /// </summary>
-        public static Invoice SaveInvoiceForSoa(int soaId, string invoiceNumber, bool crossTypeConfirmed = false)
+        public static Invoice SaveInvoiceForSoa(int soaId, string invoiceNumber, bool crossTypeConfirmed = false, string? preparedBy = null, string? receivedBy1 = null, string? receivedBy2 = null)
         {
             var why = WhySoaCannotBeInvoiced(soaId);
             if (why != null) throw new InvalidOperationException(why + " Nothing was saved.");
@@ -131,6 +144,18 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 u.Transaction = tx;
                 u.CommandText = "UPDATE StatementsOfAccount SET SalesInvoiceNo = @n WHERE Id = @s";
                 u.Parameters.AddWithValue("@n", inv.InvoiceNumber);
+                u.Parameters.AddWithValue("@s", soaId);
+                u.ExecuteNonQuery();
+            }
+            if (preparedBy != null)
+            {
+                // Dec 4: the sign-off names typed on the service invoice are kept on the statement it bills (its PreparedBy / ReceivedBy columns), so the statement print shows them.
+                using var u = conn.CreateCommand();
+                u.Transaction = tx;
+                u.CommandText = "UPDATE StatementsOfAccount SET PreparedBy = @p, ReceivedBy1 = @r1, ReceivedBy2 = @r2 WHERE Id = @s";
+                u.Parameters.AddWithValue("@p", DailyRules.Tidy(preparedBy));
+                u.Parameters.AddWithValue("@r1", DailyRules.Tidy(receivedBy1));
+                u.Parameters.AddWithValue("@r2", DailyRules.Tidy(receivedBy2));
                 u.Parameters.AddWithValue("@s", soaId);
                 u.ExecuteNonQuery();
             }

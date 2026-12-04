@@ -106,7 +106,8 @@ public static partial class Checks
         string h = Html(PrintForms.StatementOfAccount(soa, items));
         var bad = new List<string>();
         int last = Math.Max(0, h.IndexOf("<tfoot>"));
-        foreach (var l in FiveRows.Append("TOTAL AMOUNT DUE")) { int at = h.IndexOf(">" + l + "<", last); if (at < 0) bad.Add("missing or out of order: " + l); else last = at; }
+        foreach (var l in FiveRows.Append("TOTAL AMOUNT DUE")) { int at = h.IndexOf(">" + l + "<", last); if (at < 0) at = h.IndexOf(">" + l + " <span", last); // Dec 4: the VAT pair sits in a bracket (label : amount)
+            if (at < 0) bad.Add("missing or out of order: " + l); else last = at; }
         if (h.Contains("Add: VAT")) bad.Add("'Add: VAT' still prints");
         if (h.Contains(">Less: VAT<")) bad.Add("old 'Less: VAT' label");
         foreach (var n in new[] { "10,500.00", "1,125.00", "9,375.00", "187.50", "10,312.50" }) if (!h.Contains(n)) bad.Add("figure missing: " + n);
