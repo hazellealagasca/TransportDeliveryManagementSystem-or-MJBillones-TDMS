@@ -205,7 +205,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             Label L(string text, string name) => new Label { Name = name, AutoSize = true, Dock = DockStyle.Top, Font = lblClient.Font, ForeColor = lblClient.ForeColor, Padding = lblClient.Padding, Text = text, UseMnemonic = false };
             TextBox T(string name) => new TextBox { Name = name, Dock = DockStyle.Top, Font = txtInvoiceNumber.Font, MaxLength = DailyRules.SignOffNameMax, Margin = txtInvoiceNumber.Margin };
-            lblBillSignHeader = new Label { Name = "lblBillSignHeader", AutoSize = true, Dock = DockStyle.Top, Font = UITheme.CardHeaderFont, ForeColor = AppTheme.TextPrimary, Padding = new Padding(0, Dpi(10), 0, Dpi(2)), Text = "Sign-off", UseMnemonic = false };
+            lblBillSignHeader = new Label { Name = "lblBillSignHeader", AutoSize = false, Dock = DockStyle.Top, Font = UITheme.CardHeaderFont, ForeColor = AppTheme.TextPrimary, Padding = new Padding(0, Dpi(10), 0, Dpi(2)), Text = "Sign-off", UseMnemonic = false };
+            // Dec 5: AutoSize + Dock.Top left this heading too short (bottom of the letters cut); its height now comes from the measured text and is re-set whenever the font or padding changes (zoom / theme)
+            void FitSignHeader() { var h = lblBillSignHeader; h.Height = TextRenderer.MeasureText(h.Text, h.Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding).Height + h.Padding.Vertical + 2; }
+            FitSignHeader(); lblBillSignHeader.FontChanged += (s, e) => FitSignHeader(); lblBillSignHeader.PaddingChanged += (s, e) => FitSignHeader();
             lblBillPrepared = L("Prepared by (billing officer) *:", "lblBillPrepared"); txtBillPreparedBy = T("txtBillPreparedBy");
             lblBillReceived1 = L("Received by 1 (client accountant):", "lblBillReceived1"); txtBillReceivedBy1 = T("txtBillReceivedBy1");
             lblBillReceived2 = L("Received by 2 (client accountant):", "lblBillReceived2"); txtBillReceivedBy2 = T("txtBillReceivedBy2");
