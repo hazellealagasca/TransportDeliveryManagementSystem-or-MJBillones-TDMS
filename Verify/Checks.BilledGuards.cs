@@ -57,9 +57,13 @@ public static partial class Checks
             long onSoa = Long("SELECT COALESCE(SoaId,0) FROM Invoices WHERE Id=@i", ("@i", i));
             if (onSoa != 0 || ded != 0m || net != total) bad.Add($"invoice {i}: soa {onSoa}, deductions {ded}, net {net}, total {total}");
         }
-        // What Collections would ask for on each freed invoice on its own.
-        var targets = MJdatabase.GetPayTargets().Where(t => !t.IsSoa).ToList();
-        if (targets.Sum(t => t.Net) != 30000m) bad.Add($"Collections would ask {targets.Sum(t => t.Net)} for 30000 of freight");
+        // Dec 5: a lone invoice is no longer collected on its own (only through a statement), so the freed invoices' trips go back to For Statement of Account instead:
+        // each trip is in the waiting list, ready for a new statement, and its freed invoice carries the full amount.
+        var back = MJdatabase.GetTripReportsWaitingForStatement().Select(c => c.DeliveryId).ToHashSet();
+        int onSoa2 = ids.Count(i => Convert.ToDecimal(Scalar("SELECT NetAmount FROM Invoices WHERE Id=@i", ("@i", i)) ?? 0) > 0m);
+        var tripIds = MJdatabase.GetStatementOfAccountItems(soa).Select(x => x.DeliveryId).Where(x => x > 0).Distinct().ToList();
+        if (tripIds.Count != 2 || tripIds.Any(t => !back.Contains(t))) bad.Add("the trips of the cancelled statement are not all back in the waiting list (" + string.Join(",", tripIds.Where(t => !back.Contains(t))) + ")");
+        if (Convert.ToDecimal(MJdatabase.GetInvoices().Where(x => ids.Contains(x.Id)).Sum(x => x.NetAmount)) != 30000m || onSoa2 != 2) bad.Add("the freed invoices do not carry the full 30000");
         return string.Join("; ", bad);
     }
 

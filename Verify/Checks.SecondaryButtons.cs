@@ -85,13 +85,13 @@ public static partial class Checks
             T.GetMethod("SetClientQuietly", SwF)!.Invoke(view, new object[] { "CLIENT A" }); Pump(300);
             view.TryNextStep(); Pump(400); Probe("new");
             T.GetMethod("SetFormVisibility", SwF)!.Invoke(view, new object[] { false });
-            T.GetMethod("OpenEditStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(openSoa)! }); Pump(900);
+            T.GetMethod("OpenStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(openSoa)! }); Pump(900);
             view.GoToStep(2); Pump(300); Probe("edit");
             T.GetMethod("SetFormVisibility", SwF)!.Invoke(view, new object[] { false });
-            T.GetMethod("OpenEditStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(paidSoa)! }); Pump(900);
+            T.GetMethod("OpenStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(paidSoa)! }); Pump(900);
             view.GoToStep(2); Pump(300); Probe("view-only");
             T.GetMethod("SetFormVisibility", SwF)!.Invoke(view, new object[] { false });
-            T.GetMethod("OpenEditStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(openSoa)! }); Pump(900);
+            T.GetMethod("OpenStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(openSoa)! }); Pump(900);
             view.GoToStep(2); Pump(300); Probe("edit after view-only");
             return string.Join("; ", bad);
         });

@@ -87,6 +87,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Label lblItemsTotals = null!;
         private Label lblPopulateHint = null!;
         private bool isEditingExisting = false;
+        /// <summary>Fills the statement list's right-click menu for one statement (a field so the checks can read the menu without a mouse).</summary>
+        internal Action<ContextMenuStrip, StatementOfAccount> soaRowMenuFill = (m, s) => { };
         public StatementOfAccountView()
         {
             InitializeComponent();
@@ -230,24 +232,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnViewInvoice.Click += (s, e) => OpenLinkedInvoice();
             // Nov 26: no "View linked invoice" button on the list (the row's right-click menu still opens its invoice)
 
-            // Fix a saved statement (wrong amounts, forgotten trips); each line can open its dispatch.
-            var btnEditSoa = new Button
-            {
-                Text = "✏️ Edit statement",
-                Size = new Size(140, 32),
-                FlatStyle = FlatStyle.Flat,
-                Font = UITheme.ButtonFont("Segoe UI Semibold", FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(0, 1, 12, 0)
-            };
-            UIThemeHelper.PinButtonRole(btnEditSoa, "secondary");   // Dec 4: white with a 2 px ink border, never the black block the "Edit" text used to give
-            btnEditSoa.Click += (s, e) =>
-            {
-                var soa = gridSoa.CurrentRow?.DataBoundItem as StatementOfAccount ?? selectedSoa;
-                if (soa == null) { QuietBox.Show("Select a statement in the list first.", "Edit statement", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-                OpenEditStatement(soa);
-            };
-            pnlGridActionsFlow.Controls.Add(btnEditSoa);
             // Cancel (void) a statement: the reason is required; its service invoices go back to "Ready for a statement".
             var btnCancelSoa = new Button
             {
@@ -266,6 +250,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 CancelStatement(soa);
             };
             pnlGridActionsFlow.Controls.Add(btnCancelSoa);
+            pnlGridActionsFlow.SetFlowBreak(btnCancelSoa, true);   // Dec 5: the filters start on their own line (they used to wrap there because the Edit button filled the first one)
             txtGridSearch = new TextBox { Width = Dpi(240), Margin = new Padding(Dpi(8), Dpi(3), Dpi(8), 0) };
             PageKit.StyleSearch(txtGridSearch, "🔍 Search statement #, client…");
             txtGridSearch.TextChanged += (s, e) => FilterGridData();
@@ -351,7 +336,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             DataExportHelper.BindExportEnabled(gridSoa, btnExportCsv);
             gridSoa.SelectionChanged += (s, e) => GridSoa_SelectionChanged();
-            gridSoa.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && gridSoa.Rows[e.RowIndex].DataBoundItem is StatementOfAccount soa) OpenEditStatement(soa); };
+            gridSoa.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && gridSoa.Rows[e.RowIndex].DataBoundItem is StatementOfAccount soa) OpenStatement(soa); };
             tblMasterContent.Controls.Add(gridSoa, 1, 0);
 
             this.Controls.Add(tblMasterContent);
@@ -966,28 +951,25 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             RefreshPicker();
             cbClient.Focus();
         }
-        private void OpenEditStatement(StatementOfAccount soa)
+        /// <summary>
+        /// Dec 5: a saved statement is locked. Opening one (double-click, Enter, "Open statement" in the row menu) shows it read-only with every detail
+        /// (client, trips, totals, history, notes) and can print it. To correct a statement it is cancelled (its trips go back to For Statement of Account)
+        /// and a new one is made; there is no editing of a saved statement.
+        /// </summary>
+        private void OpenStatement(StatementOfAccount soa)
         {
             string why = MJdatabase.WhySoaCannotBeEdited(soa);
-            if (why.Length > 0)
-            {
-                // Nov 8: it still opens, read-only, with its history (the reason is shown at the top of the page).
-                var ci = MJdatabase.GetSoaCancelInfo(soa.Id);
-                if (ci.Any) why += $"\n\nCancelled{(ci.By.Length > 0 ? " by " + ci.By : "")}{(ci.At.HasValue ? " on " + Fmt.DateTimeText(ci.At.Value) : "")}." + (ci.Reason.Length > 0 ? $"\nReason: {ci.Reason}" : "");
-                selectedSoa = soa;
-                BindSoaToDrawer(soa);
-                isEditingExisting = true;
-                ApplyFormMode();
-                SetFormVisibility(true);
-                EnterSoaViewOnly(soa, why);
-                return;
-            }
+            string st = (soa.Status ?? "").Trim();
+            bool finished = st.StartsWith("Cancelled", StringComparison.OrdinalIgnoreCase) || st.StartsWith("Void", StringComparison.OrdinalIgnoreCase) || st.Equals(PayStatus.Paid, StringComparison.OrdinalIgnoreCase);
+            if (!finished) why = "This statement is saved and locked. To correct it, cancel it (its trips go back to For Statement of Account) and make a new one.";
+            var ci = MJdatabase.GetSoaCancelInfo(soa.Id);
+            if (ci.Any) why += $"\n\nCancelled{(ci.By.Length > 0 ? " by " + ci.By : "")}{(ci.At.HasValue ? " on " + Fmt.DateTimeText(ci.At.Value) : "")}." + (ci.Reason.Length > 0 ? $"\nReason: {ci.Reason}" : "");
             selectedSoa = soa;
             BindSoaToDrawer(soa);
-            isEditingExisting = true;
+            isEditingExisting = true;   // "a saved statement is open": it only ever opens read-only (EnterSoaViewOnly), never for editing
             ApplyFormMode();
             SetFormVisibility(true);
-            RefreshPicker();
+            EnterSoaViewOnly(soa, why);
         }
         private void ApplyFormMode()
         {
@@ -1051,13 +1033,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         private void SetupContextMenu()
         {
-            RowMenu.Attach(gridSoa, (m, rows) =>
+            soaRowMenuFill = (m, soa) =>
             {
-                if (rows[0].DataBoundItem is not StatementOfAccount soa) return;
-                selectedSoa = soa;
                 m.Items.AddRange(RowMenu.Header($"📑  Statement {soa.SoaNumber}",
                     $"{RowMenu.Short(soa.ClientName, 28)} · {RowMenu.Money(soa.TotalAmount)} · {soa.PeriodCovered} · {ShownSoaStatus(soa)}"));
-                m.Items.Add(RowMenu.Item("Edit statement", () => OpenEditStatement(soa), "Enter"));
+                m.Items.Add(RowMenu.Item("Open statement (view only)", () => OpenStatement(soa), "Enter"));
                 m.Items.Add(RowMenu.Good("Print official statement", () => PrintOfficialSoa(soa)));
                 // Nov 17: "Mark as sent to client" removed; a statement with no service invoice yet can make one from here.
                 m.Items.Add(RowMenu.Good("Create service invoice", () => CreateServiceInvoiceFor(soa), NeedsServiceInvoice(soa)));
@@ -1075,10 +1055,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 m.Items.Add(RowMenu.ExportSub(gridSoa, "Statements_Of_Account", "Statements of Account", () => PrintHelper.PrintGridReport("Statements of Account", gridSoa, "Issued statements of account.")));
                 m.Items.Add(RowMenu.Sep());
                 m.Items.Add(RowMenu.Danger("Cancel statement…", () => { selectedSoa = soa; CancelStatement(soa); }));
-            });
+            };
+            RowMenu.Attach(gridSoa, (m, rows) => { if (rows[0].DataBoundItem is not StatementOfAccount soa) return; selectedSoa = soa; soaRowMenuFill(m, soa); });
             gridSoa.KeyDown += (s, e) =>
             {
-                if (e.KeyCode == Keys.Enter && gridSoa.CurrentRow?.DataBoundItem is StatementOfAccount soa) { OpenEditStatement(soa); e.Handled = true; e.SuppressKeyPress = true; }
+                if (e.KeyCode == Keys.Enter && gridSoa.CurrentRow?.DataBoundItem is StatementOfAccount soa) { OpenStatement(soa); e.Handled = true; e.SuppressKeyPress = true; }
             };
             SetupItemsMenu();
         }
@@ -1472,6 +1453,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtPreparedBy.Text = soa.PreparedBy ?? "";
             txtReceivedBy1.Text = soa.ReceivedBy1 ?? "";
             txtReceivedBy2.Text = soa.ReceivedBy2 ?? "";
+            if (soaNotesBox != null) { var sn = MJdatabase.GetNotesOnPrint("StatementsOfAccount", soa.Id); soaNotesBox.Text.Text = sn.Notes; soaNotesBox.Tick.Checked = sn.Show; }   // Dec 5: the saved notes and print tick
 
             // The saved figures are shown exactly as saved: setting the boxes one by one must not re-work the total from the parts (a statement
             // saved under the older rule would show a different total than it was paid / issued for).
@@ -1521,6 +1503,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtReceivedBy1.Text = "";
             txtReceivedBy2.Text = "";
             autoReceivedBy1 = ""; autoReceivedBy2 = "";
+            if (soaNotesBox != null) { soaNotesBox.Text.Text = ""; soaNotesBox.Tick.Checked = false; }   // Dec 5: a new statement starts with no notes and the print tick off
             // Nov 28: a new statement is prepared by the signed-in user (only when that name passes the Prepared-by rule)
             { string me = DailyRules.Tidy(PrintKit.CurrentUserName); if (me.Length > 0 && DailyRules.SignOffNameOk(me)) txtPreparedBy.Text = me; }
             numTotalSales.SetSafe(0);
@@ -1718,7 +1701,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         private void BtnSaveSoa_Click(object? sender, EventArgs e)
         {
-            if (soaSaving) return;
+            if (soaSaving || soaViewOnly || isEditingExisting) return;   // Dec 5: a saved statement is locked; only a NEW statement is ever saved
             // The checklist must be all green (the button is disabled otherwise; this also covers Enter / shortcuts).
             gridItems.EndEdit();
             UpdateSoaGuide();
@@ -1799,8 +1782,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var items = CollectItemsFromGrid();
                 string period =$"{Fmt.Date(dtpPeriodFrom.Value)} to {Fmt.Date(dtpPeriodTo.Value)}";
 
-                bool isNewStatement = !isEditingExisting;
-                StatementOfAccount soa = isEditingExisting && selectedSoa != null ? selectedSoa : new StatementOfAccount();
+
+                var soa = new StatementOfAccount();
                 soa.SoaNumber = string.IsNullOrWhiteSpace(txtSoaNumber.Text) ? MJdatabase.GenerateNextSoaNumber() : txtSoaNumber.Text.Trim();
                 soa.ClientName = cbClient.Text.Trim();
                 ApplyClientProfile(soa);
@@ -1817,10 +1800,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 soa.PreparedBy = DailyRules.Tidy(txtPreparedBy.Text);
                 soa.ReceivedBy1 = DailyRules.Tidy(txtReceivedBy1.Text);
                 soa.ReceivedBy2 = DailyRules.Tidy(txtReceivedBy2.Text);
-                if (!isEditingExisting) { soa.Status = PayStatus.Unpaid; soa.SoaType = CurrentSoaType; }
+                if (soaNotesBox != null) { soa.Notes = DailyRules.CollapseSpaces(soaNotesBox.Text.Text); soa.ShowNotesOnPrint = soaNotesBox.Tick.Checked; }   // Dec 5
+                soa.Status = PayStatus.Unpaid; soa.SoaType = CurrentSoaType;
                 soa.TripRemovalReason = "";
-                if (isEditingExisting && soa.Id > 0 && !IsLegacySoa(soa.Id) && !AskWhyTripsRemoved(soa, items, out string removalReason)) return;
-                else if (isEditingExisting) soa.TripRemovalReason = removalReasonCache;
 
                 int savedId = MJdatabase.SaveStatementOfAccount(soa, items);
                 soa.Id = savedId;
@@ -1844,7 +1826,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     SetFormVisibility(false);
                     PrintOfficialSoa(soa);
                 }
-                else if (isNewStatement)
+                else
                 {
                     LoadData();
                     SetFormVisibility(false);
@@ -1852,23 +1834,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     int pick = ChoiceDialog.Show(FindForm(), "Statement saved", "Statement saved. Make the service invoice now?",
                         $"Statement {soa.SoaNumber} · {soa.ClientName} · PHP {soa.TotalAmount:N2}.", "Yes", "Later");
                     if (pick == 0) FinanceHubView.Of(this)?.StartInvoiceForSoa(savedId);
-                }
-                else
-                {
-                    LoadData();
-                    SetFormVisibility(false);
-                    // Nov 9 (statement first): straight on to the Service Invoice list, where each trip's invoice number is TYPED and its amount is locked to this statement.
-                    // When every trip already has its invoice, straight on to the Collection Receipt as before.
-                    bool needInvoices = MJdatabase.GetSoaTripsWithoutInvoice().ContainsKey(savedId);
-                    int next = needInvoices
-                        ? ChoiceDialog.Show(FindForm(), "SOA saved", $"Statement of Account {soa.SoaNumber} is saved",
-                            $"{(soa.SoaType == SoaTypes.Special ? "Special Trips SOA" : "Normal Operations SOA")} for {soa.ClientName}.\n\nTotal amount due: PHP {soa.TotalAmount:N2}.\n\nNext: Service Invoice. Type each trip's invoice number; the amount is taken from this statement and can't be changed.",
-                            "➜  Issue Invoice", "🖨  Print SOA", "Close")
-                        : ChoiceDialog.Show(FindForm(), "SOA saved", $"Statement of Account {soa.SoaNumber} is saved",
-                            $"{(soa.SoaType == SoaTypes.Special ? "Special Trips SOA" : "Normal Operations SOA")} for {soa.ClientName} with service invoice(s) {soa.SalesInvoiceNo}.\n\nTotal amount due: PHP {soa.TotalAmount:N2}. It is collected with ONE receipt for the full amount.",
-                            "➜  Proceed to Collection Receipt", "🖨  Print SOA", "Close");
-                    if (next == 0) { if (needInvoices) FinanceHubView.Of(this)?.InvoiceStatement(savedId); else FinanceHubView.Of(this)?.ProceedToCollection(savedId); }
-                    else if (next == 1) PrintOfficialSoa(soa);
                 }
             }
             catch (Exception ex)
@@ -1891,7 +1856,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             string raw = txtSalesInvoiceNo.Text.Trim();
             if (raw.Length == 0)
             {
-                var ans = MessageBox.Show("The sales invoice no. (SI no.) is blank.\n\nThe statement can be saved, but no billing invoice is created until you add the SI no. (Edit statement), so it can't be collected yet.\n\nSave without an invoice?",
+                var ans = MessageBox.Show("The sales invoice no. (SI no.) is blank.\n\nThe statement can be saved, but no billing invoice is created until the service invoice is made, so it can't be collected yet.\n\nSave without an invoice?",
                     "No sales invoice no.", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                 if (ans != DialogResult.Yes) { try { txtSalesInvoiceNo.Focus(); } catch { } return false; }
                 return true;
@@ -2013,78 +1978,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             CancelStatement(selectedSoa);
         }
 
-        /// <summary>
-        /// Cancels a statement: asks why, says what happens (its service invoices return to "Ready for a statement"), and keeps the reason.
-        /// A paid statement can't be cancelled until its collection receipt is voided (offers to open Collections).
-        /// </summary>
-        private string removalReasonCache = "";
-
-        /// <summary>
-        /// Saving a SAVED statement whose lines no longer include a trip that had a service invoice: say what happens, ask why, and refuse to
-        /// leave the statement with no trips (cancel it instead). Returns false = don't save.
-        /// </summary>
-        private bool AskWhyTripsRemoved(StatementOfAccount soa, List<StatementOfAccountItem> items, out string reason)
-        {
-            reason = ""; removalReasonCache = "";
-            try
-            {
-                var keep = new HashSet<(int, int)>(items.Where(i => i.DeliveryId > 0 || i.SpecialTripId > 0).Select(i => (i.DeliveryId > 0 ? i.DeliveryId : 0, i.DeliveryId > 0 ? 0 : i.SpecialTripId)));
-                var onSoa = MJdatabase.GetTripInvoices().Where(i => i.SoaId == soa.Id && (i.DeliveryId > 0 || i.SpecialTripId > 0)).ToList();
-                var dropped = onSoa.Where(i => !keep.Contains((i.DeliveryId > 0 ? i.DeliveryId : 0, i.DeliveryId > 0 ? 0 : i.SpecialTripId))).ToList();
-                if (dropped.Count == 0) return true;
-                if (keep.Count == 0) { QuietBox.Show("A statement needs at least one trip. To drop them all, cancel the statement instead.", "Take trips off", MessageBoxButtons.OK, MessageBoxIcon.Information); return false; }
-                var stay = onSoa.Except(dropped).ToList();
-                // Which of the invoices that stay were already printed or sent (the statement's own print counts for all of its invoices), with their new net.
-                var issuedLines = new List<string>();
-                if (stay.Count > 0)
-                {
-                    var tt = SoaTotals.From(stay.Sum(i => i.Freight), stay.Sum(i => i.Fuel));
-                    var sh = SoaTotals.Share(tt.Withholding, stay.Select(i => i.Freight + i.Fuel).ToArray());
-                    for (int k = 0; k < stay.Count; k++)
-                    {
-                        var inv = stay[k];
-                        var was = MJdatabase.GetIssuedInfo(MJdatabase.DocInvoice, inv.Id);
-                        decimal newNet = inv.Gross - sh[k];
-                        if (was != null && Math.Abs(was.Amount - newNet) > 0.004m)
-                            issuedLines.Add($"SI {inv.Number} was {was.Kind.ToLowerInvariant()} on {Fmt.Short(was.At)} at PHP {was.Amount:N2}; its new net is PHP {newNet:N2}");
-                    }
-                }
-                string msg = $"You are taking {dropped.Count} trip(s) off {soa.SoaNumber}:\n\n• " + string.Join("\n• ", dropped.Take(10).Select(i => $"SI {i.Number} (PHP {i.Gross:N2})"))
-                    + "\n\nEach goes back to a lone unpaid invoice with the amount it had before the statement, and its trip report returns to the statement queue."
-                    + (stay.Count > 0 ? $"\n\nThe 2% withholding is shared out again, so the net amount of the {stay.Count} invoice(s) that stay changes too." : "")
-                    + (issuedLines.Count > 0 ? "\n\nAlready printed or sent, so reprint and resend:\n• " + string.Join("\n• ", issuedLines.Take(8)) : "")
-                    + "\n\nWhy are they taken off?";
-                if (!AskReason("Take trips off the statement", msg, out reason)) return false;
-                removalReasonCache = reason;
-                return true;
-            }
-            catch (Exception ex) { ErrLog.Swallowed(ex); return true; }
-        }
-
-        private bool AskReason(string title, string message, out string reason)
-        {
-            reason = "";
-            using var f = new Form { Text = title, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, ClientSize = new Size(Dpi(560), Dpi(380)), BackColor = AppTheme.Surface };
-            var lbl = new Label { Dock = DockStyle.Top, Height = Dpi(250), Padding = new Padding(Dpi(16), Dpi(14), Dpi(16), 0), Text = message, Font = new Font("Segoe UI", 9.5F), ForeColor = AppTheme.TextPrimary };
-            var tb = new TextBox { Dock = DockStyle.Top, Multiline = true, Height = Dpi(56), Font = new Font("Segoe UI", 10F), Margin = new Padding(Dpi(16)) };
-            var host = new Panel { Dock = DockStyle.Top, Height = Dpi(70), Padding = new Padding(Dpi(16), Dpi(6), Dpi(16), Dpi(6)) };
-            host.Controls.Add(tb);
-            var ok = new Button { Text = "Take them off and save", DialogResult = DialogResult.None, Width = Dpi(200), Height = Dpi(36), Dock = DockStyle.Right };
-            var no = new Button { Text = "Keep the trips", DialogResult = DialogResult.Cancel, Width = Dpi(140), Height = Dpi(36), Dock = DockStyle.Right };
-            var bar = new Panel { Dock = DockStyle.Bottom, Height = Dpi(52), Padding = new Padding(Dpi(16), Dpi(8), Dpi(16), Dpi(8)) };
-            bar.Controls.Add(ok); bar.Controls.Add(new Panel { Dock = DockStyle.Right, Width = Dpi(8) }); bar.Controls.Add(no);
-            ok.Click += (s, e) =>
-            {
-                if (tb.Text.Trim().Length < MJdatabase.MinCancelReasonLength) { MessageBox.Show(f, $"Write why (at least {MJdatabase.MinCancelReasonLength} characters).", title, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-                f.DialogResult = DialogResult.OK;
-            };
-            f.Controls.Add(bar); f.Controls.Add(host); f.Controls.Add(lbl);
-            f.CancelButton = no;
-            if (f.ShowDialog(FindForm()) != DialogResult.OK) return false;
-            reason = tb.Text.Trim();
-            return true;
-        }
-
+        /// <summary>Cancels a statement: asks why, says what happens (its trips go back to For Statement of Account), and keeps the reason. A paid statement can't be cancelled until its collection receipt is voided (offers to open Collections).</summary>
         private void CancelStatement(StatementOfAccount soa)
         {
             string why = MJdatabase.WhySoaCannotBeCancelled(soa);
@@ -2155,7 +2049,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 SalesInvoiceNo = txtSalesInvoiceNo.Text.Trim(),
                 PreparedBy = txtPreparedBy.Text.Trim(),
                 ReceivedBy1 = txtReceivedBy1.Text.Trim(),
-                ReceivedBy2 = txtReceivedBy2.Text.Trim()
+                ReceivedBy2 = txtReceivedBy2.Text.Trim(),
+                Notes = soaNotesBox?.Text.Text, ShowNotesOnPrint = soaNotesBox?.Tick.Checked   // Dec 5: the print follows the tick
             };
             PrintHelper.PrintOfficialStatementOfAccount(soa, items);
         }

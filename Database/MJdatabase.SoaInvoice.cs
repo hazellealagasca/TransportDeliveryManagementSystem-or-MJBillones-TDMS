@@ -113,7 +113,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// Issues ONE service invoice for the whole statement. The amounts are the statement's, worked out here from its lines (never typed):
         /// total = freight + fuel (the statement sales), deductions = the statement's withholding, net = its Total Amount Due. The typed SI No. is the only input.
         /// </summary>
-        public static Invoice SaveInvoiceForSoa(int soaId, string invoiceNumber, bool crossTypeConfirmed = false, string? preparedBy = null, string? receivedBy1 = null, string? receivedBy2 = null)
+        public static Invoice SaveInvoiceForSoa(int soaId, string invoiceNumber, bool crossTypeConfirmed = false, string? preparedBy = null, string? receivedBy1 = null, string? receivedBy2 = null, string? notes = null, bool? showNotesOnPrint = null)
         {
             var why = WhySoaCannotBeInvoiced(soaId);
             if (why != null) throw new InvalidOperationException(why + " Nothing was saved.");
@@ -124,7 +124,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 InvoiceNumber = (invoiceNumber ?? "").Trim(), SoaId = soaId, DeliveryId = 0, ClientName = (soa.ClientName ?? "").Trim(),
                 IssueDate = DateTime.Now, DueDate = DateTime.Now.AddDays(15),
-                TotalAmount = t.TotalSales, FuelSurcharge = t.Fuel, Deductions = 0, NetAmount = t.TotalSales, Status = PayStatus.Unpaid
+                TotalAmount = t.TotalSales, FuelSurcharge = t.Fuel, Deductions = 0, NetAmount = t.TotalSales, Status = PayStatus.Unpaid, Notes = notes, ShowNotesOnPrint = showNotesOnPrint
             };
             SaveInvoice(inv, crossTypeConfirmed: crossTypeConfirmed);
             using var conn = new SqliteConnection(connectionString);

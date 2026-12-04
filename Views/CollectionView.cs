@@ -110,14 +110,17 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         // ------------------------------------------------------------------ Full-page form (same tab, back button, section cards)
         private FullPageFormKit? formKit;
+        /// <summary>Dec 5: "Show notes / remarks on the print", right under the receipt's notes box.</summary>
+        private CheckBox chkReceiptNotesOnPrint = null!;
         private void InitFullPageForm()
         {
             BuildVerifyBox();
+            chkReceiptNotesOnPrint = NotesOnPrintKit.MakeTick("chkReceiptNotesOnPrint");
             formKit =new FullPageFormKit(this, tblMasterContent, pnlForm, pnlGridCard, pnlFormHeaderBar, lblFormHeader, btnCloseForm, pnlFormBody, pnlFormActionsBar, "Back to receipts");
             formKit.Build(new[]
             {
                 new FullPageFormKit.Section("Statement or invoice being paid", "Pick the statement (all its service invoices) or the service invoice this receipt pays in full.", lblInv, cbInvoice, pnlLinkedInvoice, collTotals),
-                new FullPageFormKit.Section("Payment", "Receipt no., the full amount due, method and reference.", BuildReceiptNoField()[0], txtReceiptNo, receiptNumberGuard.Message, receiptNumberGuard.Tick, tblPaymentRow, BuildCollCapLabel(), BuildPaymentDateField()[0], dtpPaymentDate, lblRef, txtRefNo, lblNotes, txtNotes)
+                new FullPageFormKit.Section("Payment", "Receipt no., the full amount due, method and reference.", BuildReceiptNoField()[0], txtReceiptNo, receiptNumberGuard.Message, receiptNumberGuard.Tick, tblPaymentRow, BuildCollCapLabel(), BuildPaymentDateField()[0], dtpPaymentDate, lblRef, txtRefNo, lblNotes, txtNotes, chkReceiptNotesOnPrint)
             });
             InitCollGuide();
             btnSave.Text = "✔ Complete / Issue Receipt"; // Nov 10: enabled only after the overall amount is ticked as checked
@@ -247,6 +250,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 cbPaymentMethod.Text = cr.PaymentMethod;
                 txtRefNo.Text = cr.ReferenceNumber;
                 txtNotes.Text = cr.Notes;
+                chkReceiptNotesOnPrint.Checked = MJdatabase.GetNotesOnPrint("CollectionReceipts", cr.Id).Show;   // Dec 5: the saved print tick
             }
             selectedCollection = cr;
             SetButtonStates(true);
@@ -433,6 +437,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (cbInvoice.SelectedIndex >= 0) { cbInvoice.SelectedIndex = -1; cbInvoice.Text = ""; }
             txtRefNo.Text = "";
             txtNotes.Text = "";
+            if (chkReceiptNotesOnPrint != null) chkReceiptNotesOnPrint.Checked = false;   // Dec 5: off by default
             if (cbInvoice.SelectedIndex >= 0)
             {
                 CbInvoice_SelectedIndexChanged(cbInvoice, EventArgs.Empty);
@@ -468,7 +473,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (locked == receiptLockApplied) return;
             receiptLockApplied = locked;
             if (txtReceiptNo != null) txtReceiptNo.ReadOnly = locked;
-            txtRefNo.ReadOnly = locked; txtNotes.ReadOnly = locked;
+            txtRefNo.ReadOnly = locked; txtNotes.ReadOnly = locked; chkReceiptNotesOnPrint.Enabled = !locked;
             cbPaymentMethod.Enabled = !locked;
             try { dtpPaymentDate.Enabled = !locked; } catch (Exception ex) { ErrLog.Swallowed(ex); }
             if (locked) lblFormHeader.Text += " · issued (read only)";

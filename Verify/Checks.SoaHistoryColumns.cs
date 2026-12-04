@@ -39,7 +39,7 @@ public static partial class Checks
             view.Dock = DockStyle.Fill; host.Controls.Add(view); host.Show();
             Pump(800);
             const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-            typeof(StatementOfAccountView).GetMethod("OpenEditStatement", F)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(soa)! });
+            typeof(StatementOfAccountView).GetMethod("OpenStatement", F)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(soa)! });
             Pump(900);
             var g = (DataGridView)typeof(StatementOfAccountView).GetField("gridSoaHistory", F)!.GetValue(view)!;
             string r = body(view, g, soa);

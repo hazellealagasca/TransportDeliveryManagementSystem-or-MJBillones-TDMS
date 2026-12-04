@@ -78,7 +78,7 @@ public static partial class Checks
             if (r1.Text != "One, Uno") bad.Add($"after Reset the client's accountant was not filled: '{r1.Text}'");
 
             // a saved statement keeps its own values
-            T.GetMethod("OpenEditStatement", flags)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(soaId)! }); Pump(500);
+            T.GetMethod("OpenStatement", flags)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(soaId)! }); Pump(500);
             if (prep.Text != "Saved Preparer" || r1.Text != "Saved One" || r2.Text != "Saved Two") bad.Add($"saved statement shows '{prep.Text}' / '{r1.Text}' / '{r2.Text}'");
             host.Close();
             return bad.Count == 0 ? "" : string.Join("; ", bad);

@@ -80,7 +80,7 @@ public static partial class Checks
                 view.GoToStep(step); Pump(300);
                 string r = BarAtBottom(view, bar, tag + " step " + step); if (r.Length > 0) bad.Add(r);
             }
-            void Open(int id) => T.GetMethod("OpenEditStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
+            void Open(int id) => T.GetMethod("OpenStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
             Open(paidSoa); Pump(900);
             foreach (int s in new[] { 1, 2, 3 }) Probe("view-only", s);
             T.GetMethod("SetFormVisibility", SwF)!.Invoke(view, new object[] { false });

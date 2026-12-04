@@ -1070,6 +1070,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 txtStoreManagerFirstName.Text = selectedTripReport.StoreManagerFirstName ?? "";
                 txtStoreManagerMiddleName.Text = selectedTripReport.StoreManagerMiddleName ?? "";
                 txtRemarks.Text = selectedTripReport.Remarks;
+                chkTripRemarksOnPrint.Checked = MJdatabase.GetNotesOnPrint("TripReports", selectedTripReport.Id).Show;   // Dec 5: the saved print tick
                 if (txtTruckTimeIn != null) txtTruckTimeIn.Text = Fmt.Time(selectedTripReport.TruckTimeIn);
                 if (txtTruckTimeOut != null) txtTruckTimeOut.Text = Fmt.Time(selectedTripReport.TruckTimeOut);
                 if (txtDtrApprovedBy != null) txtDtrApprovedBy.Text = selectedTripReport.DtrApprovedBy ?? "";
@@ -1376,6 +1377,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     StoreManagerMiddleName = smMiddleName,
                     StoreManagerName = storeManagerName,
                     Remarks = txtRemarks.Text.Trim(),
+                    ShowNotesOnPrint = chkTripRemarksOnPrint.Checked,
                     ReportDate = DateTime.Now,
                     TruckTimeIn = Fmt.Time(txtTruckTimeIn?.Text),
                     TruckTimeOut = Fmt.Time(txtTruckTimeOut?.Text),
@@ -1554,6 +1556,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 selectedTripReport.StoreManagerMiddleName = smMiddleName;
                 selectedTripReport.StoreManagerName = storeManagerName;
                 selectedTripReport.Remarks = txtRemarks.Text.Trim();
+                selectedTripReport.ShowNotesOnPrint = chkTripRemarksOnPrint.Checked;
                 selectedTripReport.TruckTimeIn = Fmt.Time(txtTruckTimeIn?.Text);
                 selectedTripReport.TruckTimeOut = Fmt.Time(txtTruckTimeOut?.Text);
                 selectedTripReport.DtrApprovedBy = txtDtrApprovedBy?.Text?.Trim() ?? "";
@@ -1671,7 +1674,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 txtStoreManagerLastName.Text = "";
                 txtStoreManagerFirstName.Text = "";
                 txtStoreManagerMiddleName.Text = "";
-                txtRemarks.Text = "";
+                txtRemarks.Text = ""; chkTripRemarksOnPrint.Checked = false;   // Dec 5: off by default
                 isBindingForm = false;
             }
         }
@@ -1823,7 +1826,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtStoreManagerLastName.Text = "";
             txtStoreManagerFirstName.Text = "";
             txtStoreManagerMiddleName.Text = "";
-            txtRemarks.Text = "";
+            txtRemarks.Text = ""; chkTripRemarksOnPrint.Checked = false;   // Dec 5: off by default
             if (txtTruckTimeIn != null) txtTruckTimeIn.Text = "";
             if (txtTruckTimeOut != null) txtTruckTimeOut.Text = "";
             if (txtDtrApprovedBy != null) txtDtrApprovedBy.Text = "";

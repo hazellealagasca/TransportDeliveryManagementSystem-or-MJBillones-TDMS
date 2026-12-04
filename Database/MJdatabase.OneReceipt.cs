@@ -136,7 +136,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// Records ONE collection receipt for the full amount of the statement (every open invoice on it) or of the lone invoice.
         /// Each invoice turns Paid. Returns the rows written.
         /// </summary>
-        public static List<CollectionReceipt> SaveOneReceipt(string receiptNumber, PayTarget target, string method, string reference, string notes, DateTime? paymentDate = null, bool crossTypeConfirmed = false, decimal? verifiedAmount = null)
+        public static List<CollectionReceipt> SaveOneReceipt(string receiptNumber, PayTarget target, string method, string reference, string notes, DateTime? paymentDate = null, bool crossTypeConfirmed = false, decimal? verifiedAmount = null, bool? showNotesOnPrint = null)
+        {
+            var saved = SaveOneReceiptCore(receiptNumber, target, method, reference, notes, paymentDate, crossTypeConfirmed, verifiedAmount);
+            SaveReceiptNotesOnPrint(receiptNumber, showNotesOnPrint); // Dec 5: the print tick, saved with the receipt
+            return saved;
+        }
+
+        private static List<CollectionReceipt> SaveOneReceiptCore(string receiptNumber, PayTarget target, string method, string reference, string notes, DateTime? paymentDate, bool crossTypeConfirmed, decimal? verifiedAmount)
         {
             string no = (receiptNumber ?? "").Trim();
             // Nov 10 / Dec 4: the receipt is issued only for exactly the linked amount (the form passes it automatically; there is no tick box).
@@ -252,7 +259,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
 
         /// <summary>Changes the receipt number, method, reference and notes of every row of one receipt (the amounts never change).</summary>
-        public static void UpdateReceiptDetails(string oldNumber, string newNumber, string method, string reference, string notes, DateTime? paymentDate = null, bool crossTypeConfirmed = false)
+        public static void UpdateReceiptDetails(string oldNumber, string newNumber, string method, string reference, string notes, DateTime? paymentDate = null, bool crossTypeConfirmed = false, bool? showNotesOnPrint = null)
+        {
+            UpdateReceiptDetailsCore(oldNumber, newNumber, method, reference, notes, paymentDate, crossTypeConfirmed);
+            SaveReceiptNotesOnPrint(newNumber, showNotesOnPrint);
+        }
+
+        private static void UpdateReceiptDetailsCore(string oldNumber, string newNumber, string method, string reference, string notes, DateTime? paymentDate, bool crossTypeConfirmed)
         {
             EnsureNumberSchema(); // before the write transaction: it may write
             string oldNo = (oldNumber ?? "").Trim(), newNo = (newNumber ?? "").Trim();

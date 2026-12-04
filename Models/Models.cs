@@ -580,6 +580,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     public class TripReport
     {
         public int Id { get; set; }
+        /// <summary>Dec 5: "Show notes / remarks on the print" (null = leave the saved choice as it is).</summary>
+        public bool? ShowNotesOnPrint { get; set; }
         /// <summary>The special trip this report is for (0 for a dispatch). Its DeliveryId is then 0.</summary>
         public int SpecialTripId { get; set; }
         public string TripReportNumber { get; set; } = string.Empty;
@@ -656,6 +658,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
     public class StatementOfAccount
     {
+        /// <summary>Dec 5: the notes / remarks typed on the form (null = leave the saved text as it is).</summary>
+        public string? Notes { get; set; }
+        /// <summary>Dec 5: "Show notes / remarks on the print" (null = leave the saved choice as it is).</summary>
+        public bool? ShowNotesOnPrint { get; set; }
         /// <summary>Why a trip was taken off this saved statement (asked on the screen; needed when a removed trip had a service invoice).</summary>
         public string TripRemovalReason { get; set; } = string.Empty;
         public int Id { get; set; }
@@ -712,6 +718,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
     public class Invoice
     {
+        /// <summary>Dec 5: the notes / remarks typed on the form (null = leave the saved text as it is).</summary>
+        public string? Notes { get; set; }
+        /// <summary>Dec 5: "Show notes / remarks on the print" (null = leave the saved choice as it is).</summary>
+        public bool? ShowNotesOnPrint { get; set; }
         /// <summary>The statement of account this invoice is on (filled for display in Billing; blank when it is on none).</summary>
         public string SoaNumber { get; set; } = string.Empty;
         public int Id { get; set; }
@@ -740,6 +750,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     public class CollectionReceipt
     {
         public int Id { get; set; }
+        /// <summary>Dec 5: "Show notes / remarks on the print" (null = leave the saved choice as it is).</summary>
+        public bool? ShowNotesOnPrint { get; set; }
         public string ReceiptNumber { get; set; } = string.Empty;
         public int InvoiceId { get; set; }
         public string InvoiceNumber { get; set; } = string.Empty;

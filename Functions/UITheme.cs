@@ -518,7 +518,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             else if (ctrl is CheckBox chk)
             {
-                chk.Font = UITheme.FieldLabelFont;
+                if (!(chk.Tag is string keep && keep == NotesOnPrintKit.KeepFontTag)) chk.Font = UITheme.FieldLabelFont;   // Dec 5: the "Show notes / remarks on the print" tick stays 12 pt
                 chk.ForeColor = AppTheme.TextSecondary;
                 chk.Cursor = Cursors.Hand;
                 chk.AutoSize = true;

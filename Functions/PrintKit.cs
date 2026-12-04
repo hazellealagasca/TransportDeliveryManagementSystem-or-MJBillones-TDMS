@@ -328,6 +328,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         public static string Multi(string? s) => Esc(s).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
         public static string SectionTitle(string text) => $"<div class='sec-title'>{Esc(text)}</div>";
+        /// <summary>Dec 5: the "Notes / Remarks" block of a print: only when the record's "Show notes / remarks on the print" tick is on and the text is not empty; otherwise nothing at all (no heading, no space).</summary>
+        public static string NotesBlock(string? text, bool show) => show && !string.IsNullOrWhiteSpace(text) ? SectionTitle("Notes / Remarks") + $"<div class='note'>{Multi(text!.Trim())}</div>" : "";
+        /// <summary>The saved notes text and print tick of a saved record (read from the database, so a print always follows what was saved); an unsaved one (id 0) uses what the caller holds.</summary>
+        public static (string Notes, bool Show) NotesFor(string table, int id, string? heldNotes, bool? heldShow)
+            => id > 0 ? Database.MJdatabase.GetNotesOnPrint(table, id) : (heldNotes ?? "", heldShow == true);
         /// <summary>A table whose columns follow the form's column switches. Each column: key, header, css class (num/center/'').</summary>
         public static string Table(PrintOptions o, IEnumerable<(string Key, string Header, string Css)> columns, IEnumerable<IDictionary<string, string>> rows, IDictionary<string, string>? totals = null, int blankRows = 0, string cssClass = "grid")
         {

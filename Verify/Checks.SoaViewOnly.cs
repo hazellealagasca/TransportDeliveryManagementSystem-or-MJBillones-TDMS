@@ -30,7 +30,7 @@ public static partial class Checks
             const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
             T Field<T>(string n) where T : class => (T)typeof(StatementOfAccountView).GetField(n, F)!.GetValue(view)!;
             bool Flag(string n) => (bool)typeof(StatementOfAccountView).GetField(n, F)!.GetValue(view)!;
-            void Open(int id) => typeof(StatementOfAccountView).GetMethod("OpenEditStatement", F)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
+            void Open(int id) => typeof(StatementOfAccountView).GetMethod("OpenStatement", F)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
             var bad = new List<string>();
             int before = boxes.Boxes.Count;
             Open(paidSoa);
@@ -46,15 +46,21 @@ public static partial class Checks
             if (!Field<ComboBox>("cbClient").Enabled == false) bad.Add("the client box is still enabled");
             if (history.Rows.Count == 0 || !history.Rows.Cast<DataGridViewRow>().Any(r => (r.Cells["hWhat"].Value?.ToString() ?? "").StartsWith("Payment received"))) bad.Add("the history does not list the payment");
             if (boxes.Boxes.Count > before) bad.Add("a message box appeared instead of the view");
-            // Leaving and opening one that can be edited puts everything back.
+            // Dec 5: a live saved statement is locked too: it opens view-only with the lock text, and a NEW statement is editable again.
             typeof(StatementOfAccountView).GetMethod("SetFormVisibility", F)!.Invoke(view, new object[] { false });
             Open(openSoa);
             Pump(900);
-            if (Flag("soaViewOnly")) bad.Add("the next statement is still view-only");
+            if (!Flag("soaViewOnly")) bad.Add("a live saved statement did not open view-only");
+            if (save.Visible) bad.Add("Save is shown on a saved statement");
+            if (!items.ReadOnly) bad.Add("the lines of a saved statement can be edited");
+            if (!Field<Label>("lblSoaViewOnly").Text.StartsWith("This statement is saved and locked. To correct it, cancel it")) bad.Add("lock text: " + Field<Label>("lblSoaViewOnly").Text);
+            typeof(StatementOfAccountView).GetMethod("SetFormVisibility", F)!.Invoke(view, new object[] { false });
+            typeof(StatementOfAccountView).GetMethod("OpenNewStatement", F)!.Invoke(view, null);
+            Pump(900);
+            if (Flag("soaViewOnly")) bad.Add("a new statement is still view-only");
             view.GoToStep(3); Pump(200);   // the statement form is a 3-step wizard: Save is on the last step
-            if (!save.Visible) bad.Add("Save is hidden on the last step of a statement that can be edited");
-            if (items.ReadOnly) bad.Add("the lines stayed read-only");
-            // (the client box stays locked while trips are on a statement, by the client lock; so check a box only view-only locks)
+            if (!save.Visible) bad.Add("Save is hidden on the last step of a new statement");
+            if (items.ReadOnly) bad.Add("the lines of a new statement stayed read-only");
             if (Field<TextBox>("txtPreparedBy").ReadOnly) bad.Add("the sign-off box stayed locked");
             host.Close();
             return string.Join("; ", bad);

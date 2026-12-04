@@ -86,8 +86,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             step2.Controls.Add(Gap());
             step2.Controls.Add(soaCardLines);
 
+            soaNotesBox = NotesOnPrintKit.Build("SoaNotes");
+            soaNotesCard = new Panel { Name = "pnlSoaNotesCard", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = AppTheme.Surface, Padding = new Padding(Dpi(24), Dpi(10), Dpi(24), Dpi(14)) };
+            soaNotesCard.Paint += (s, e) => { using var pen = new Pen(AppTheme.Border); e.Graphics.DrawRectangle(pen, 0, 0, soaNotesCard.Width - 1, soaNotesCard.Height - 1); };
+            soaNotesCard.Controls.Add(soaNotesBox.Host);
             var step3 = Step("pnlStep3SignSave");
             step3.Controls.Add(soaChecklist);
+            step3.Controls.Add(Gap());
+            step3.Controls.Add(soaNotesCard);
             step3.Controls.Add(Gap());
             step3.Controls.Add(soaHistoryCard!);
             step3.Controls.Add(Gap());

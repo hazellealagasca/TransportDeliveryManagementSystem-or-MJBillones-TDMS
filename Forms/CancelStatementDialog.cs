@@ -29,7 +29,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             root.Controls.Add(L($"Cancel Statement of Account {soaNumber}?", UITheme.CardHeaderFont, AppTheme.TextPrimary));
             root.Controls.Add(L($"{client} · {invoiceCount} service invoice{(invoiceCount == 1 ? "" : "s")} · ₱{total:N2}", new Font("Segoe UI", 9.75F), AppTheme.TextSecondary, 2));
             root.Controls.Add(L("What happens:\n• The statement is marked Cancelled. It is not erased: it stays in the list and the audit log.\n" +
-                                "• Its service invoices are not cancelled. They go back to \"Ready for a statement\" so you can put them on a new statement.\n" +
+                                "• Each trip report on it goes back to For Statement of Account, so you can put it on a new statement.\n" +
                                 "• You can't edit a cancelled statement. Make a new one instead.", new Font("Segoe UI", 9.25F), AppTheme.TextMuted, 8));
             root.Controls.Add(L("Why is it being cancelled? (required)", new Font("Segoe UI Semibold", 9.5F), AppTheme.TextPrimary, 10));
             txtReason = new TextBox { Multiline = true, Height = D(70), Width = D(520), MaxLength = 300, ScrollBars = ScrollBars.Vertical, PlaceholderText = "e.g. wrong client picked, period changed, an invoice was missing" };

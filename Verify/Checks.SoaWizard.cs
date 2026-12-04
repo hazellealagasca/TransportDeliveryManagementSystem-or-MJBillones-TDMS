@@ -151,18 +151,18 @@ public static partial class Checks
             var save = FieldOf<Button>(view, "btnSaveSoa")!; var clear = FieldOf<Button>(view, "btnClearForm")!;
             var next = SwGet<Button>(view, "btnNext"); var back = SwGet<Button>(view, "btnBack");
             bool CanJump(int n) => (bool)T.GetMethod("CanJumpToStep", SwF)!.Invoke(view, new object[] { n })!;
-            void Open(int id) { T.GetMethod("OpenEditStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! }); Pump(700); }
+            void Open(int id) { T.GetMethod("OpenStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! }); Pump(700); }
 
-            // a saved, editable statement: every step is clickable, Save only on the last one
+            // Dec 5: a saved live statement is locked too: it opens view-only on step 2, every step can be looked at, Save is never shown
             Open(openSoa);
-            if (view.CurrentWizardStep != 1) bad.Add("an opened statement starts on step " + view.CurrentWizardStep);
-            if (!CanJump(2) || !CanJump(3)) bad.Add("steps 2 / 3 are not clickable on a saved statement");
-            if (save.Visible || ClearShown(clear) || !next.Visible || back.Visible) bad.Add($"step 1 of a saved statement: save {save.Visible}, reset {ClearShown(clear)}, next {next.Visible}, back {back.Visible}");
-            view.GoToStep(3); Pump(200);
-            if (!save.Visible || next.Visible || ClearShown(clear)) bad.Add($"step 3 of a saved statement: save {save.Visible}, next {next.Visible}, reset {ClearShown(clear)}");
-            if (!CanJump(1) || !CanJump(2)) bad.Add("steps 1 / 2 are not clickable from step 3");
-            view.GoToStep(2); Pump(200);
-            if (save.Visible) bad.Add("Save is shown on step 2");
+            if (!(bool)T.GetField("soaViewOnly", SwF)!.GetValue(view)!) bad.Add("a saved live statement did not open view-only");
+            if (view.CurrentWizardStep != 2) bad.Add("an opened statement starts on step " + view.CurrentWizardStep + ", expected 2");
+            if (!CanJump(1) || !CanJump(3)) bad.Add("steps 1 / 3 are not clickable on a saved statement");
+            for (int s0 = 1; s0 <= 3; s0++)
+            {
+                view.GoToStep(s0); Pump(200);
+                if (save.Visible || ClearShown(clear)) bad.Add($"step {s0} of a saved statement: save {save.Visible}, reset {ClearShown(clear)}");
+            }
             T.GetMethod("SetFormVisibility", SwF)!.Invoke(view, new object[] { false }); Pump(300);
 
             // a paid statement: read-only, no Save on any step, Next never blocks
@@ -181,11 +181,11 @@ public static partial class Checks
             if (!FieldOf<DataGridView>(view, "gridItems")!.ReadOnly) bad.Add("the trip lines of a paid statement can be edited");
             if (boxes.Boxes.Count > before) bad.Add("a message box appeared on a paid statement: " + string.Join(" | ", boxes.Boxes.Skip(before)));
 
-            // back to an editable one: Save returns on the last step
+            // a NEW statement: Save is on the last step again
             T.GetMethod("SetFormVisibility", SwF)!.Invoke(view, new object[] { false }); Pump(300);
-            Open(openSoa);
+            T.GetMethod("OpenNewStatement", SwF)!.Invoke(view, null); Pump(500);
             view.GoToStep(3); Pump(200);
-            if (!save.Visible) bad.Add("Save did not come back on step 3 of an editable statement after a paid one");
+            if (!save.Visible) bad.Add("Save did not come back on step 3 of a new statement after a paid one");
             host.Close();
             return string.Join("; ", bad);
         });

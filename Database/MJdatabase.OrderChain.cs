@@ -131,6 +131,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             return map;
         }
 
+        /// <summary>Dec 5: dispatch ids that are a line of a cancelled statement (the trip gives its trip report back: For Statement of Account again unless a live statement holds it).</summary>
+        public static HashSet<int> GetCancelledSoaDeliveryIds()
+        {
+            var set = new HashSet<int>();
+            using var conn = new SqliteConnection(connectionString);
+            conn.Open();
+            using var c = conn.CreateCommand();
+            c.CommandText = @"SELECT DISTINCT x.DeliveryId FROM StatementOfAccountItems x
+                              JOIN StatementsOfAccount s ON s.Id = x.SoaId AND LOWER(COALESCE(s.Status,'')) = 'cancelled'
+                              WHERE COALESCE(x.DeliveryId,0) > 0";
+            using var r = c.ExecuteReader();
+            while (r.Read()) set.Add(r.GetInt32(0));
+            return set;
+        }
+
         /// <summary>Special trip id → where that special trip stands from trip report to receipt.</summary>
         public static Dictionary<int, OrderChain> GetOrderChainsBySpecialTrip() => LoadOrderChains().BySpecialTrip;
 

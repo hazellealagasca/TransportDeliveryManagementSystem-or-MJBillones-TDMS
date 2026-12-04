@@ -392,7 +392,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         ReturnedGCrates = p.Rg, ReturnedECrates = p.Re, ReturnedCrates = p.Rg + p.Re,
                         StoreManagerLastName = sp.LastName, StoreManagerFirstName = sp.FirstName, StoreManagerMiddleName = sp.MiddleName,
                         StoreManagerName = p.Mgr,
-                        Remarks = txtRemarks.Text.Trim(),
+                        Remarks = txtRemarks.Text.Trim(), ShowNotesOnPrint = chkTripRemarksOnPrint.Checked,
                         ReportDate = DateTime.Now,
                         TruckTimeIn = Fmt.Time(txtTruckTimeIn?.Text),
                         TruckTimeOut = Fmt.Time(txtTruckTimeOut?.Text),

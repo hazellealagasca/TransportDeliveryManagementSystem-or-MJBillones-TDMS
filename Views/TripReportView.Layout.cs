@@ -14,6 +14,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     /// </summary>
     public partial class TripReportView
     {
+        /// <summary>Dec 5: "Show notes / remarks on the print", right under the Remarks box (unticked by default).</summary>
+        private readonly CheckBox chkTripRemarksOnPrint = NotesOnPrintKit.MakeTick("chkTripRemarksOnPrint");
         private const int FormContentMaxWidth = 1100;
         private int Dpi(int v) => (int)Math.Round(v * DeviceDpi / 96f);
         private bool isEditingExistingReport = false;
@@ -38,7 +40,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblRem.TextAlign = ContentAlignment.BottomLeft;
             txtRemarks.Height = Dpi(64);
             txtRemarks.Font = new Font("Segoe UI", 10F);
-            lblRem.Visible = false; txtRemarks.Visible = false; // Nov 26: no QA / store remarks box on the trip report (an old report keeps its saved remarks)
+            // Dec 5: the Remarks box is back, at the bottom of the stores card, with the "Show notes / remarks on the print" tick right under it (unticked by default).
+            lblRem.Text = "Remarks (optional):"; lblRem.Visible = true; txtRemarks.Visible = true;
             foreach (var l in new[] { lblDelGCrate, lblDelECrate, lblRetGCrate, lblRetECrate })
             {
                 l.Font = new Font("Segoe UI Semibold", 9F);
@@ -108,7 +111,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // The delivered-crate totals (lblDeliveredCrateTotals) are the footer above the action bar, on every step (BuildTripCrateFooter).
             // Dec 4: no Plant gate & sign-off card. Step 1 is this one card: Truck time in / out on top, then the stores title, grid, times and names (remarks, if ever shown, at the bottom).
             var card2 = CreateSectionCard("1", "Stores, DRs & times", "Each store's arrival and departure time, who received it, its DR numbers and the empties that came back.",
-                pnlTruckTimes, pnlMultiDropInfo, tblTimes, tblManagerNames, lblRem, txtRemarks);
+                pnlTruckTimes, pnlMultiDropInfo, tblTimes, tblManagerNames, lblRem, txtRemarks, chkTripRemarksOnPrint);
             card2.Name = "pnlStep1Stores";
             // Dec 4: the form is 2 steps: 1 = the stores card; 2 = incident card then attachments card.
             _ = tblCrateTotals; // Nov 6 workflow: no delivered-crate totals or crate cards on the form (the values are still worked out)

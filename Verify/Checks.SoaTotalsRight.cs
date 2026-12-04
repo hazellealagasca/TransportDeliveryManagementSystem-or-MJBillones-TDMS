@@ -135,7 +135,7 @@ public static partial class Checks
             view.Dock = DockStyle.Fill; host.Controls.Add(view); host.Show();
             Pump(800);
             var T = typeof(StatementOfAccountView);
-            void Open(int id) => T.GetMethod("OpenEditStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
+            void Open(int id) => T.GetMethod("OpenStatement", SwF)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
             var btns = (Button[])T.GetField("soaBarButtons", SwF)!.GetValue(view)!;
             var bad = new List<string>();
             if (btns.Length != 6) return "expected 6 toolbar buttons, found " + btns.Length;

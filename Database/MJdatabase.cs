@@ -10408,6 +10408,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
 
         public static void SaveTripReport(TripReport tr)
+        {
+            SaveTripReportCore(tr);
+            SaveNotesOnPrint("TripReports", tr.Id, null, tr.ShowNotesOnPrint); // Dec 5: the print tick, saved with the report (its remarks are saved as always)
+        }
+
+        private static void SaveTripReportCore(TripReport tr)
 
         {
 
@@ -11133,6 +11139,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <param name="reviveCancelled">Only the special-trip flow passes true: a reopened special trip gets ITS OWN cancelled invoice back.</param>
         public static void SaveInvoice(Invoice inv, bool reviveCancelled = false, bool crossTypeConfirmed = false)
         {
+            SaveInvoiceCore(inv, reviveCancelled, crossTypeConfirmed);
+            SaveNotesOnPrint("Invoices", inv.Id, inv.Notes, inv.ShowNotesOnPrint); // Dec 5: the notes text and the print tick (null = left as saved)
+        }
+
+        private static void SaveInvoiceCore(Invoice inv, bool reviveCancelled, bool crossTypeConfirmed)
+        {
             EnsureNumberSchema(); EnsureSpecialTripColumns(); // before the write transaction: they may write
             // Nov 6 workflow: an invoice with no amount yet (no rate) is kept as a Draft instead of being refused.
             // Drafts can't go on a statement or be collected until they get their amount.
@@ -11677,6 +11689,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
 
         public static int SaveStatementOfAccount(StatementOfAccount soa, List<StatementOfAccountItem> items)
+        {
+            int id = SaveStatementOfAccountCore(soa, items);
+            SaveNotesOnPrint("StatementsOfAccount", id, soa.Notes, soa.ShowNotesOnPrint); // Dec 5: the notes text and the print tick, saved with the statement
+            return id;
+        }
+
+        private static int SaveStatementOfAccountCore(StatementOfAccount soa, List<StatementOfAccountItem> items)
 
         {
 

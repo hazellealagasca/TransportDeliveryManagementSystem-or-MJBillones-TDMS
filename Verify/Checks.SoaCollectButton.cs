@@ -19,7 +19,7 @@ public static partial class Checks
 
     private static void ScbOpen(StatementOfAccountView view, int soaId)
     {
-        typeof(StatementOfAccountView).GetMethod("OpenEditStatement", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(soaId)! });
+        typeof(StatementOfAccountView).GetMethod("OpenStatement", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.Invoke(view, new object[] { MJdatabase.GetStatementOfAccountById(soaId)! });
         Pump(900);
     }
 

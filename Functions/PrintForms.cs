@@ -61,6 +61,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ? details.Where(d => !(d.Label.StartsWith("Amount (freight") || d.Label.StartsWith("Fuel surcharge") || d.Label.StartsWith("Withholding tax (its") || d.Label.StartsWith("To collect (on"))).ToList()
                 : details.ToList();
             var def = RecordSheet(title, subtitle, list);
+            var invNotes = NotesFor("Invoices", inv.Id, inv.Notes, inv.ShowNotesOnPrint);
+            { var plain = def.Body; def.Body = opt => plain(opt) + NotesBlock(invNotes.Notes, invNotes.Show); }   // Dec 5: only when its tick is on and there is text
             if (block)
             {
                 var inner = def.Body;
@@ -171,6 +173,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ? new List<PrintChoice> { new("ref", "Trip reference"), new("completed", "Date completed", false), new("dest", "Destination"), new("inv", "SI No."), new("paid", "Amount paid") }
                 : new List<PrintChoice> { new("inv", "Invoice #"), new("amount", "Amount"), new("fuel", "Fuel surcharge"), new("wht", "Less: withholding tax"), new("net", "Total due"), new("paid", "Amount paid") };
             o.Signatures = new List<PrintSig> { new PrintSig("Received by", CurrentUserName, "Cashier / Collector", true), new PrintSig("Paid by", "", "Client representative", false) };
+            var rcNotes = NotesFor("CollectionReceipts", cr.Id, cr.Notes, cr.ShowNotesOnPrint);
             var def = new PrintFormDef { Key = o.FormKey, Name = special ? "Collection receipt (special trip)" : "Collection receipt", FileName = $"Receipt_{cr.ReceiptNumber}", Defaults = o };
             def.Body = opt =>
             {
@@ -224,7 +227,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     else
                         sb.Append(Summary(new[] { (special ? "Special trips paid" : "Invoices paid", paidInvs.Count.ToString()), ("Amount", Money(gross)), ("Fuel surcharge", Money(fuelSum)), ("Less: withholding tax", "- " + Money(whtSum)), ("Total due", Money(net)), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", new[] { "Total due" }, "Amount received", "Method / reference"));
                 }
-                sb.Append(FieldGrid(opt, 1, "remarks"));
+                if (opt.FOn("remarks")) sb.Append(NotesBlock(rcNotes.Notes, rcNotes.Show));   // Dec 5: follows the receipt's "Show notes / remarks on the print" tick
                 if (opt.FOn("atp") && !string.IsNullOrWhiteSpace(opt.F("atp"))) sb.Append($"<div style='margin-top:10px;font-size:.78em;text-align:center;color:#333'>{Multi(opt.F("atp"))}</div>");
                 return sb.ToString();
             };
@@ -326,6 +329,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 new PrintSig("Received by", soaSigned ? soa.ReceivedBy2 : "", "Accountant", true, !soaSigned || !string.IsNullOrWhiteSpace(soa.ReceivedBy2)),
                 new PrintSig("Approved by", OwnerName, "Owner", false, false)
             };
+            var soaNotes = NotesFor("StatementsOfAccount", soa.Id, soa.Notes, soa.ShowNotesOnPrint);
             var def = new PrintFormDef { Key = o.FormKey, Name = special ? "Statement of account (special trips)" : "Statement of account", FileName = $"SOA_{soa.SoaNumber}", Defaults = o };
             def.Body = opt =>
             {
@@ -431,6 +435,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         ("Total Sales + Fuel surcharge (VAT Inclusive)", totalSales.ToString("N2")), ("Less: VAT (12%)", vat.ToString("N2")), ("Amount: Net of VAT", netOfVat.ToString("N2")),
                         ("Less: Withholding Tax (2%)", "- " + wtax.ToString("N2")), ("Total amount due", "₱" + due.ToString("N2"))
                     }, "Computation"));
+                sb.Append(NotesBlock(soaNotes.Notes, soaNotes.Show));   // Dec 5: only when its "Show notes / remarks on the print" tick is on and there is text
                 if (opt.On("pay") && opt.FOn("pay_instr") && !string.IsNullOrWhiteSpace(opt.F("pay_instr"))) sb.Append($"<div class='note'><b>{Esc(opt.L("pay_instr"))}:</b> {Multi(opt.F("pay_instr"))}</div>");
                 return sb.ToString();
             };
@@ -611,7 +616,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 {
                     sb.Append(SectionTitle("Trip report"));
                     sb.Append(trip == null ? "<p class='empty'>No trip report filed yet.</p>"
-                        : $"<table class='kv'><tr><td class='k'>Report #</td><td class='v'>{Esc(trip.TripReportNumber)}</td><td class='k'>Report date</td><td class='v'>{D(trip.ReportDate)}</td></tr><tr><td class='k'>Store arrival</td><td class='v'>{Esc(Fmt.Time(trip.ArrivalTime))}</td><td class='k'>Store departure</td><td class='v'>{Esc(Fmt.Time(trip.DepartureTime))}</td></tr><tr><td class='k'>Received by</td><td class='v'>{Esc(trip.StoreManagerName)}</td><td class='k'>Delivered / returned</td><td class='v'>{trip.DeliveredCrates} / {trip.ReturnedCrates}</td></tr><tr><td class='k'>Remarks</td><td class='v' colspan='3'>{Multi(trip.Remarks)}</td></tr></table>");
+                        : $"<table class='kv'><tr><td class='k'>Report #</td><td class='v'>{Esc(trip.TripReportNumber)}</td><td class='k'>Report date</td><td class='v'>{D(trip.ReportDate)}</td></tr><tr><td class='k'>Store arrival</td><td class='v'>{Esc(Fmt.Time(trip.ArrivalTime))}</td><td class='k'>Store departure</td><td class='v'>{Esc(Fmt.Time(trip.DepartureTime))}</td></tr><tr><td class='k'>Received by</td><td class='v'>{Esc(trip.StoreManagerName)}</td><td class='k'>Delivered / returned</td><td class='v'>{trip.DeliveredCrates} / {trip.ReturnedCrates}</td></tr>{(NotesFor("TripReports", trip.Id, trip.Remarks, trip.ShowNotesOnPrint) is var dn && dn.Show && !string.IsNullOrWhiteSpace(dn.Notes) ? "<tr><td class='k'>Notes / Remarks</td><td class='v' colspan='3'>" + Multi(dn.Notes) + "</td></tr>" : "")}</table>");
                 }
                 if (opt.On("incident"))
                 {
@@ -805,6 +810,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             o.Columns = new List<PrintChoice> { new("no", "No."), new("code", "Store code"), new("store", "Store name & DR"), new("store_address", "Store address", false), new("in", "Store in"), new("out", "Store out"), new("rep", "Store representative"), new("le", "Loaded E-crates"), new("lg", "Loaded G-crates"), new("re", "Returned E-crates"), new("rg", "Returned G-crates"), new("remarks", "No. Drops") };
             o.Signatures = new List<PrintSig> { new PrintSig("Driver", d.DriverName, "Signature over printed name", true, false), new PrintSig("Checked by", "", "Plant checker", false, false) };
             if (!Features.On(Features.DeliveryRoutes)) o.Fields.RemoveAll(f => f.Key == "route");   // Nov 19: not offered while delivery routes are off
+            var trNotes = trip == null ? (Notes: "", Show: false) : NotesFor("TripReports", trip.Id, trip.Remarks, trip.ShowNotesOnPrint);
             var def = new PrintFormDef { Key = o.FormKey, Name = "Trip report", FileName = $"TripReport_{d.DispatchNumber}", Defaults = o };
             def.Body = opt =>
             {
@@ -832,7 +838,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                             + Cr("TOTAL LOADED", tle, tlg) + Cr("TOTAL RETURNED", tre, trg) + Cr("TOTAL CRATES (loaded + returned)", tle + tre, tlg + trg, true) + "</tbody></table>");
                     }
                 }
-                if (opt.On("remarks_box") && !string.IsNullOrWhiteSpace(opt.F("remarks"))) sb.Append(FieldGrid(opt, 1, "remarks"));
+                if (opt.On("remarks_box") && opt.FOn("remarks")) sb.Append(NotesBlock(trNotes.Notes, trNotes.Show));   // Dec 5: only when the report's "Show notes / remarks on the print" tick is on and there is text
                 if (opt.On("signoff")) { sb.Append(SectionTitle("Plant gate & sign-off")); sb.Append(FieldGrid(opt, 4, "time_in", "time_out", "dtr_approved", "return_checked", "dtr_prepared", "dr_prepared", "dr_checked", "guard")); }
                 return sb.ToString();
             };

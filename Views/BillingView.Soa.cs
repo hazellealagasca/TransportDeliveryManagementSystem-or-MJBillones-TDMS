@@ -321,7 +321,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var siWhy = MJdatabase.CheckSiNumber(invNum, 0);
                 if (siWhy != null) { ShowStepFor(txtInvoiceNumber); MessageBox.Show(FindForm(), siWhy, "Service Invoice No.", MessageBoxButtons.OK, MessageBoxIcon.Warning); FocusStep(txtInvoiceNumber); return; }
                 if (!BillPreparedByOk(out string signWhy)) { ShowStepFor(txtBillPreparedBy); MissingInput.Show(txtBillPreparedBy, signWhy, FindForm(), goTo: FocusStep); return; }
-                var inv = MJdatabase.SaveInvoiceForSoa(s.SoaId, invNum, billNumberGuard.CrossTypeConfirmed, txtBillPreparedBy.Text, txtBillReceivedBy1.Text, txtBillReceivedBy2.Text);
+                var inv = MJdatabase.SaveInvoiceForSoa(s.SoaId, invNum, billNumberGuard.CrossTypeConfirmed, txtBillPreparedBy.Text, txtBillReceivedBy1.Text, txtBillReceivedBy2.Text, DailyRules.CollapseSpaces(billNotes.Text.Text), billNotes.Tick.Checked);
                 BillAfterSave(inv.Id, inv.InvoiceNumber);
                 QuietBox.Show($"Service Invoice {inv.InvoiceNumber} was issued for statement {s.SoaNumber}: total amount due PHP {inv.NetAmount:N2}, 15-day credit terms.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ClearFields();

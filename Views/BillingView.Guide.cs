@@ -308,6 +308,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 billPaidLockApplied = true;
                 txtInvoiceNumber.ReadOnly = true;
+                if (billNotes != null) { billNotes.Text.ReadOnly = true; billNotes.Tick.Enabled = false; }   // Dec 5: locked like the rest (the saved tick still shows)
                 numTotalAmount.Enabled = false; numFuel.Enabled = false; SetClientLocked(true); cbDelivery.Enabled = false;
                 saveVisWanted = false; updateVisWanted = false;
                 btnSave.Visible = false; btnUpdate.Visible = false; btnSave.Enabled = false; btnUpdate.Enabled = false;
@@ -319,6 +320,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 billPaidLockApplied = false;
                 txtInvoiceNumber.ReadOnly = false;
+                if (billNotes != null) { billNotes.Text.ReadOnly = false; billNotes.Tick.Enabled = true; }
                 numTotalAmount.Enabled = true; numFuel.Enabled = true; SetClientLocked(false);
                 ApplySoaLock();
             }

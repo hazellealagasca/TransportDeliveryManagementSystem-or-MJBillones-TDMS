@@ -24,6 +24,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private Panel pnlSoaAdjust = null!;
         private Label lblSoaVariance = null!;
         private TextBox txtSoaAdjustReason = null!;
+        /// <summary>Dec 5: the optional Notes / remarks box and its "Show notes / remarks on the print" tick (step 3, Check & save).</summary>
+        private NotesOnPrintKit.Block soaNotesBox = null!;
+        private Panel soaNotesCard = null!;
         private RichLookup? clientLookup, addDispatchLookup;
         private readonly System.Windows.Forms.Timer soaGuideTimer = new System.Windows.Forms.Timer { Interval = 250 };
         private bool soaSaving;

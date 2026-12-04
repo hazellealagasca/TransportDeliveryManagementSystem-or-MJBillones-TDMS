@@ -95,7 +95,7 @@ public static partial class Checks
     }
 
     private const BindingFlags SoaF = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-    private static void Open(StatementOfAccountView v, int id) => typeof(StatementOfAccountView).GetMethod("OpenEditStatement", SoaF)!.Invoke(v, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
+    private static void Open(StatementOfAccountView v, int id) => typeof(StatementOfAccountView).GetMethod("OpenStatement", SoaF)!.Invoke(v, new object[] { MJdatabase.GetStatementOfAccountById(id)! });
     private static List<PaymentCheck> Checks_(StatementOfAccountView v) => (List<PaymentCheck>)typeof(StatementOfAccountView).GetMethod("ComputeSoaChecks", SoaF)!.Invoke(v, null)!;
     private static string Money(decimal x) => "₱" + x.ToString("N2");
 

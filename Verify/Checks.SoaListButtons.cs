@@ -142,21 +142,20 @@ public static partial class Checks
             if (ThemeManager.IsDark) return "theme is dark";
             var flow = P5Get<Control>(view, "pnlGridActionsFlow"); var bottom = P5Get<Control>(view, "pnlListActionsBar");
             var export = P5Get<Button>(view, "btnExportCsv"); var print = P5Get<Button>(view, "btnPrintOfficial");
-            var edit = SlFind(flow, "Edit statement"); var cancel = SlFind(flow, "Cancel statement");
+            var cancel = SlFind(flow, "Cancel statement");   // Dec 5: no Edit statement button any more (a saved statement is locked)
+            if (flow.Controls.Cast<Control>().OfType<Button>().Any(b => b.Text.Contains("Edit statement"))) bad.Add("an Edit statement button is still in the row");
             if (!export.Enabled) bad.Add("Export to CSV is disabled although the list has a statement");
             SbCheckLight(export, "Export to CSV", Color.White, bad);
-            SbCheckLight(edit, "Edit statement", Color.White, bad);
             SbCheckLight(print, "Print official SOA", Color.White, bad);
-            if (edit.BackColor.ToArgb() == Color.Black.ToArgb() || edit.BackColor.ToArgb() == AppTheme.TextPrimary.ToArgb()) bad.Add("Edit statement is still a filled block");
             // Cancel: danger, border-less
             if (cancel.BackColor.ToArgb() != AppTheme.DangerSoft.ToArgb() || cancel.ForeColor.ToArgb() != AppTheme.DangerText.ToArgb()) bad.Add($"Cancel statement is {Hex(cancel.BackColor)} / {Hex(cancel.ForeColor)}, want the danger colours");
             if (cancel.FlatAppearance.BorderSize != 0) bad.Add("Cancel statement has a border");
-            // order: Create, Export, Edit, Cancel; Cancel is the last button of the row and sits right of Edit and Export
+            // order: Create, Export, Cancel; Cancel is the last button of the row and sits right of Export
             var buttons = flow.Controls.Cast<Control>().OfType<Button>().ToList();
             if (buttons.Count == 0 || buttons[^1] != cancel) bad.Add("Cancel statement is not the last button of the row (last: " + buttons.LastOrDefault()?.Text + ")");
-            int iC = buttons.IndexOf(P5Get<Button>(view, "btnToggleForm")), iX = buttons.IndexOf(export), iE = buttons.IndexOf(edit);
-            if (!(iC == 0 && iC < iX && iX < iE && iE < buttons.IndexOf(cancel))) bad.Add("button order is " + string.Join(" | ", buttons.Select(b => b.Text)));
-            if (SlPos(view, cancel).X <= SlPos(view, edit).X || SlPos(view, cancel).X <= SlPos(view, export).X) bad.Add("Cancel statement is not right of Edit / Export");
+            int iC = buttons.IndexOf(P5Get<Button>(view, "btnToggleForm")), iX = buttons.IndexOf(export);
+            if (!(iC == 0 && iC < iX && iX < buttons.IndexOf(cancel))) bad.Add("button order is " + string.Join(" | ", buttons.Select(b => b.Text)));
+            if (SlPos(view, cancel).X <= SlPos(view, export).X) bad.Add("Cancel statement is not right of Export");
             // Print official SOA stays alone in the bottom bar
             if (!SlInTree(bottom, print)) bad.Add("Print official SOA is not in the bottom bar");
             var inBar = VisibleButtonsIn(bottom).ToList();
