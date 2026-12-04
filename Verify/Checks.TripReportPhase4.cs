@@ -52,7 +52,7 @@ public static partial class Checks
         return id;
     }
 
-    /// <summary>Opens a new report, picks the dispatch, types the store times / receivers / DRs, the gate times and the sign-off names.</summary>
+    /// <summary>Opens a new report, picks the dispatch, types the store times / receivers / DRs, the gate times.</summary>
     private static void P4Fill(TripReportView view, string number, string[] ins, string[] outs, string gateIn, string gateOut)
     {
         typeof(TripReportView).GetMethod("OpenNewTripReport", NonPub)!.Invoke(view, null);
@@ -70,7 +70,6 @@ public static partial class Checks
         typeof(TripReportView).GetMethod("RecalculateTotalsFromStoreGrid", NonPub)!.Invoke(view, null);
         FieldOf<TextBox>(view, "txtTruckTimeIn")!.Text = gateIn;
         FieldOf<TextBox>(view, "txtTruckTimeOut")!.Text = gateOut;
-        foreach (var nm in new[] { "txtDtrApprovedBy", "txtDtrPreparedBy", "txtDrPreparedBy", "txtDrCheckedBy", "txtGuardName" }) FieldOf<TextBox>(view, nm)!.Text = "Maria Santos";
     }
 
     private static void P4Save(TripReportView view)

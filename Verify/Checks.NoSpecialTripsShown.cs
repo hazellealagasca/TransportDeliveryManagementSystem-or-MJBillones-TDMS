@@ -48,7 +48,10 @@ public static partial class Checks
         if (!Code("Views", "AuditTrailView.cs").Contains("ModuleNames[\"SpecialTrips\"]")) problems.Add("AuditTrailView Area filter does not drop Special trips");
 
         // Statement waiting list and invoice picker: special rows only behind the gate.
-        if (!Regex.IsMatch(Code("Functions", "StatementReadyPanel.cs"), @"Features\.On\(Features\.SpecialTrips\)[^;]*\s*all\.AddRange")) problems.Add("StatementReadyPanel lists special trips without the gate");
+        // Passes when the panel has no special-trip source at all, or when it is gated.
+        string srp = Code("Functions", "StatementReadyPanel.cs");
+        if (Regex.IsMatch(srp, "special", RegexOptions.IgnoreCase)
+            && !Regex.IsMatch(srp, @"Features\.On\(Features\.SpecialTrips\)[^;]*\s*all\.AddRange")) problems.Add("StatementReadyPanel lists special trips without the gate");
         if (!Code("Views", "BillingView.cs").Contains("Features.On(Features.SpecialTrips)) completedDeliveries.AddRange(SpecialTripsToInvoice())")) problems.Add("BillingView lists special trips to invoice without the gate");
 
         return string.Join("; ", problems);

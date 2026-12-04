@@ -10,15 +10,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 {
     /// <summary>
     /// The New / open Trip Report form on the shared <see cref="FormWizard"/> (same header, footer and Next rules as New Dispatch Order and the Collection Receipt):
-    /// Nov 26: always 2 steps. 1 Plant gate, sign-off, stores &amp; DRs (the plant gate card, then the stores card), 2 Incident / Damage Report, then Attachments, &amp; save.
+    /// Dec 4: always 2 steps. 1 Stores, DRs &amp; times (the stores card with Truck time in / out on top; no plant gate &amp; sign-off card), 2 Incident / Damage Report, then Attachments, &amp; save.
     /// While <see cref="Features.TripIncidents"/> is off step 2 is "Attachments &amp; save": the incident card is hidden inside it, Save is still on step 2.
     /// The dispatch banner / overview card stays above the steps and the delivered-crate totals sit above the action bar on every step.
     /// Every field, handler, check and save is the existing one: this file only groups them into steps and navigates.
     /// </summary>
     public partial class TripReportView
     {
-        private static readonly string[] TripStepNames3 = { "Plant gate, sign-off, stores & DRs", "Incident / Damage Report & save" };   // incident switch on
-        private static readonly string[] TripStepNames2 = { "Plant gate, sign-off, stores & DRs", "Attachments & save" };   // incident switch off
+        private static readonly string[] TripStepNames3 = { "Stores, DRs & times", "Incident / Damage Report & save" };   // incident switch on
+        private static readonly string[] TripStepNames2 = { "Stores, DRs & times", "Attachments & save" };   // incident switch off
 
         private FormWizard? wizard;
         private Panel? pnlStepGateStores, pnlStepIncidentAttach, cardAttachments, incidentAttachSpacer, tripHeaderHost, pnlTripCrateFooter;
@@ -72,7 +72,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Next on step 1: the form's own messages for the fields of that step (the same checks Save runs).</summary>
         private bool ValidateTripStep(int step)
         {
-            // Nov 26: problems are listed (and the cursor goes) in on-screen order: the Plant gate & sign-off box comes before the stores on step 1
+            // Dec 4: problems are listed (and the cursor goes) in the order the checks run: the truck times (top of the stores card) first, then the stores
             var found = new List<(string Message, Control? Field)>();
             void Add(string m, Control? f) => found.Add((m, f));
             ValidationHelper.ClearErrors(pnlFormBody);
@@ -97,9 +97,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (StepOfControl(field) == step) Add(message, field);
                 else ValidationHelper.ApplyValidationState(field, true, "");   // a later step's field is not marked yet
             }
-            var plantGate = pnlFormBody.Controls.Find("pnlPlantGateCard", true).FirstOrDefault();
-            bool InPlantGate(Control? c) { for (var p = c; p != null; p = p.Parent) if (p == plantGate) return true; return false; }
-            var ordered = found.Select((x, i) => (x, i)).OrderBy(t => InPlantGate(t.x.Field) ? 0 : 1).ThenBy(t => t.i).Select(t => t.x).ToList();
+            var ordered = found;
             return ShowFormProblems(ordered.Select(x => x.Message).ToList(), ordered.Select(x => x.Field).FirstOrDefault(c => c != null));
         }
 

@@ -15,10 +15,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 list.Add(("Store arrival time is required: type the In time for the stores.", timeField(txtArrivalTime)));
             if (string.IsNullOrWhiteSpace(txtDepartureTime.Text))
                 list.Add(("Store departure time is required: type the Out time for the stores.", timeField(txtDepartureTime)));
-            void need(TextBox? t, string name)
-            {
-                if (t != null && t.Visible && string.IsNullOrWhiteSpace(t.Text)) list.Add(($"{name} is required.", t));
-            }
             if (gridStores != null)
             {
                 gridStores.EndEdit();
@@ -100,13 +96,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (MissingCratesNeedIncident(out int missingCrates, out var missingStores))
                 list.Add(($"{missingCrates:N0} crate(s) are missing (returned fewer than delivered: {string.Join(", ", missingStores.Take(6))}{(missingStores.Count > 6 ? ", …" : "")}). Answer Yes under 'Any damaged or missing crates?' in step 2 Incident / Damage Report and add the incident.", (Control?)rbIncYes ?? gridStores!));
             IncidentChecks(list);   // step 3: Yes needs at least one incident
-            foreach (var (tb, nm) in SignOffBoxes())
-                if (tb != null && !string.IsNullOrWhiteSpace(tb.Text) && !SecurityHelper.IsValidName(tb.Text.Trim())) list.Add(($"{nm} must be a name (letters only).", tb));
-            need(txtGuardName, "Guard name & sign");
-            need(txtDtrApprovedBy, "DTR \"Approved by\"");
-            need(txtDtrPreparedBy, "DTR \"Prepared by\"");
-            need(txtDrPreparedBy, "DR \"Prepared by\"");
-            need(txtDrCheckedBy, "DR \"Checked by\"");
+            // Dec 4: the six sign-off name boxes are hidden and no longer required or checked (their saved values are kept).
             foreach (var (_, field) in list) ValidationHelper.ApplyValidationState(field, false, "Required.");
             return list;
         }

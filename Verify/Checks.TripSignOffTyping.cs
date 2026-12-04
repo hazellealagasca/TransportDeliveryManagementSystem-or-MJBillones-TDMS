@@ -76,7 +76,7 @@ public static partial class Checks
                 }
                 // a failed Next / Save with everything blank: every empty box is tinted
                 view.TryNextStep(); Pump(400);
-                var names = new[] { "txtTruckTimeIn", "txtTruckTimeOut", "txtDtrApprovedBy", "txtReturnCheckedBy", "txtDtrPreparedBy", "txtDrPreparedBy", "txtDrCheckedBy", "txtGuardName" };
+                var names = new[] { "txtTruckTimeIn", "txtTruckTimeOut" };   // Dec 4: the six sign-off name boxes are hidden
                 int marked = 0;
                 foreach (var n in names)
                 {
@@ -92,7 +92,7 @@ public static partial class Checks
                     if (timeBox ? tb.Text.Length == 0 : tb.Text != probe) bad.Add($"{n}: typed '{probe}' but the box holds '{tb.Text}' (marked={pink})");
                     if (MissingInput.IsMarked(tb)) bad.Add(n + ": still tinted after typing");
                 }
-                if (marked < 4) bad.Add("expected the blank sign-off boxes to be marked after Next, only " + marked);
+                if (marked < 2) bad.Add("expected the blank truck time boxes to be marked after Next, only " + marked);
                 host.Close();
             }
             finally { UiZoom.Set(1f); UiZoom.PersistToDisk = true; }

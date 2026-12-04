@@ -393,19 +393,18 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Margin = new Padding(0)
             };
 
+            // Dec 4: the six sign-off name boxes are hidden (kept for saved data and the print); the Truck time in / out boxes sit at the top of the stores card.
             tblFooter = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 8,
-                RowCount = 4, // Nov 26: rows 3-4 are used only when one row of eight is too narrow (bigger display size)
+                ColumnCount = 6,
+                RowCount = 2,
                 BackColor = AppTheme.Surface
             };
-            for (int i = 0; i < 8; i++) tblFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5F));
+            for (int i = 0; i < 6; i++) tblFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
             tblFooter.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(22)));
             tblFooter.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(40)));
-            tblFooter.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(22)));
-            tblFooter.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(40)));
-            Label MakeLbl(string t) { var l = new Label { Text = t, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft, Font = new Font("Segoe UI Semibold", 9F), ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 0, Dpi(12), Dpi(2)) }; plantGateLabels.Add(l); return l; }
+            Label MakeLbl(string t) => new Label { Text = t, Dock = DockStyle.Fill, TextAlign = ContentAlignment.BottomLeft, Font = new Font("Segoe UI Semibold", 9F), ForeColor = AppTheme.TextSecondary, Margin = new Padding(0, 0, Dpi(12), Dpi(2)) };
             TextBox MakeTxt(string def) => new TextBox { Text = def, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10F), Margin = new Padding(0, Dpi(2), Dpi(12), Dpi(6)) };
             txtTruckTimeIn = MakeTxt("");
             txtTruckTimeOut = MakeTxt("");
@@ -418,67 +417,38 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtDrCheckedBy = MakeTxt("");
             txtGuardName = MakeTxt("");
 
-            tblFooter.Controls.Add(MakeLbl("Truck time in"), 0, 0);
-            tblFooter.Controls.Add(MakeLbl("Truck time out"), 1, 0);
-            tblFooter.Controls.Add(MakeLbl("DTR approved by"), 2, 0);
-            tblFooter.Controls.Add(MakeLbl("Return checked by"), 3, 0);
-            tblFooter.Controls.Add(txtTruckTimeIn, 0, 1);
-            tblFooter.Controls.Add(txtTruckTimeOut, 1, 1);
-            tblFooter.Controls.Add(txtDtrApprovedBy, 2, 1);
-            tblFooter.Controls.Add(txtReturnCheckedBy, 3, 1);
-
-            tblFooter.Controls.Add(MakeLbl("DTR prepared by"), 4, 0);
-            tblFooter.Controls.Add(MakeLbl("DR prepared by"), 5, 0);
-            tblFooter.Controls.Add(MakeLbl("DR checked by"), 6, 0);
-            tblFooter.Controls.Add(MakeLbl("Guard name & sign"), 7, 0);
-            tblFooter.Controls.Add(txtDtrPreparedBy, 4, 1);
-            tblFooter.Controls.Add(txtDrPreparedBy, 5, 1);
-            tblFooter.Controls.Add(txtDrCheckedBy, 6, 1);
-            tblFooter.Controls.Add(txtGuardName, 7, 1);
-
+            var signOff = new (string Caption, TextBox Box)[]
+            {
+                ("DTR approved by", txtDtrApprovedBy), ("Return checked by", txtReturnCheckedBy), ("DTR prepared by", txtDtrPreparedBy),
+                ("DR prepared by", txtDrPreparedBy), ("DR checked by", txtDrCheckedBy), ("Guard name & sign", txtGuardName)
+            };
+            for (int i = 0; i < signOff.Length; i++)
+            {
+                tblFooter.Controls.Add(MakeLbl(signOff[i].Caption), i, 0);
+                tblFooter.Controls.Add(signOff[i].Box, i, 1);
+            }
+            pnlTripFooter.Height = Dpi(62);
             pnlTripFooter.Controls.Add(tblFooter);
-            tblFooter.SizeChanged += (s, e) => ReflowPlantGate();
-            UiZoom.OnApplied(this, "tripPlantGate", ReflowPlantGate);
+            pnlTripFooter.Visible = false;   // on no card: never shown
+
+            // The two truck times: one row, label above field, at the top of the stores card.
+            pnlTruckTimes = new Panel { Name = "pnlTruckTimes", Dock = DockStyle.Top, Height = Dpi(62), BackColor = AppTheme.Surface, Padding = new Padding(0), Margin = new Padding(0) };
+            var tblTruckTimes = new TableLayoutPanel { Name = "tblTruckTimes", Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, BackColor = AppTheme.Surface };
+            tblTruckTimes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tblTruckTimes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+            tblTruckTimes.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tblTruckTimes.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(22)));
+            tblTruckTimes.RowStyles.Add(new RowStyle(SizeType.Absolute, Dpi(40)));
+            tblTruckTimes.Controls.Add(MakeLbl("Truck time in"), 0, 0);
+            tblTruckTimes.Controls.Add(MakeLbl("Truck time out"), 1, 0);
+            tblTruckTimes.Controls.Add(txtTruckTimeIn, 0, 1);
+            tblTruckTimes.Controls.Add(txtTruckTimeOut, 1, 1);
+            pnlTruckTimes.Controls.Add(tblTruckTimes);
             BuildTripReportCards();
         }
 
         private TableLayoutPanel? tblFooter;
-        private readonly List<Label> plantGateLabels = new();
-        private bool plantGateTwoRows, reflowingPlantGate;
-        /// <summary>
-        /// Nov 26: the eight plant-gate fields sit on one row; when a caption no longer fits its column (a bigger display size or a narrow window)
-        /// they move to two rows of four, and back when there is room again. The panel's height follows the rows in use.
-        /// </summary>
-        private void ReflowPlantGate()
-        {
-            if (tblFooter == null || reflowingPlantGate || tblFooter.Width <= 0) return;
-            reflowingPlantGate = true;
-            try
-            {
-                int colW = tblFooter.ClientSize.Width / 8;
-                bool tooNarrow = plantGateLabels.Any(l => TextRenderer.MeasureText(l.Text, l.Font).Width + l.Margin.Horizontal > colW);
-                if (tooNarrow != plantGateTwoRows)
-                {
-                    tblFooter.SuspendLayout();
-                    foreach (Control c in tblFooter.Controls.Cast<Control>().ToList())
-                    {
-                        var p = tblFooter.GetPositionFromControl(c);
-                        if (tooNarrow && p.Column >= 4) tblFooter.SetCellPosition(c, new TableLayoutPanelCellPosition(p.Column - 4, p.Row + 2));
-                        else if (!tooNarrow && p.Row >= 2) tblFooter.SetCellPosition(c, new TableLayoutPanelCellPosition(p.Column + 4, p.Row - 2));
-                    }
-                    for (int i = 0; i < 8; i++)
-                        tblFooter.ColumnStyles[i] = new ColumnStyle(SizeType.Percent, tooNarrow ? (i < 4 ? 25F : 0F) : 12.5F);
-                    plantGateTwoRows = tooNarrow;
-                    tblFooter.ResumeLayout(true);
-                }
-                int rows = plantGateTwoRows ? 4 : 2;
-                int h = 0;
-                for (int i = 0; i < rows && i < tblFooter.RowStyles.Count; i++) h += (int)tblFooter.RowStyles[i].Height;
-                if (h > 0 && pnlTripFooter.Height != h) pnlTripFooter.Height = h;
-            }
-            catch (Exception ex) { ErrLog.Swallowed(ex); }
-            finally { reflowingPlantGate = false; }
-        }
+        private Panel? pnlTruckTimes;
         private void SizeStoreTable(int rowCount)
         {
             if (pnlMultiDropInfo == null || gridStores == null) return;

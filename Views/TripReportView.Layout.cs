@@ -106,36 +106,32 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             };
             UpdateDeliveredCrateTotals();
             // The delivered-crate totals (lblDeliveredCrateTotals) are the footer above the action bar, on every step (BuildTripCrateFooter).
-            var card2 = CreateSectionCard("2", "Stores, DRs & times", "Each store's arrival and departure time, who received it, its DR numbers and the empties that came back.",
-                pnlMultiDropInfo, tblTimes, tblManagerNames);
+            // Dec 4: no Plant gate & sign-off card. Step 1 is this one card: Truck time in / out on top, then the stores title, grid, times and names (remarks, if ever shown, at the bottom).
+            var card2 = CreateSectionCard("1", "Stores, DRs & times", "Each store's arrival and departure time, who received it, its DR numbers and the empties that came back.",
+                pnlTruckTimes, pnlMultiDropInfo, tblTimes, tblManagerNames, lblRem, txtRemarks);
             card2.Name = "pnlStep1Stores";
-            // Nov 26: the form is 2 steps: 1 = plant gate card then this stores card; 2 = incident card then attachments card.
+            // Dec 4: the form is 2 steps: 1 = the stores card; 2 = incident card then attachments card.
             _ = tblCrateTotals; // Nov 6 workflow: no delivered-crate totals or crate cards on the form (the values are still worked out)
             // Nov 6 workflow: crew pay is internal and is recorded in Resources → Crew Trip History, not on the trip report.
-            var card4 = CreateSectionCard("1", "Plant gate & sign-off", "Truck times at the plant and the people who signed.",
-                pnlTripFooter, lblRem, txtRemarks);
             tripAttachments = new AttachmentPanel("Proof of delivery (POD)") { Height = Dpi(170) }; // Nov 26: was 250 (step 2 fits one screen)
             tripAttachments.AttachmentsChanged += (s, e) => FilterGridData();
-            // Nov 26: Attachments sit under the incident card on step 2; the badge is "4" with the incident card and "3" without it (read at paint time).
-            var card5 = CreateSectionCard(() => IncidentStepOn ? "4" : "3", "Attachments", "Proof of delivery, receipts, trip sheets and photos for this trip. Drop files in or click Add.", tripAttachments);
-            cardIncident = CreateSectionCard("3", "Incident / Damage Report", "Any damaged or missing crates on this trip? Kept for reference only: it never reaches a statement, invoice or receipt.", BuildIncidentStep());
+            // Dec 4: Attachments sit under the incident card on step 2; the badge is "3" with the incident card and "2" without it (read at paint time).
+            var card5 = CreateSectionCard(() => IncidentStepOn ? "3" : "2", "Attachments", "Proof of delivery, receipts, trip sheets and photos for this trip. Drop files in or click Add.", tripAttachments);
+            cardIncident = CreateSectionCard("2", "Incident / Damage Report", "Any damaged or missing crates on this trip? Kept for reference only: it never reaches a statement, invoice or receipt.", BuildIncidentStep());
             Features.Bind(this, ApplyIncidentFeature, Features.TripIncidents);
             cardIncident.Name = "pnlIncidentCard";
-            card4.Name = "pnlPlantGateCard";
             card5.Name = "pnlAttachmentsCard";
             cardAttachments = card5;
-            // Nov 26: step 1 holds the plant gate card, then the stores card; step 2 holds the incident card, then the attachments card (Dock Top: the last one added is the top one).
+            // Dec 4: step 1 holds the stores card only; step 2 holds the incident card, then the attachments card (Dock Top: the last one added is the top one).
             pnlStepGateStores = new Panel { Name = "pnlStep1GateAndStores", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = AppTheme.Canvas, Margin = new Padding(0) };
             pnlStepGateStores.Controls.Add(card2);
-            pnlStepGateStores.Controls.Add(CreateSectionSpacer());
-            pnlStepGateStores.Controls.Add(card4);
             incidentAttachSpacer = CreateSectionSpacer();
             pnlStepIncidentAttach = new Panel { Name = "pnlStep2IncidentAndAttachments", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = AppTheme.Canvas, Margin = new Padding(0) };
             pnlStepIncidentAttach.Controls.Add(card5);
             pnlStepIncidentAttach.Controls.Add(incidentAttachSpacer);
             pnlStepIncidentAttach.Controls.Add(cardIncident);
             // Top to bottom: dispatch card (banner, overview), step header, then the one step shown (FormWizard, see BuildTripWizard):
-            // step 1 = Plant gate & sign-off, Stores, DRs & times; step 2 = Incident / Damage Report, Attachments (Nov 26).
+            // step 1 = Stores, DRs & times (Truck time in / out on top); step 2 = Incident / Damage Report, Attachments (Nov 26).
             tripHeaderHost = new Panel { Name = "pnlTripStepHeaderHost", Dock = DockStyle.Top, Height = Dpi(64), BackColor = AppTheme.Canvas, Margin = new Padding(0) };
             pnlFormBody.Controls.Add(pnlStepIncidentAttach);
             pnlFormBody.Controls.Add(pnlStepGateStores);

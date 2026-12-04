@@ -7,7 +7,7 @@ namespace TDMS.Verify;
 
 /// <summary>
 /// The Trip Report form is on the shared FormWizard (same header, footer, Next and header rules as New Dispatch Order and the Collection Receipt):
-/// Nov 26: always 2 steps. 1 Plant gate, sign-off, stores &amp; DRs (plant gate card above the stores card), 2 Incident / Damage Report above Attachments, &amp; save (while the trip-incident switch is off step 2 is Attachments &amp; save with the incident card hidden).
+/// Nov 26: always 2 steps. 1 Stores, DRs &amp; times (the stores card, Truck time in / out on top; Dec 4: no plant gate card), 2 Incident / Damage Report above Attachments, &amp; save (while the trip-incident switch is off step 2 is Attachments &amp; save with the incident card hidden).
 /// The dispatch banner stays above the steps and the crate totals above the action bar on every step.
 /// </summary>
 public static partial class Checks
@@ -41,7 +41,7 @@ public static partial class Checks
             T.GetMethod("OpenNewTripReport", NonPub)!.Invoke(view, null); Pump(500);
             PickMain(view, no);
             var p1 = TwPanel(view, "pnlStep1GateAndStores"); var p2 = TwPanel(view, "pnlStep2IncidentAndAttachments");
-            var pGate = TwPanel(view, "pnlPlantGateCard"); var pStores = TwPanel(view, "pnlStep1Stores"); var pInc = TwPanel(view, "pnlIncidentCard"); var pAtt = TwPanel(view, "pnlAttachmentsCard");
+            var pStores = TwPanel(view, "pnlStep1Stores"); var pInc = TwPanel(view, "pnlIncidentCard"); var pAtt = TwPanel(view, "pnlAttachmentsCard");
             var panels = new[] { p1, p2 };
             var save = FieldOf<Button>(view, "btnSave")!; var update = FieldOf<Button>(view, "btnUpdate")!; var issue = FieldOf<Button>(view, "btnIssueExisting")!;
             var draft = FieldOf<Button>(view, "btnSaveDraft")!; var clear = FieldOf<Button>(view, "btnClear")!;
@@ -65,12 +65,12 @@ public static partial class Checks
             // one implementation: the shared header, none of the old custom bar
             if (P4Walk(view).Any(c => c.GetType().Name == "TripStepper")) bad.Add("the old TripStepper bar is still on the form");
             if (view.WizardStepCount != 2) bad.Add("step count " + view.WizardStepCount);
-            // Nov 26: step 1 = plant gate card above the stores card; step 2 = incident card above the attachments card
-            if (!TwInside(pGate, p1) || !TwInside(pStores, p1)) bad.Add("the plant gate / stores cards are not on step 1");
+            // Dec 4: step 1 = the stores card (truck times on top); step 2 = incident card above the attachments card
+            if (!TwInside(pStores, p1)) bad.Add("the stores card is not on step 1");
+            if (view.Controls.Find("pnlPlantGateCard", true).Length != 0) bad.Add("the plant gate card still exists");
             if (!TwInside(pInc, p2) || !TwInside(pAtt, p2)) bad.Add("the incident / attachments cards are not on step 2");
-            if (pGate.Top >= pStores.Top) bad.Add($"the plant gate card (top {pGate.Top}) is not above the stores card (top {pStores.Top})");
             if (!TwInside(FieldOf<DataGridView>(view, "gridStores")!, pStores)) bad.Add("the stores table is not in the stores card");
-            if (!TwInside(FieldOf<TextBox>(view, "txtTruckTimeIn")!, pGate) || !TwInside(FieldOf<TextBox>(view, "txtGuardName")!, pGate) || !TwInside(FieldOf<TextBox>(view, "txtRemarks")!, pGate)) bad.Add("the plant gate / sign-off fields are not in the plant gate card");
+            if (!TwInside(FieldOf<TextBox>(view, "txtTruckTimeIn")!, pStores) || !TwInside(FieldOf<TextBox>(view, "txtTruckTimeOut")!, pStores)) bad.Add("the truck times are not in the stores card");
             if (!P4Walk(pAtt).Any(c => c.GetType().Name == "AttachmentPanel")) bad.Add("the attachments are not in the attachments card");
             if (!TwInside(FieldOf<RadioButton>(view, "rbIncYes")!, pInc)) bad.Add("the incident question is not in the incident card");
             if (TwInside(banner, p1) || TwInside(banner, p2)) bad.Add("the dispatch banner sits inside a step");
@@ -80,15 +80,14 @@ public static partial class Checks
             if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2)) bad.Add("step 2 is clickable on a new report");
 
-            // Next on step 1 with nothing typed: stays, with the form's own messages for the plant gate AND the stores
+            // Next on step 1 with nothing typed: stays, with the form's own messages for the truck times AND the stores
             before = boxes.Boxes.Count;
             if (view.TryNextStep()) bad.Add("Next passed step 1 with nothing typed");
             Pump(200);
             Expect(1, "Next with step 1 empty");
             if (!Said("Time in is required") || !Said("DR (delivery receipt) number is required")) bad.Add("step 1 Next did not show the time-in / DR messages: " + AllSaid());
-            if (!Said("Truck time in (plant gate) is required") || !Said("Guard name & sign is required")) bad.Add("step 1 Next did not show the plant gate / sign-off messages: " + AllSaid());
+            if (!Said("Truck time in (plant gate) is required") || Said("Guard name")) bad.Add("step 1 Next messages wrong for the truck times / sign-off names: " + AllSaid());
             FieldOf<TextBox>(view, "txtTruckTimeIn")!.Text = "7:30 PM"; FieldOf<TextBox>(view, "txtTruckTimeOut")!.Text = "8:00 PM";
-            foreach (var nm in new[] { "txtDtrApprovedBy", "txtDtrPreparedBy", "txtDrPreparedBy", "txtDrCheckedBy", "txtGuardName" }) FieldOf<TextBox>(view, nm)!.Text = "Maria Santos";
             Pump(100);
 
             // a store whose time out is before its time in
@@ -149,8 +148,8 @@ public static partial class Checks
             // anything focusing a control jumps to its step first
             T.GetMethod("ShowStepFor", NonPub)!.Invoke(view, new object?[] { FieldOf<RadioButton>(view, "rbIncYes") }); Pump(100);
             Expect(2, "ShowStepFor(incident answer)");
-            T.GetMethod("ShowStepFor", NonPub)!.Invoke(view, new object?[] { FieldOf<TextBox>(view, "txtGuardName") }); Pump(100);
-            Expect(1, "ShowStepFor(guard name)");
+            T.GetMethod("ShowStepFor", NonPub)!.Invoke(view, new object?[] { FieldOf<TextBox>(view, "txtTruckTimeIn") }); Pump(100);
+            Expect(1, "ShowStepFor(truck time in)");
             view.GoToStep(2); Pump(100);
 
             // answering the incident (step 2) lets Save finish the report (Draft vs finished is unchanged: this is the finished one)
@@ -256,7 +255,7 @@ public static partial class Checks
                 Features.Set(Features.TripIncidents, false, "Incident report in trip reports");
                 Pump(300);
                 if (view.WizardStepCount != 2) bad.Add("the switch off left " + view.WizardStepCount + " steps");
-                if (StepName(1) != "Plant gate, sign-off, stores & DRs" || StepName(2) != "Attachments & save") bad.Add("step names with the switch off: '" + StepName(1) + "' / '" + StepName(2) + "'");
+                if (StepName(1) != "Stores, DRs & times" || StepName(2) != "Attachments & save") bad.Add("step names with the switch off: '" + StepName(1) + "' / '" + StepName(2) + "'");
                 view.GoToStep(2); Pump(200);
                 if (view.CurrentWizardStep != 2) bad.Add("step 2 not reached");
                 if (!save.Visible || next.Visible) bad.Add($"step 2 with the switch off: save {save.Visible}, next {next.Visible}");
