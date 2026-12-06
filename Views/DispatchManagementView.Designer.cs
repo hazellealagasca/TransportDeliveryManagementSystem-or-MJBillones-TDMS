@@ -218,8 +218,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             dtpDispatchDate.Size = new Size(195, 25);
             dtpDispatchDate.TabIndex = 2;
 
-            pnlTimeRow.Controls.Add(cbDepartureTime);
             pnlTimeRow.Controls.Add(btnPickAnalogTime);
+            pnlTimeRow.Controls.Add(cbDepartureTime);
             pnlTimeRow.Dock = DockStyle.Fill;
             pnlTimeRow.Location = new Point(199, 20);
             pnlTimeRow.Margin = new Padding(2, 0, 0, 0);
@@ -238,12 +238,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbDepartureTime.Text = "";
 
             btnPickAnalogTime.Cursor = Cursors.Hand;
-            btnPickAnalogTime.Dock = DockStyle.Right;
+            btnPickAnalogTime.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             btnPickAnalogTime.Font = Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.UITheme.ButtonFont("Segoe UI");
-            btnPickAnalogTime.Location = new Point(165, 0);
+            btnPickAnalogTime.Location = new Point(169, 1);
             btnPickAnalogTime.Margin = new Padding(0);
             btnPickAnalogTime.Name = "btnPickAnalogTime";
-            btnPickAnalogTime.Size = new Size(30, 26);
+            btnPickAnalogTime.Size = new Size(24, 24);
             btnPickAnalogTime.TabIndex = 1;
             btnPickAnalogTime.Text = "🕒";
             btnPickAnalogTime.UseVisualStyleBackColor = true;
@@ -264,7 +264,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             cbStatus.Font = new Font("Segoe UI", 9F);
             cbStatus.FormattingEnabled = true;
-            cbStatus.Items.AddRange(new object[] { "Scheduled", "In Transit", "Completed", "Cancelled" });
+            cbStatus.Items.AddRange(new object[] { "Scheduled", "In Transit", "Cancelled" });
             cbStatus.Location = new Point(14, 596);
             cbStatus.Margin = new Padding(0, 0, 0, 2);
             cbStatus.Name = "cbStatus";

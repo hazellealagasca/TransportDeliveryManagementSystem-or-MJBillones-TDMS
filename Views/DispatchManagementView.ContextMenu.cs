@@ -57,7 +57,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private int FirstVisibleColumnIndex() => gridDispatch.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).OrderBy(c => c.DisplayIndex).Select(c => c.Index).DefaultIfEmpty(-1).First();
         private List<Delivery> SelectedDeliveries() => gridDispatch.SelectedRows.Cast<DataGridViewRow>()
             .OrderBy(r => r.Index).Select(r => r.DataBoundItem as Delivery).Where(d => d != null).Select(d => d!).ToList();
-        private static bool IsActiveStatus(Delivery d) => !string.Equals(d.Status, "Completed", StringComparison.OrdinalIgnoreCase) && !string.Equals(d.Status, "Cancelled", StringComparison.OrdinalIgnoreCase);
+        internal static bool IsActiveStatus(Delivery d) => !string.Equals(d.Status, "Completed", StringComparison.OrdinalIgnoreCase) && !string.Equals(d.Status, "Cancelled", StringComparison.OrdinalIgnoreCase);
         private static bool IsCompletedStatus(Delivery d) => string.Equals(d.Status, "Completed", StringComparison.OrdinalIgnoreCase);
         private static bool IsCancelledStatus(Delivery d) => string.Equals(d.Status, "Cancelled", StringComparison.OrdinalIgnoreCase);
         // ------------------------------------------------------------------ Building the menu
@@ -232,23 +232,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ToastHelper.ShowToast(this, $"{d.DispatchNumber} rescheduled to {Fmt.Short(dlg.RescheduledDate)}", ToastType.Success);
             }
         }
+        /// <summary>
+        /// Dec 6: the one cancel-order rule, shared by the dispatch list menu and the dispatch details window: only an order that is not
+        /// Completed / Cancelled can be cancelled; the person picks "no pay" (never billed) or "with pay" (billed the fee) and gives a reason.
+        /// Returns true when the order was cancelled (and saved).
+        /// </summary>
+        internal static bool CancelDispatchOrder(IWin32Window owner, Delivery d)
+        {
+            if (!IsActiveStatus(d))
+            {
+                QuietBox.Show($"Dispatch {d.DispatchNumber} is already {d.Status.ToLowerInvariant()}.", "Cancel order", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return false;
+            }
+            decimal rateFee = 0m;
+            try { rateFee = MJdatabase.CalculateDeliveryTariff(d, out _); } catch (Exception rex) { ErrLog.Swallowed(rex); }
+            string? reason = CancellationReasonDialog.PromptDispatchCancellation(owner, d.DispatchNumber, d.ClientName, rateFee, out bool chargeable, out decimal fee);
+            if (string.IsNullOrEmpty(reason)) return false;
+            d.Status = "Cancelled";
+            d.CancellationReason = reason;
+            MJdatabase.SaveDelivery(d);
+            MJdatabase.SetDeliveryCancelCharge(d.Id, chargeable, fee);
+            return true;
+        }
         private void CancelOrder(Delivery d)
         {
             try
             {
-                if (!IsActiveStatus(d))
-                {
-                    QuietBox.Show($"Dispatch {d.DispatchNumber} is already {d.Status.ToLowerInvariant()}.", "Cancel order", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-                decimal rateFee = 0m;
-                try { rateFee = MJdatabase.CalculateDeliveryTariff(d, out _); } catch (Exception rex) { ErrLog.Swallowed(rex); }
-                string? reason = CancellationReasonDialog.PromptDispatchCancellation(this.FindForm() ?? this.ParentForm!, d.DispatchNumber, d.ClientName, rateFee, out bool chargeable, out decimal fee);
-                if (string.IsNullOrEmpty(reason)) return;
-                d.Status = "Cancelled";
-                d.CancellationReason = reason;
-                MJdatabase.SaveDelivery(d);
-                MJdatabase.SetDeliveryCancelCharge(d.Id, chargeable, fee);
+                if (!CancelDispatchOrder(this.FindForm() ?? this.ParentForm!, d)) return;
                 LoadDropdownsAndGrid();
                 try { MainForm.Instance?.UpdateHeaderKpiBadges(); } catch (System.Exception swx6) { ErrLog.Swallowed(swx6); }
                 ToastHelper.ShowToast(this, $"Dispatch {d.DispatchNumber} cancelled" + FinishedNote, ToastType.Warning);

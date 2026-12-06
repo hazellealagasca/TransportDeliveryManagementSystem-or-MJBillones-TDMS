@@ -303,8 +303,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 {
                     reports.TryGetValue(d.Id, out var tr);
                     var pr = new PickRow { Delivery = d, Report = tr, State = inTable.Contains(d.Id) ? PickState.OnThisStatement : PickState.Ready };
+                    bool wp = DispatchGate.IsCancelled(d.Status);   // Dec 6: cancelled with pay
                     int i = gridPicker.Rows.Add(pr.State == PickState.Ready && ticked.Contains(d.Id), "—", Fmt.Date((tr != null && tr.ReportDate > DateTime.MinValue ? tr.ReportDate : d.DispatchDate)),
-                        tr?.TripReportNumber ?? "—", d.DispatchNumber, d.CleanRouteDisplay, "typed on the statement", pr.State == PickState.OnThisStatement ? "✓ On this statement" : "Ready");
+                        wp ? MJdatabase.CancelledWithPayLabel : tr?.TripReportNumber ?? "—", d.DispatchNumber, d.CleanRouteDisplay, wp ? $"₱{MJdatabase.CancelledWithPayFee(d.Id):N2} fee" : "typed on the statement", pr.State == PickState.OnThisStatement ? "✓ On this statement" : "Ready");
                     var row = gridPicker.Rows[i];
                     row.Tag = pr;
                     if (pr.State != PickState.Ready)
@@ -456,6 +457,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     var tripInv = MJdatabase.TripInvoiceFor(invoices, del.Id, 0);
                     if (tripInv != null && MJdatabase.IsPreStatementInvoice(del.Id)) tripInv = null; // an unpaid invoice on no statement: its amounts are typed on the statement line
                     decimal rate = tripInv?.Freight ?? 0m, fuelAmt = tripInv?.Fuel ?? 0m;
+                    if (rate <= 0 && DispatchGate.IsCancelled(del.Status)) rate = MJdatabase.CancelledWithPayFee(del.Id);   // Dec 6: cancelled with pay: the statement line is the cancellation fee
                     // Nov 9: no invoice yet: the Amount is typed/edited on the line; the fuel surcharge is typed.
                     // (Nov 9, later: the Amount is left EMPTY on purpose; the user types it, nothing is guessed.)
                     if (rate <= 0) unpriced++;
@@ -562,7 +564,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     var del = MJdatabase.GetDeliveryById(id);
                     var rows = gridItems.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow && RowDeliveryId(r) == id).ToList();
                     if (del == null || rows.Count == 0) continue;
-                    if (!reported.Contains(id)) { noReport.Add(del.DispatchNumber); continue; }
+                    if (!reported.Contains(id) && !(DispatchGate.IsCancelled(del.Status) && MJdatabase.CancelledWithPayFee(id) > 0)) { noReport.Add(del.DispatchNumber); continue; }
                     var lines = BuildTripLines(del, out int drops);
                     string trNo = MJdatabase.GetTripReportsByDelivery().TryGetValue(id, out var trRep) ? trRep.TripReportNumber : "";
                     var tripInv = MJdatabase.TripInvoiceFor(invoices, id, 0);

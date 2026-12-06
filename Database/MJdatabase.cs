@@ -9277,6 +9277,44 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         }
 
+        private static readonly System.Text.RegularExpressions.Regex SummaryStopSuffixRx =
+            new(@"\s*\(\+\d+\s+stops?\)\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>Dec 6: true when the text ends with a summary label such as " (+1 stop)" / " (+3 stops)".</summary>
+        public static bool HasSummaryStopSuffix(string? text) => !string.IsNullOrEmpty(text) && SummaryStopSuffixRx.IsMatch(text);
+
+        /// <summary>Dec 6: removes a trailing " (+N stop)" / " (+N stops)" summary label; <paramref name="extra"/> is N (0 when none).</summary>
+        public static string StripSummaryStopSuffix(string? text, out int extra)
+        {
+            extra = 0;
+            string t = (text ?? "").Trim();
+            var m = SummaryStopSuffixRx.Match(t);
+            if (!m.Success) return t;
+            var digits = System.Text.RegularExpressions.Regex.Match(m.Value, @"\d+").Value;
+            int.TryParse(digits, out extra);
+            return t.Substring(0, m.Index).Trim();
+        }
+
+        /// <summary>Dec 6: the client's registered store for a code or name (or "CODE - Name"), case-insensitive; null when none.</summary>
+        public static ClientStore? MatchRegisteredStore(string? client, string? text)
+        {
+            string t = (text ?? "").Trim();
+            if (t.Length == 0 || string.IsNullOrWhiteSpace(client)) return null;
+            List<ClientStore> stores;
+            try { stores = GetClientStores(client.Trim()); } catch (System.Exception ex) { ErrLog.Swallowed(ex); return null; }
+            string N(string? x) => System.Text.RegularExpressions.Regex.Replace((x ?? "").Trim(), @"\s+", " ");
+            var (sc, sn) = DeliveryRoute.SplitStoreCodeAndName(t);
+            foreach (var key in new[] { t, sc ?? "", sn ?? "" })
+            {
+                string k = N(key);
+                if (k.Length == 0) continue;
+                var hit = stores.FirstOrDefault(s => N(s.StoreCode).Equals(k, StringComparison.OrdinalIgnoreCase))
+                          ?? stores.FirstOrDefault(s => N(s.StoreName).Equals(k, StringComparison.OrdinalIgnoreCase));
+                if (hit != null) return hit;
+            }
+            return null;
+        }
+
         public static List<DispatchStop> GetOrBuildTripStopsForDelivery(Delivery d)
 
         {
@@ -9294,6 +9332,16 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 foreach (var s in existing)
 
                 {
+
+                    // Dec 6: an older save may hold the summary label as the store name: fix it to the registered store.
+                    if (HasSummaryStopSuffix(s.Destination))
+                    {
+                        string clean = StripSummaryStopSuffix(s.Destination, out int lost);
+                        var reg = MatchRegisteredStore(string.IsNullOrWhiteSpace(s.ClientName) ? d.ClientName : s.ClientName, clean);
+                        s.LostMoreStops = lost;
+                        if (reg != null) { s.StoreCode = reg.StoreCode ?? ""; s.Destination = reg.StoreName ?? clean; }
+                        else s.Destination = clean;
+                    }
 
                     if (string.IsNullOrWhiteSpace(s.StoreCode))
 
@@ -9445,48 +9493,34 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 // Nov 14: an Individual client's order goes to its one store (the recipient), whatever the destination text says.
                 var recipient = GetIndividualStore(d.ClientName);
+                // Dec 6: a summary label ("C-Tarlac (+1 stop)") is never a store: drop the suffix and use the client's registered store.
+                string destText = StripSummaryStopSuffix(string.IsNullOrWhiteSpace(d.Destination) ? d.LoadingScheduleInfo : d.Destination, out int lostMore);
+                var registered = recipient == null ? MatchRegisteredStore(d.ClientName, destText) : null;
                 var (code, name) = recipient != null
                     ? (recipient.StoreCode, recipient.StoreName)
-                    : DeliveryRoute.SplitStoreCodeAndName(string.IsNullOrWhiteSpace(d.Destination) ? d.LoadingScheduleInfo : d.Destination);
+                    : registered != null ? (registered.StoreCode ?? "", registered.StoreName ?? "")
+                    : DeliveryRoute.SplitStoreCodeAndName(destText);
 
                 built.Add(new DispatchStop
-
                 {
-
+                    LostMoreStops = lostMore,
                     DeliveryId = d.Id,
-
                     StopSequence = 1,
-
                     LoadingScheduleId = d.LoadingScheduleId > 0 ? d.LoadingScheduleId : null,
-
                     ClientName = d.ClientName,
-
                     StoreCode = code,
-
                     Destination = name,
-
                     ECrate = d.ECrate,
-
                     GCrate = d.GCrate,
-
                     TotalCrates = d.TotalCrates,
-
                     DeliveredECrates = d.ECrate,
-
                     DeliveredGCrates = d.GCrate,
-
                     DeliveredCrates = d.TotalCrates,
-
                     ReturnedECrates = d.ECrate,
-
                     ReturnedGCrates = d.GCrate,
-
                     ReturnedCrates = d.TotalCrates,
-
                     Status = "Pending"
-
                 });
-
             }
 
             return built;
@@ -9672,6 +9706,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
 
                 var s = stops[i];
+
+                // Dec 6: the order's summary label ("C-Tarlac (+1 stop)") is never a store name.
+                if (HasSummaryStopSuffix(s.Destination))
+                {
+                    string clean = StripSummaryStopSuffix(s.Destination, out _);
+                    var reg = MatchRegisteredStore(s.ClientName, clean);
+                    if (reg != null) { if (string.IsNullOrWhiteSpace(s.StoreCode)) s.StoreCode = reg.StoreCode ?? ""; s.Destination = reg.StoreName ?? clean; }
+                    else s.Destination = clean;
+                }
 
                 s.DeliveryId = deliveryId;
 

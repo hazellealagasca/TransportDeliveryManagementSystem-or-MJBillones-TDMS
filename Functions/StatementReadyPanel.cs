@@ -90,7 +90,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var today = DateTime.Today;
                 all = MJdatabase.GetTripReportsWaitingForStatement().Select(c => new ReadyInvoiceRow
                 {
-                    InvoiceId = c.DeliveryId, InvoiceNumber = c.TripReportNumber, TripNumber = c.DispatchNumber, ClientName = c.ClientName, Kind = "Normal",
+                    InvoiceId = c.DeliveryId, InvoiceNumber = c.Kind.Length > 0 ? c.Kind : c.TripReportNumber, TripNumber = c.DispatchNumber, ClientName = c.ClientName, Kind = c.Kind.Length > 0 ? c.Kind : "Normal",
                     TripDate = c.ReportDate, IssueDate = c.ReportDate, Destination = c.Route ?? "", Net = 0m, DaysWaiting = Math.Max(0, (int)(today - c.ReportDate.Date).TotalDays)
                 }).ToList();
             }

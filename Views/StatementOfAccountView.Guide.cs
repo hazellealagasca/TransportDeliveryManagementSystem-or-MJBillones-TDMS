@@ -325,7 +325,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (did > 0)
                 {
                     if (!guideDeliveries.TryGetValue(did, out var d)) { unlinked++; continue; }
-                    if (!DispatchGate.IsCompleted(d.Status) || !guideReported.Contains(did)) notDone++;
+                    if (!(DispatchGate.IsCancelled(d.Status) && MJdatabase.CancelledWithPayFee(did) > 0) && (!DispatchGate.IsCompleted(d.Status) || !guideReported.Contains(did))) notDone++;
                     if (client.Length > 0 && !string.Equals(d.ClientName?.Trim(), client, StringComparison.OrdinalIgnoreCase)) { otherClient++; otherNames.Add(d.ClientName ?? ""); }
                     if (guideBilled.ContainsKey(did)) billedElsewhere++;
                     if (d.DispatchDate.Date > dtpIssueDate.Value.Date) dateOrder++;

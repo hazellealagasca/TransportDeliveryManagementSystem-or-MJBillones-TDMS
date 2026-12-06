@@ -423,7 +423,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             btnClearAides.Height = 28;
 
-            btnPickAnalogTime.Height = 28;
+            SetupDepartureClockInside();
 
             var compactLabelFont = new Font("Segoe UI Semibold", 8.25F, FontStyle.Bold);
 
@@ -1367,8 +1367,47 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Selects a stored status in the status list (the list shows its display text, so setting .Text would not find it).</summary>
         private void SelectStatusInBox(string stored)
         {
+            TrimExtraStatusItems();
             for (int i = 0; i < cbStatus.Items.Count; i++)
                 if (string.Equals(cbStatus.Items[i]?.ToString(), stored, StringComparison.OrdinalIgnoreCase)) { cbStatus.SelectedIndex = i; return; }
+            // Dec 6: "Completed" is not offered for a new choice, but an order already stored as Completed (or any other stored status) still shows it.
+            if (!string.IsNullOrWhiteSpace(stored)) cbStatus.SelectedIndex = cbStatus.Items.Add(stored.Trim());
+        }
+
+        private static readonly string[] OfferedStatuses = { "Scheduled", "In Transit", "Cancelled" };
+
+        /// <summary>Drops a status added only to show one stored order (e.g. Completed) so the list offers just Scheduled, Current and Cancelled.</summary>
+        private void TrimExtraStatusItems()
+        {
+            for (int i = cbStatus.Items.Count - 1; i >= 0; i--)
+                if (!OfferedStatuses.Contains(cbStatus.Items[i]?.ToString() ?? "")) cbStatus.Items.RemoveAt(i);
+        }
+
+        /// <summary>Dec 6: Departure Time looks like a plain text box: no drop-down arrow, with the clock icon inside at its right edge (the combo stays underneath for Text / validation).</summary>
+        private void SetupDepartureClockInside()
+        {
+            cbDepartureTime.DropDown += (s, e) => BeginInvoke(new Action(() => cbDepartureTime.DroppedDown = false));
+            cbDepartureTime.TabStop = true;
+            btnPickAnalogTime.FlatStyle = FlatStyle.Flat;
+            btnPickAnalogTime.FlatAppearance.BorderSize = 0;
+            btnPickAnalogTime.TabStop = false;
+            btnPickAnalogTime.Text = "🕒";
+            btnPickAnalogTime.Font = new Font("Segoe UI Emoji", 9F);
+            btnPickAnalogTime.Padding = Padding.Empty;
+            void Place()
+            {
+                int w = Dpi(24), m = Dpi(1);
+                int h = Math.Max(Dpi(14), cbDepartureTime.Height - 2 * Dpi(3));
+                btnPickAnalogTime.SetBounds(cbDepartureTime.Right - w - m - Dpi(2), cbDepartureTime.Top + Dpi(3), w, h);
+                btnPickAnalogTime.BackColor = AppTheme.InputBack;
+                btnPickAnalogTime.ForeColor = AppTheme.TextSecondary;
+                btnPickAnalogTime.FlatAppearance.MouseOverBackColor = AppTheme.InputBack;
+                btnPickAnalogTime.FlatAppearance.MouseDownBackColor = AppTheme.InputBack;
+                btnPickAnalogTime.BringToFront();
+            }
+            pnlTimeRow.Resize += (s, e) => Place();
+            cbDepartureTime.Resize += (s, e) => Place();
+            Place();
         }
 
         private string lastAutoDispatchNumber = "";
@@ -1529,16 +1568,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
 
                 string sel = dlg.SelectedTimeString;
-
-                if (!cbDepartureTime.Items.Contains(sel))
-
-                {
-
-                    cbDepartureTime.Items.Add(sel);
-
-                }
-
-                cbDepartureTime.SelectedItem = sel;
 
                 cbDepartureTime.Text = sel;
 
@@ -2057,7 +2086,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             pnlRouteStoresBreakdown.Controls.Add(gridRouteStores);
             var pnlStoreOptions = new Panel { Dock = DockStyle.Top, Height = Dpi(28), BackColor = Pal.C(248, 250, 252) };
-            chkShowStoreAddresses = new CheckBox { Name = "chkShowStoreAddresses", Text = "Show store addresses", AutoSize = true, Dock = DockStyle.Left, Checked = showStoreAddresses, Font = new Font("Segoe UI", 9F), ForeColor = AppTheme.TextPrimary, Cursor = Cursors.Hand };
+            chkShowStoreAddresses = new CheckBox { Name = "chkShowStoreAddresses", Text = "Show store addresses", AutoSize = true, Dock = DockStyle.Left, Checked = showStoreAddresses, Tag = NotesOnPrintKit.KeepFontTag, Font = LargePrint.Bold(12.5F, 11F), ForeColor = AppTheme.TextPrimary, Padding = new Padding(Dpi(6), 0, Dpi(14), 0), Cursor = Cursors.Hand };
             chkShowStoreAddresses.CheckedChanged += (s, e) =>
             {
                 showStoreAddresses = chkShowStoreAddresses.Checked;
@@ -2067,7 +2096,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblNoOfDrops = new Label { Name = "lblNoOfDrops", AutoSize = false, Width = Dpi(190), Dock = DockStyle.Right, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI Semibold", 9F), ForeColor = AppTheme.TextSecondary, Text = "No. of drops: 0" };
             storeTips.SetToolTip(lblNoOfDrops, "The number of stores on this order. It is counted by the system and cannot be typed.");
             pnlStoreOptions.Controls.Add(lblNoOfDrops);
-            pnlStoreOptions.Controls.Add(chkShowStoreAddresses);
             pnlRouteStoresBreakdown.Controls.Add(pnlStoreOptions);
             gridRouteStores.RowsAdded += (s, e) => UpdateNoOfDrops();
             gridRouteStores.RowsRemoved += (s, e) => UpdateNoOfDrops();
@@ -2375,6 +2403,28 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ? "Type a store code or name and pick it from the list (Code | Name | Route). Stores that aren't registered can be added from the warning."
             : "Type a store code or name and pick it from the list (Code | Name). Stores that aren't registered can be added from the warning.";
 
+        private bool lostStopsNoteShown;
+
+        /// <summary>Dec 6: the note under the store table text when an order lost stops that were never saved ("" when none).</summary>
+        internal string LostStopsNoteText => lostStopsNoteShown && lblRouteStoresHint != null ? lblRouteStoresHint.Text : "";
+
+        /// <summary>Dec 6: a friendly note under the stores table when the order's other stops were never saved (nothing for normal orders).</summary>
+        private void ShowLostStopsNote(int lost)
+        {
+            if (lblRouteStoresHint == null) return;
+            if (lost <= 0)
+            {
+                if (lostStopsNoteShown) { lostStopsNoteShown = false; ShowStoreWarning(null); }
+                return;
+            }
+            lostStopsNoteShown = true;
+            lblRouteStoresHint.Text = lost == 1
+                ? "ℹ This order had 1 more stop that wasn't saved. Add it again with + Add store."
+                : $"ℹ This order had {lost} more stops that weren't saved. Add them again with + Add store.";
+            lblRouteStoresHint.ForeColor = AppTheme.WarningText;
+            lblRouteStoresHint.Font = new Font("Segoe UI Semibold", 8.5F);
+        }
+
         /// <summary>Shows a warning in place of the hint under the store table (null puts the hint back).</summary>
 
         private void ShowStoreWarning(string? warning)
@@ -2382,6 +2432,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
 
             if (lblRouteStoresHint == null) return;
+
+            if (warning == null && lostStopsNoteShown) return;   // keep the "stops weren't saved" note until the form is left or reloaded
+            if (warning != null) lostStopsNoteShown = false;
 
             lblRouteStoresHint.Text = warning == null ? StoreHintText : "⚠ " + warning;
 
@@ -2399,7 +2452,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             // The table grows with its rows and the whole form scrolls (no second scrollbar inside the table).
 
-            int chrome = pnlRouteStoresBreakdown.Padding.Vertical + Dpi(46) + Dpi(22) + Dpi(12) + Dpi(LargePrint.Px(44, 38)) + Dpi(28); // + the select-all bar and the address tick row
+            int chrome = pnlRouteStoresBreakdown.Padding.Vertical + Dpi(46) + Dpi(22) + Dpi(12) + Dpi(LargePrint.Px(52, 46)) + Dpi(28); // + the select-all bar and the address tick row
 
             int rowH = gridRouteStores.RowTemplate.Height;
 
@@ -3109,6 +3162,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (gridRouteStores == null || pnlRouteStoresBreakdown == null || lblRouteStoresHeader == null) return;
             if (!Features.On(Features.DeliveryRoutes)) route = null;   // Nov 19: no routes: every store on the order is an ordinary (editable) store row
             storeListRoute = route;
+            ShowLostStopsNote(0);   // Dec 6: a new store list clears any "stops weren't saved" note (the edit form puts it back after loading)
 
             isUpdatingRouteStores = true;
             try
@@ -3327,9 +3381,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         // ---- Nov 8: pick several stores (or all) and remove them together
         private void BuildStoreBulkBar()
         {
-            pnlStoreBulkBar = new Panel { Dock = DockStyle.Top, Height = Dpi(LargePrint.Px(44, 38)), BackColor = AppTheme.Surface, Padding = new Padding(Dpi(4), Dpi(4), Dpi(4), Dpi(4)) };
-            chkPickAllStores = new CheckBox { Text = "Select all stores", AutoSize = true, Dock = DockStyle.Left, Font = LargePrint.Semibold(10.5F, 9F), ForeColor = AppTheme.TextPrimary, Padding = new Padding(Dpi(6), 0, Dpi(14), 0), Cursor = Cursors.Hand };
-            lblPickCount = new Label { AutoSize = false, Dock = DockStyle.Left, Width = Dpi(230), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F), ForeColor = AppTheme.TextMuted, UseMnemonic = false };
+            pnlStoreBulkBar = new Panel { Dock = DockStyle.Top, Height = Dpi(LargePrint.Px(52, 46)), BackColor = AppTheme.Surface, Padding = new Padding(Dpi(4), Dpi(4), Dpi(4), Dpi(4)) };
+            chkPickAllStores = new CheckBox { Text = "Select all stores", AutoSize = true, Dock = DockStyle.Left, Tag = NotesOnPrintKit.KeepFontTag, Font = LargePrint.Bold(12.5F, 11F), ForeColor = AppTheme.TextPrimary, Padding = new Padding(Dpi(6), 0, Dpi(14), 0), Cursor = Cursors.Hand };
+            lblPickCount = new Label { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9F), ForeColor = AppTheme.TextMuted, UseMnemonic = false };
             btnRemovePicked = new Button { Text = "Remove selected…", Dock = DockStyle.Right, Width = Dpi(LargePrint.Px(210, 190)), FlatStyle = FlatStyle.Flat, Font = UITheme.ButtonFont(), Cursor = Cursors.Hand, Enabled = false, UseMnemonic = false };
             btnRemovePicked.FlatAppearance.BorderSize = 0;
             storeTips.SetToolTip(btnRemovePicked, "Tick the stores to take off this order, then remove them together. Route stores ask for a reason.");
@@ -3354,8 +3408,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (picked.Count == 0) { ToastHelper.ShowToast(this, "Tick the stores to remove first", ToastType.Warning); return; }
                 RemoveStoreRows(picked);
             };
-            pnlStoreBulkBar.Controls.Add(btnRemovePicked);
+            // Dec 6: "Select all stores" then "Show store addresses" side by side, then the count (fills the gap), then Remove on the right.
             pnlStoreBulkBar.Controls.Add(lblPickCount);
+            pnlStoreBulkBar.Controls.Add(btnRemovePicked);
+            if (chkShowStoreAddresses != null) pnlStoreBulkBar.Controls.Add(chkShowStoreAddresses);
             pnlStoreBulkBar.Controls.Add(chkPickAllStores);
             UpdateStorePickBar();
         }
@@ -3522,7 +3578,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private List<DispatchStop> CollectRouteStoresFromGrid(string clientName, string destination)
         {
             var list = new List<DispatchStop>();
-            if (gridRouteStores != null && pnlRouteStoresBreakdown != null && pnlRouteStoresBreakdown.Visible && gridRouteStores.Rows.Count > 0)
+            // Dec 6: the store rows are saved whenever the form has them (whether or not the card is showing at that moment).
+            if (gridRouteStores != null && gridRouteStores.Rows.Count > 0)
             {
                 int seq = 1;
                 foreach (DataGridViewRow row in gridRouteStores.Rows)
@@ -4773,6 +4830,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 var savedStops = MJdatabase.GetOrBuildTripStopsForDelivery(selectedDelivery);
                 PopulateRouteStoresGrid(matchedDspRoute, savedStops);
+                ShowLostStopsNote(savedStops.Sum(s => s.LostMoreStops));
                 CalculateCratesAndRecommendation();
                 UpdateDestinationHint();
                 lblFormHeader.Text = $"Dispatch #{selectedDelivery.DispatchNumber}  ·  {StatusText.Display(selectedDelivery.Status)}";
@@ -6299,6 +6357,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 dtpDispatchDate.SetSafe(DateTime.Today);
                 cbDepartureTime.SelectedIndex = -1;
                 cbDepartureTime.Text = "";
+                TrimExtraStatusItems();
                 if (cbStatus.Items.Count > 0) cbStatus.SelectedIndex = 0;
                 numGCrate.SetSafe(0);
                 numECrate.SetSafe(0);

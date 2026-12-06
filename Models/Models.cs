@@ -469,6 +469,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public int? LoadingScheduleId { get; set; }
         public string ClientName { get; set; } = string.Empty;
         public string Destination { get; set; } = string.Empty;
+        /// <summary>Dec 6: not saved. On a stop rebuilt from a summary label such as "C-Tarlac (+2 stops)": how many other stops were never saved.</summary>
+        public int LostMoreStops { get; set; }
         public int GCrate { get; set; }
         public int ECrate { get; set; }
         public int TotalCrates { get; set; }

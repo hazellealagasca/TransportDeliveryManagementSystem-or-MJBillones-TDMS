@@ -20,6 +20,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     {
         // ------------------------------------------------------------------ Opening
         private static DispatchDetailsDialog? active;
+        /// <summary>Test hook only: the checks open the window without blocking. The real app always opens it modal.</summary>
+        public static bool ShowModeless;
         public static void ShowFor(Control parent, Delivery delivery)
         {
             if (delivery == null) return;
@@ -37,7 +39,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             active = dlg;
             dlg.LoadDelivery(delivery);
             var owner = parent.FindForm();
-            if (owner != null && !owner.IsDisposed) dlg.Show(owner); else dlg.Show();
+            // Dec 6: modal: the main window behind it can't be clicked until this window is closed.
+            if (ShowModeless) { if (owner != null && !owner.IsDisposed) dlg.Show(owner); else dlg.Show(); return; }
+            try { if (owner != null && !owner.IsDisposed) dlg.ShowDialog(owner); else dlg.ShowDialog(); }
+            finally { dlg.Dispose(); }
         }
         /// <summary>The orders listed in the table the user double-clicked, in on-screen order, for Previous / Next.</summary>
         private static List<Delivery> FindSiblingDeliveries(Control parent)
@@ -339,6 +344,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var btnCustomize = MakeButton("⚙  Customize", "secondary", D(124));
             btnCustomize.Margin = new Padding(D(14), 0, 0, 0);
             btnCustomize.Click += (s, e) => BuildCustomizeMenu().Show(btnCustomize, new Point(0, btnCustomize.Height));
+            var btnPrint = MakeButton("🖨  Print  ▾", "secondary", D(110));
+            btnPrint.Name = "btnPrint";
+            btnPrint.Margin = new Padding(0, 0, D(8), 0);
+            btnPrint.Click += (s, e) => BuildPrintMenu().Show(btnPrint, new Point(0, btnPrint.Height));
+            tips.SetToolTip(btnPrint, "Print the dispatch / loading sheet or the official trip report (Ctrl+P)");
+            right.Controls.Add(btnPrint);
             right.Controls.Add(btnPrev);
             right.Controls.Add(lblPos);
             right.Controls.Add(btnNext);
@@ -994,19 +1005,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 left.Controls.Add(btnTrip);
             }
             foreach (Control c in left.Controls) c.Margin = new Padding(0, 0, D(8), 0);
-            var btnClose = MakeButton("Close", "secondary", D(96));
-            btnClose.Click += (s, e) => Close();
-            var btnMore = MakeButton("More  ▾", "secondary", D(104));
-            btnMore.Click += (s, e) => BuildMoreMenu().Show(btnMore, new Point(0, btnMore.Height));
-            var btnCopy = MakeButton("⧉  Copy summary", "secondary", D(150));
-            btnCopy.Click += (s, e) => CopySummary();
-            tips.SetToolTip(btnCopy, "Copy the order details as text, ready to paste in Viber, SMS or email (Ctrl+Shift+C)");
-            var btnPrint = MakeButton("🖨  Print  ▾", "secondary", D(110));
-            btnPrint.Click += (s, e) => BuildPrintMenu().Show(btnPrint, new Point(0, btnPrint.Height));
-            foreach (var b in new[] { btnClose, btnMore, btnCopy, btnPrint })
+            // Dec 6: no Copy summary / More / Close (the window's X and Esc close it); Print moved to the header. Cancel order only while the order can still be cancelled.
+            if (IsActiveOrder && DispatchManagementView.IsActiveStatus(del))
             {
-                b.Margin = new Padding(D(8), 0, 0, 0);
-                right.Controls.Add(b);
+                var btnCancel = MakeButton("✕  Cancel order", "danger", D(140));
+                btnCancel.Name = "btnCancelOrder";
+                btnCancel.Margin = new Padding(D(8), 0, 0, 0);
+                btnCancel.Click += (s, e) => CancelOrder();
+                tips.SetToolTip(btnCancel, "Cancel this order: with no pay (never billed) or with pay (the client is billed a cancellation fee)");
+                right.Controls.Add(btnCancel);
             }
             p.Controls.Add(left);
             p.Controls.Add(right);
@@ -1081,9 +1088,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (!IsActiveOrder) { QuietBox.Show(this, $"Dispatch {del.DispatchNumber} is {StatusText.Display(del.Status).ToLowerInvariant()} and can't be edited.", "Edit order", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }   // Nov 28
             var d = del;
-            Close();
-            if (parentView is DispatchManagementView dv) dv.EditDeliveryOrder(d);
-            else MainForm.Instance?.EditDeliveryOrderInDispatch(d);
+            var pv = parentView;
+            CloseThen(() => { if (pv is DispatchManagementView dv) dv.EditDeliveryOrder(d); else MainForm.Instance?.EditDeliveryOrderInDispatch(d); });
         }
         private void RescheduleOrder()
         {
@@ -1112,13 +1118,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void CancelOrder()
         {
             if (!IsActiveOrder) return;
-            string? reason = CancellationReasonDialog.PromptCancellationReason(this, "Dispatch Order", del.DispatchNumber, del.ClientName);
-            if (string.IsNullOrEmpty(reason)) return;
             try
             {
-                del.Status = "Cancelled";
-                del.CancellationReason = reason;
-                MJdatabase.SaveDelivery(del);
+                if (!DispatchManagementView.CancelDispatchOrder(this, del)) return;   // Dec 6: the same rule and cancel window as the dispatch list
                 RefreshParent();
                 Reload(del);
                 ToastHelper.ShowToast(this, $"Dispatch {del.DispatchNumber} cancelled", ToastType.Warning);
@@ -1128,29 +1130,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 MessageBox.Show(this, "Couldn't cancel the order: " + ex.Message, "Cancel order", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
+        /// <summary>Closes this window, then runs the action once the modal loop has ended (so the main window is enabled again first).</summary>
+        private void CloseThen(Action after)
+        {
+            var host = MainForm.Instance;
+            Close();
+            if (!ShowModeless && host != null && host.IsHandleCreated && !host.IsDisposed) host.BeginInvoke(after);
+            else after();
+        }
         private void OpenTripReport()
         {
             var d = del;
-            Close();
-            MainForm.Instance?.OpenTripReportForDispatch(d);
+            CloseThen(() => MainForm.Instance?.OpenTripReportForDispatch(d));
         }
         private void CreateInvoice()
         {
             var d = del;
-            Close();
-            MainForm.Instance?.CreateInvoiceForDelivery(d);
+            CloseThen(() => MainForm.Instance?.CreateInvoiceForDelivery(d));
         }
         private void LogIncident()
         {
             var d = del;
-            Close();
-            MainForm.Instance?.LogIncidentForDispatch(d);
+            CloseThen(() => MainForm.Instance?.LogIncidentForDispatch(d));
         }
         private void OpenIncidents()
         {
             var num = del.DispatchNumber;
-            Close();
-            MainForm.Instance?.ShowIncidentsForDispatch(num);
+            CloseThen(() => MainForm.Instance?.ShowIncidentsForDispatch(num));
         }
         private void PrintDispatchSheet()
         {

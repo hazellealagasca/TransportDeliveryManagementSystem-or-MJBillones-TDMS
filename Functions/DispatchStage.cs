@@ -48,23 +48,25 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <paramref name="chain"/>: the trip's trip report / live invoice / receipt (null = none). <paramref name="onLiveSoa"/> and
         /// <paramref name="soaId"/>: the trip is a line of a live (not cancelled) statement. <paramref name="soaHasInvoice"/>: that statement has a live invoice.
         /// </summary>
-        public static DispatchStageInfo For(Delivery d, OrderChain? chain, bool onLiveSoa, bool soaHasInvoice, int soaId, DateTime? today = null, bool onCancelledSoa = false)
+        public static DispatchStageInfo For(Delivery d, OrderChain? chain, bool onLiveSoa, bool soaHasInvoice, int soaId, DateTime? today = null, bool onCancelledSoa = false, bool cancelledWithPay = false)
         {
             var info = new DispatchStageInfo { SoaId = onLiveSoa ? soaId : 0, InvoiceId = chain?.Invoice?.InvoiceId ?? 0 };
             if (info.SoaId == 0 && chain?.Invoice != null && chain.Invoice.SoaId > 0) info.SoaId = chain.Invoice.SoaId;
-            if (DispatchGate.IsCancelled(d.Status)) { info.Kind = DispatchStageKind.Cancelled; info.Label = StatusText.Display(d.Status); return info; }
+            // Dec 6: an order cancelled WITH PAY is still billed its fee: it takes the normal billing stages and needs no trip report. A no-pay cancel stays Cancelled.
+            bool withPay = cancelledWithPay && DispatchGate.IsCancelled(d.Status);
+            if (DispatchGate.IsCancelled(d.Status) && !withPay) { info.Kind = DispatchStageKind.Cancelled; info.Label = StatusText.Display(d.Status); return info; }
             if (chain != null && chain.IsPaid) { info.Kind = DispatchStageKind.Paid; info.Label = LabelPaid; return info; }
             // A Draft report does not count: the trip is still waiting for its (finished) trip report.
-            bool reportDone = chain != null && chain.TripReportNo.Length > 0 && !string.Equals(chain.TripReportStatus, TripReportStatus.Draft, StringComparison.OrdinalIgnoreCase);
+            bool reportDone = withPay || (chain != null && chain.TripReportNo.Length > 0 && !string.Equals(chain.TripReportStatus, TripReportStatus.Draft, StringComparison.OrdinalIgnoreCase));
             // Nov 28: on the road (Current / Delayed) only on its dispatch day; from the next day the trip is over and waits for its trip report.
             bool onRoad = string.Equals((d.Status ?? "").Trim(), "In Transit", StringComparison.OrdinalIgnoreCase) || string.Equals((d.Status ?? "").Trim(), "Delayed", StringComparison.OrdinalIgnoreCase);
             if (onRoad && !reportDone && d.DispatchDate.Date < (today ?? DateTime.Today).Date) { info.Kind = DispatchStageKind.ForTripReport; info.Label = LabelTripReport; return info; }
             // Not back from the trip yet: Scheduled / Current / Delayed keep the words the app already uses.
-            if (!DispatchGate.IsCompleted(d.Status)) { info.Kind = DispatchStageKind.Open; info.Label = StatusText.Display(d.Status); return info; }
+            if (!withPay && !DispatchGate.IsCompleted(d.Status)) { info.Kind = DispatchStageKind.Open; info.Label = StatusText.Display(d.Status); return info; }
             if (!reportDone) { info.Kind = DispatchStageKind.ForTripReport; info.Label = LabelTripReport; return info; }
             // Dec 5: a trip whose statement was cancelled gives its trip report back: its own unpaid invoice (freed by the cancel, on no statement) no longer counts as billed, so the trip is For Statement of Account again.
-            bool freedByCancel = onCancelledSoa && !onLiveSoa && chain!.Invoice != null && !chain.Invoice.OnOldStatement && chain.Invoice.SoaId == 0 && string.Equals(chain.Invoice.Status, PayStatus.Unpaid, StringComparison.OrdinalIgnoreCase);
-            bool invoiced = (chain!.Invoice != null && !freedByCancel) || (onLiveSoa && soaHasInvoice);
+            bool freedByCancel = onCancelledSoa && !onLiveSoa && chain?.Invoice != null && !chain.Invoice.OnOldStatement && chain.Invoice.SoaId == 0 && string.Equals(chain.Invoice.Status, PayStatus.Unpaid, StringComparison.OrdinalIgnoreCase);
+            bool invoiced = (chain?.Invoice != null && !freedByCancel) || (onLiveSoa && soaHasInvoice);
             if (invoiced) { info.Kind = DispatchStageKind.ForCollection; info.Label = LabelCollection; return info; }
             if (onLiveSoa) { info.Kind = DispatchStageKind.ForInvoice; info.Label = LabelInvoice; return info; }
             info.Kind = DispatchStageKind.ForSoa; info.Label = LabelSoa;
@@ -80,12 +82,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             var soas = MJdatabase.GetLiveSoaIdsByDelivery();
             var cancelledSoas = MJdatabase.GetCancelledSoaDeliveryIds();
+            var withPayFees = MJdatabase.GetChargeableCancelledFees();
             var map = new Dictionary<int, DispatchStageInfo>();
             foreach (var d in deliveries)
             {
                 chains.TryGetValue(d.Id, out var chain);
                 bool on = soas.TryGetValue(d.Id, out int soaId);
-                map[d.Id] = For(d, chain, on, on && chain?.Invoice != null, on ? soaId : 0, null, cancelledSoas.Contains(d.Id));
+                map[d.Id] = For(d, chain, on, on && chain?.Invoice != null, on ? soaId : 0, null, cancelledSoas.Contains(d.Id), withPayFees.ContainsKey(d.Id));
             }
             return map;
         }

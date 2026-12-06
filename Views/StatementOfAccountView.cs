@@ -1117,6 +1117,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 var d = MJdatabase.GetDeliveryById(id);
                 if (d == null) continue;
+                if (MJdatabase.CancelledWithPayFee(id) > 0 && DispatchGate.IsCancelled(d.Status)) { if (billed.TryGetValue(id, out var otherWp)) problems.Add($"{d.DispatchNumber} is already billed on {otherWp}"); continue; }   // Dec 6: cancelled with pay: billed its fee, no trip report needed
                 if (!DispatchGate.IsCompleted(d.Status)) problems.Add($"{d.DispatchNumber} is still \"{d.Status}\" — finish its trip report first (that completes the dispatch)");
                 else if (billed.TryGetValue(id, out var other)) problems.Add($"{d.DispatchNumber} is already billed on {other}");
                 // The statement is made from completed trip reports: a report voided after the trip was added can't be billed.

@@ -27,10 +27,17 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public DateTime ReportDate;
         public string Route = "";
         public int Crates;
+        /// <summary>"" for a normal trip; "Cancelled (with pay)" for a cancelled order that is still billed its cancellation fee (no trip report needed).</summary>
+        public string Kind = "";
+        /// <summary>The cancellation fee of a cancelled-with-pay trip (the statement line amount); 0 otherwise.</summary>
+        public decimal Fee;
     }
 
     public static partial class MJdatabase
     {
+        public const string CancelledWithPayLabel = "Cancelled (with pay)";
+        /// <summary>Dec 6: the cancellation fee when the order was cancelled WITH pay (the client is still billed); 0 for a no-pay cancel or an order that is not cancelled.</summary>
+        public static decimal CancelledWithPayFee(int deliveryId) => deliveryId > 0 && GetChargeableCancelledFees().TryGetValue(deliveryId, out var f) ? f : 0m;
         /// <summary>
         /// Completed trip reports (finished, not void) whose dispatch has no live statement and no live invoice: the queue in the
         /// Statements of Account tab. Same rules as the "waiting" list, so counts agree. Oldest first, grouped by client by the caller.
@@ -42,9 +49,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var reports = GetTripReportsByDelivery();
             var live = GetLiveInvoicesByDelivery();
             var onStatement = GetBilledDeliveryIds(0);
+            var fees = GetChargeableCancelledFees();   // Dec 6: cancelled with pay: billed its fee, no trip report needed
             foreach (var d in GetDeliveries())
             {
-                if (!string.Equals(d.Status, "Completed", StringComparison.OrdinalIgnoreCase) || !reportedIds.Contains(d.Id)) continue;
+                bool withPay = string.Equals(d.Status, "Cancelled", StringComparison.OrdinalIgnoreCase) && fees.ContainsKey(d.Id);
+                if (!withPay && (!string.Equals(d.Status, "Completed", StringComparison.OrdinalIgnoreCase) || !reportedIds.Contains(d.Id))) continue;
                 if (onStatement.ContainsKey(d.Id)) continue;                         // already on a live statement (HasSoa)
                 // A trip that has an UNPAID service invoice of its own that is on no statement (made before this flow) still belongs in the queue:
                 // its statement line takes the invoice's amounts. Paid invoices and old statements' invoices do not.
@@ -58,7 +67,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     ClientName = (d.ClientName ?? "").Trim(),
                     ReportDate = tr != null && tr.ReportDate > DateTime.MinValue ? tr.ReportDate : d.DispatchDate,
                     Route = d.CleanRouteDisplay,
-                    Crates = d.TotalCrates
+                    Crates = d.TotalCrates,
+                    Kind = withPay ? CancelledWithPayLabel : "",
+                    Fee = withPay ? fees[d.Id] : 0m
                 });
             }
             return list.OrderBy(c => c.ClientName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.ReportDate).ThenBy(c => c.TripReportNumber, StringComparer.OrdinalIgnoreCase).ToList();

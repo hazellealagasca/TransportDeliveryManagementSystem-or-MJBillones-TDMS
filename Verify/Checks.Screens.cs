@@ -65,6 +65,7 @@ public static partial class Checks
     private static bool crossThreadHooked;
     private static string RunOnSta(Func<string> body)
     {
+        Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Forms.DispatchDetailsDialog.ShowModeless = true;   // Dec 6: the details window is modal in the app; the checks open it without blocking
         Control.CheckForIllegalCrossThreadCalls = true;   // report any control touched from a background thread
         if (!crossThreadHooked) AppDomain.CurrentDomain.FirstChanceException += (s, e) =>
         {
