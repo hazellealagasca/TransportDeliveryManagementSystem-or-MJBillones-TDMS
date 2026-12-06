@@ -39,9 +39,10 @@ try {
     if (Test-Path -LiteralPath $full) { Remove-Item -LiteralPath $full -Recurse -Force }
   }
 
-  # Replace the clean folder with the new copy
-  if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force }
-  Move-Item -LiteralPath $tree -Destination $dest
+  # Mirror the new copy into the clean folder (works even if a folder there is open in Explorer)
+  New-Item -ItemType Directory -Force $dest | Out-Null
+  robocopy $tree $dest /MIR /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE): close any file open from $dest and run again" }
   $n = (Get-ChildItem -LiteralPath $dest -Recurse -File).Count
   $sha = (git -C $repo rev-parse --short master).Trim()
   Write-Output "C:\TDMS_Clean updated from master $sha ($n files)"
