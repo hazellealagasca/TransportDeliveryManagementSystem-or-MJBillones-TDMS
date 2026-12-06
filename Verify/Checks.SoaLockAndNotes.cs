@@ -190,7 +190,7 @@ public static partial class Checks
             foreach (int step in new[] { 1, 2, 3 })
             {
                 view.GoToStep(step); Pump(250);
-                foreach (var c in Descend(form).Where(c => c.Visible))
+                foreach (var c in Descend(form).Where(c => c.Visible && !IsInsideAttachments(c)))   // Dec 7: files can still be added to a locked statement
                 {
                     string nm = c.Name.Length > 0 ? c.Name : c.GetType().Name;
                     switch (c)

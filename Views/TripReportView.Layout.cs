@@ -120,7 +120,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Dec 4: the form is 2 steps: 1 = the stores card; 2 = incident card then attachments card.
             _ = tblCrateTotals; // Nov 6 workflow: no delivered-crate totals or crate cards on the form (the values are still worked out)
             // Nov 6 workflow: crew pay is internal and is recorded in Resources → Crew Trip History, not on the trip report.
-            tripAttachments = new AttachmentPanel("Proof of delivery (POD)") { Height = Dpi(170) }; // Nov 26: was 250 (step 2 fits one screen)
+            tripAttachments = new AttachmentPanel("Proof of delivery (POD)") { Height = Dpi(170), AllowPending = true }; // Nov 26: was 250 (step 2 fits one screen)
             tripAttachments.AttachmentsChanged += (s, e) => FilterGridData();
             // Dec 4: Attachments sit under the incident card on step 2; the badge is "3" with the incident card and "2" without it (read at paint time).
             var card5 = CreateSectionCard(() => IncidentStepOn ? "3" : "2", "Attachments", "Proof of delivery, receipts, trip sheets and photos for this trip. Drop files in or click Add.", tripAttachments);
@@ -608,13 +608,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void SyncAttachmentOwner()
         {
             if (tripAttachments == null) return;
-            var d = GetSelectedDelivery();
-            if (d == null && isEditingExistingReport && selectedTripReport != null)
-                d = allDeliveries.FirstOrDefault(x => x.Id == selectedTripReport.DeliveryId || string.Equals(x.DispatchNumber, selectedTripReport.DispatchNumber, StringComparison.OrdinalIgnoreCase));
-            if (d != null) { tripAttachments.SetOwner("Dispatch", d.Id, d.DispatchNumber ?? ""); return; }
-            if (isEditingExistingReport && selectedTripReport != null && selectedTripReport.DeliveryId > 0)
-                tripAttachments.SetOwner("Dispatch", selectedTripReport.DeliveryId, selectedTripReport.DispatchNumber ?? "");
-            else tripAttachments.SetOwner("Dispatch", 0, "");
+            // Dec 7: the files belong to THIS trip report; a report not saved yet holds them until its first save.
+            if (isEditingExistingReport && selectedTripReport != null && selectedTripReport.Id > 0)
+                tripAttachments.SetOwner("TripReport", selectedTripReport.Id, selectedTripReport.TripReportNumber ?? "");
+            else tripAttachments.SetOwner("TripReport", 0, "");
         }
         private void LoadSelectedDeliveryIntoForm()
         {

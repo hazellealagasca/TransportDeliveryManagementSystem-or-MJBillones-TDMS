@@ -25,15 +25,16 @@ public static partial class Checks
             var cb = DcGet<ComboBox>(view, "cbStatus");
             string Items() => string.Join("|", cb.Items.Cast<object>().Select(o => cb.GetItemText(o)));
             view.OpenNewOrderForm(); Pump(300);
-            if (Items() != "Scheduled|Current|Cancelled") bad.Add("new order offers: " + Items());
+            if (Items() != "Scheduled|Current") bad.Add("new order offers: " + Items());
+            if (Items().Contains("Cancelled")) bad.Add("a new order still offers Cancelled: " + Items());
             void Bind(int id) { T.GetMethod("BindDeliveryToForm", DcF)!.Invoke(view, new object?[] { MJdatabase.GetDeliveries().First(d => d.Id == id) }); Pump(400); }
             Bind(done);
             if (cb.SelectedItem as string != "Completed") bad.Add("a Completed order shows \"" + cb.SelectedItem + "\"");
             Bind(open);
             if (cb.SelectedItem as string != "Scheduled") bad.Add("a Scheduled order shows \"" + cb.SelectedItem + "\"");
-            if (Items() != "Scheduled|Current|Cancelled") bad.Add("after a Completed order the list offers: " + Items());
+            if (Items() != "Scheduled|Current") bad.Add("after a Completed order the list offers: " + Items());
             view.OpenNewOrderForm(); Pump(300);
-            if (Items() != "Scheduled|Current|Cancelled") bad.Add("a new order after that offers: " + Items());
+            if (Items() != "Scheduled|Current") bad.Add("a new order after that offers: " + Items());
             if (MJdatabase.GetDeliveries().First(d => d.Id == done).Status != "Completed") bad.Add("the stored status of the Completed order changed");
             host.Close();
             return string.Join("; ", bad);

@@ -1395,6 +1395,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     MJdatabase.SaveDispatchStops(selDel.Id, stopsToSave);
                 }
                 MJdatabase.SaveTripReport(tr);
+                tripAttachments?.AttachPending("TripReport", tr.Id, tr.TripReportNumber);   // Dec 7: files picked before the first save
                 SaveTripType(tr.DeliveryId, tr.SpecialTripId);   // Nov 14: always REF (the type of delivery is hidden here)
                 PersistTripIncidents(selDel);                    // Nov 14: step 3, the incident lines of this trip
                 MJdatabase.ClearFormDraft("TripReport", SessionContext.CurrentUsername);
@@ -1572,6 +1573,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 }
                 if (issueAfterUpdate) selectedTripReport.Status = TripReportStatus.Completed; // a Draft is finished here
                 MJdatabase.SaveTripReport(selectedTripReport);
+                tripAttachments?.AttachPending("TripReport", selectedTripReport.Id, selectedTripReport.TripReportNumber);
                 SaveTripType(selectedTripReport.DeliveryId, selectedTripReport.SpecialTripId);
                 PersistTripIncidents(selDel);   // Nov 14: step 3
                 var issueFor = issueAfterUpdate ? selDel : null;
@@ -1816,6 +1818,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             MissingInput.ClearAll(this); // Nov 25: a fresh form never shows a stale red box
             selectedTripReport = null;
+            tripAttachments?.ClearPending();   // Dec 7: files picked for a report that was never saved are forgotten
             ResetTripType();
             txtArrivalTime.Text = "";
             txtDepartureTime.Text = "";

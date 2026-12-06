@@ -320,8 +320,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ? new List<PrintChoice> { new("no", "No."), new("date", "Date completed"), new("trip_report", "Trip reference"), new("dest", "Destination"), new("plate", "Plate no."), new("tons", "Tons"), new("amount", "Trip charge"), new("fuel", "Fuel surcharge"), new("driver", "Driver / helper") }
                 : new List<PrintChoice> { new("no", "Trip"), new("date", "Date store received"), new("zone", "Zone"), new("dr", "DR no."), new("dest", "Destination"), new("type", "Type of delivery"), new("plate", "Plate no."), new("tons", "Tons"), new("drops", "No. of drops"), new("amount", "Amount"), new("fuel", "Fuel surcharge"), new("driver", "Driver / Aide") };
             // Dec 4: the sign-off names are typed on the service invoice; a statement with no live invoice yet prints blank signature lines.
-            bool soaSigned = false;
-            try { soaSigned = soa.Id > 0 && MJdatabase.GetSoaIdsWithLiveInvoice().Contains(soa.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); }
+            bool soaSigned = true;   // Dec 7: the names are signed on the statement itself again, so they always print
+//             try { soaSigned = soa.Id > 0 && MJdatabase.GetSoaIdsWithLiveInvoice().Contains(soa.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); }
             o.Signatures = new List<PrintSig>
             {
                 new PrintSig("Prepared by", soaSigned ? soa.PreparedBy : "", "Billing Officer", true),

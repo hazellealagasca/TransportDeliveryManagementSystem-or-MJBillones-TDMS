@@ -26,6 +26,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private TextBox txtSoaAdjustReason = null!;
         /// <summary>Dec 5: the optional Notes / remarks box and its "Show notes / remarks on the print" tick (step 3, Check & save).</summary>
         private NotesOnPrintKit.Block soaNotesBox = null!;
+        private AttachmentPanel? soaAttach;   // Dec 7: this statement's own files (signed / received copy), on the last step above Save
         private Panel soaNotesCard = null!;
         private RichLookup? clientLookup, addDispatchLookup;
         private readonly System.Windows.Forms.Timer soaGuideTimer = new System.Windows.Forms.Timer { Interval = 250 };
@@ -106,6 +107,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Re-check as the form changes.
             soaGuideTimer.Tick += (s, e) => { soaGuideTimer.Stop(); UpdateSoaGuide(); };
             cbClient.TextChanged += (s, e) => ScheduleSoaGuide();
+            txtPreparedBy.TextChanged += (s, e) => ScheduleSoaGuide();   // Dec 7: Prepared by is back on the statement
             cbClient.Leave += (s, e) => EnforceClientLock();
             cbClient.SelectionChangeCommitted += (s, e) => BeginInvoke(new Action(EnforceClientLock));
             foreach (var d in new[] { dtpPeriodFrom, dtpPeriodTo, dtpIssueDate }) d.ValueChanged += (s, e) => ScheduleSoaGuide();
@@ -403,6 +405,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Cache misses (a trip just added): reload once.
             if (DeliveryIdsInTable().Any(id => id > 0 && !guideDeliveries.ContainsKey(id))) LoadSoaGuideCache();
             var checks = ComputeSoaChecks();
+            { bool prepOk = SoaPreparedByOk(out string prepWhy); checks.Add(new PaymentCheck(prepOk ? "Prepared by is filled" : prepWhy, prepOk)); }   // Dec 7
             soaChecklist.SetChecks(checks);
             int fails = soaChecklist.Failed, warns = soaChecklist.Warnings;
             decimal due = numTotalAmountDue.Value;

@@ -10491,6 +10491,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public static void SaveTripReport(TripReport tr)
         {
             SaveTripReportCore(tr);
+            if (tr.Id <= 0) tr.Id = TripReportIdByNumber(tr.TripReportNumber);   // Dec 7: a new report now knows its id (attachments are attached to it)
             SaveNotesOnPrint("TripReports", tr.Id, null, tr.ShowNotesOnPrint); // Dec 5: the print tick, saved with the report (its remarks are saved as always)
         }
 

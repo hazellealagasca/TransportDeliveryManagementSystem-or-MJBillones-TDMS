@@ -1377,9 +1377,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (!string.IsNullOrWhiteSpace(stored)) cbStatus.SelectedIndex = cbStatus.Items.Add(stored.Trim());
         }
 
-        private static readonly string[] OfferedStatuses = { "Scheduled", "In Transit", "Cancelled" };
+        private static readonly string[] OfferedStatuses = { "Scheduled", "In Transit" };
 
-        /// <summary>Drops a status added only to show one stored order (e.g. Completed) so the list offers just Scheduled, Current and Cancelled.</summary>
+        /// <summary>Drops a status added only to show one stored order (e.g. Completed) so the list offers just Scheduled and Current.</summary>
         private void TrimExtraStatusItems()
         {
             for (int i = cbStatus.Items.Count - 1; i >= 0; i--)

@@ -15,7 +15,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     public sealed class WaitingListPanel : Panel
     {
         private readonly Label lblHeader = new() { AutoSize = true, Font = new Font("Segoe UI Semibold", 10F), UseMnemonic = false };
-        private readonly Button btnAction = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), Text = "Invoice ▸", UseMnemonic = false };
+        private readonly Button btnAction = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), Text = "Create Service Invoice", UseMnemonic = false };
         private readonly TextBox txtSearch = new() { Width = 300 };
         private readonly DataGridView grid = new();
         private readonly Label lblEmpty = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill, ForeColor = AppTheme.TextMuted, Font = new Font("Segoe UI", 10F), UseMnemonic = false };
@@ -49,7 +49,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             top.Controls.AddRange(new Control[] { lblHeader, txtSearch, btnAction });
 
             grid.Dock = DockStyle.Fill;
-            grid.ReadOnly = true;
+            grid.ReadOnly = true;   // the tick box is driven from CellClick (one at a time)
             grid.AllowUserToAddRows = false;
             grid.AllowUserToDeleteRows = false;
             grid.AllowUserToResizeRows = false;
@@ -68,7 +68,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             grid.DefaultCellStyle.BackColor = AppTheme.Surface;
             grid.DefaultCellStyle.ForeColor = AppTheme.TextPrimary;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) RequestSelected(); };
+            grid.CellClick += Grid_CellClick;   // Dec 7: a tick box (one at a time); a click anywhere else on a row, or its status pill, goes straight to the invoice
             grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { RequestSelected(); e.SuppressKeyPress = true; } };
             grid.CellFormatting += Grid_CellFormatting;
 
@@ -99,12 +99,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var rows = invoiceRows.Where(r => q.Length == 0 || Hit(q, r.SoaNumber, r.ClientName, r.Period, r.IssueDate.ToString("MMM d yyyy") + " " + Fmt.Date(r.IssueDate))).ToList();
             decimal expected = rows.Sum(r => r.Total);
             lblHeader.Text = $"{invoiceRows.Count} Statement{(invoiceRows.Count == 1 ? "" : "s")} of Account waiting for their service invoice" + (expected > 0 ? $" · ₱{expected:N2} total due" : "");
+            grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colPick", ReadOnly = true, HeaderText = "", FillWeight = 4, MinimumWidth = 36, SortMode = DataGridViewColumnSortMode.NotSortable });
             AddCol("SOA #", 14); AddCol("Client", 24); AddCol("Statement date", 12); AddCol("Period covered", 22); AddCol("Trips to invoice", 10); AddCol("Total due", 12); AddCol("Waiting", 10); AddCol("Status", 16);
-            using (var bold = new Font(grid.Font, FontStyle.Bold)) grid.Columns[7].MinimumWidth = TextRenderer.MeasureText(DispatchStage.LabelInvoice, bold).Width + (int)Math.Ceiling(24 * (DeviceDpi / 96.0)); // Nov 28: wide enough for the whole pill text
-            grid.Columns[7].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            using (var bold = new Font(grid.Font, FontStyle.Bold)) grid.Columns[8].MinimumWidth = TextRenderer.MeasureText(DispatchStage.LabelInvoice, bold).Width + (int)Math.Ceiling(24 * (DeviceDpi / 96.0)); // Nov 28: wide enough for the whole pill text
+            grid.Columns[8].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             foreach (var r in rows)
             {
-                int i = grid.Rows.Add(r.SoaNumber, r.ClientName, Fmt.Short(r.IssueDate), r.Period, r.TripsToInvoice, r.Total > 0 ? $"₱{r.Total:N2}" : "", r.DaysWaiting == 0 ? "today" : r.DaysWaiting == 1 ? "1 day" : $"{r.DaysWaiting} days", DispatchStage.LabelInvoice);
+                int i = grid.Rows.Add(pickedNo.Length > 0 && r.SoaNumber == pickedNo, r.SoaNumber, r.ClientName, Fmt.Short(r.IssueDate), r.Period, r.TripsToInvoice, r.Total > 0 ? $"₱{r.Total:N2}" : "", r.DaysWaiting == 0 ? "today" : r.DaysWaiting == 1 ? "1 day" : $"{r.DaysWaiting} days", DispatchStage.LabelInvoice);
                 grid.Rows[i].Tag = r;
             }
             lblEmpty.Text = invoiceRows.Count == 0 ? "All caught up — no Statement of Account is waiting for its service invoice." : "No statement matches your search.";
@@ -112,11 +113,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblEmpty.Visible = rows.Count == 0;
             lblEmpty.BringToFront();
             grid.Visible = rows.Count > 0;
-            btnAction.Enabled = rows.Count > 0;
+            btnAction.Enabled = rows.Any(r => r.SoaNumber == pickedNo) && pickedNo.Length > 0;
         }
 
         private void AddCol(string header, float weight) =>
-            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = header, FillWeight = weight, MinimumWidth = 60, SortMode = DataGridViewColumnSortMode.NotSortable });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = header, FillWeight = weight, MinimumWidth = 60, ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
 
         private void Grid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
@@ -130,9 +131,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (age != "Normal") e.Value = (age == "Red" ? "● " : "◐ ") + e.Value;
         }
 
+        private string pickedNo = "";   // Dec 7: the one ticked statement (a tick box acts like a radio)
+
+        /// <summary>The tick box column toggles ONE statement; a click anywhere else on a row (or on its status pill) picks that statement and goes straight on to its invoice.</summary>
+        private void Grid_CellClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || grid.Rows[e.RowIndex].Tag is not WaitingSoaRow row) return;
+            bool tickColumn = grid.Columns[e.ColumnIndex].Name == "colPick";
+            if (tickColumn) { Pick(pickedNo == row.SoaNumber ? "" : row.SoaNumber); return; }
+            Pick(row.SoaNumber);
+            RequestSelected();
+        }
+
+        /// <summary>Ticks one statement (or none), unticking any other.</summary>
+        private void Pick(string soaNumber)
+        {
+            pickedNo = soaNumber ?? "";
+            grid.CancelEdit();
+            foreach (DataGridViewRow gr in grid.Rows)
+                if (gr.Tag is WaitingSoaRow r) gr.Cells["colPick"].Value = pickedNo.Length > 0 && r.SoaNumber == pickedNo;
+            btnAction.Enabled = pickedNo.Length > 0;
+            grid.InvalidateColumn(0);
+        }
+
         private void RequestSelected()
         {
-            if (grid.CurrentRow?.Tag is not WaitingSoaRow row) return;
+            var row = grid.Rows.Cast<DataGridViewRow>().Select(g => g.Tag).OfType<WaitingSoaRow>().FirstOrDefault(r => pickedNo.Length > 0 && r.SoaNumber == pickedNo);
+            if (row == null) return;
             if (row.Special != null) InvoiceRequested?.Invoke(row.Special); else InvoiceStatementRequested?.Invoke(row);
         }
     }

@@ -17,7 +17,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     {
         public const long MaxAttachmentBytes = 15L * 1024 * 1024;
         public static readonly string[] AttachmentExtensions = { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt" };
-        public static readonly string[] AttachmentCategories = { "Proof of delivery (POD)", "Receipt", "Trip sheet", "Delivery receipt (DR)", "Photo", "Registration / OR-CR", "Insurance", "Other" };
+        public static readonly string[] AttachmentCategories = { "Proof of delivery (POD)", "Receipt", "Trip sheet", "Delivery receipt (DR)", "Photo", "Registration / OR-CR", "Insurance", "Signed / received SOA", "Signed invoice", "Check / deposit slip / 2307", "Other" };
         private static bool attachmentsReady;
         public static string AttachmentsRoot => AppPaths.Attachments;
         private static void EnsureAttachmentsTable()

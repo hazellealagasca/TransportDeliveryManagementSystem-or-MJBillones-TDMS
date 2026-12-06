@@ -58,6 +58,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Add("Invoices", "FuelSurcharge", "REAL DEFAULT 0"); // Nov 7: the fuel surcharge part of the invoice total
             Add("StatementOfAccountItems", "SpecialTripId", "INTEGER DEFAULT 0");
             EnsureNotesOnPrintColumns(conn); // Dec 5: ShowNotesOnPrint on the statement, invoice, receipt and trip report (+ Notes on the statement and invoice)
+            EnsureCrewIncidentTables(); // Dec 7: CrewIncidents + CrewIncidentPeople
         }
 
         /// <summary>Makes sure "Online Payment" is one of the payment methods in Collections &amp; Receipts.</summary>

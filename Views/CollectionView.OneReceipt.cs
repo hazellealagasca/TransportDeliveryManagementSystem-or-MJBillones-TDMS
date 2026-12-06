@@ -259,6 +259,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             MJdatabase.SaveLookupItem("Payment Method", method);
             string rno = txtReceiptNo.Text.Trim();
             var rows = MJdatabase.SaveOneReceipt(rno, target, method, txtRefNo.Text.Trim(), DailyRules.CollapseSpaces(txtNotes.Text), dtpPaymentDate.Value.Date, receiptNumberGuard.CrossTypeConfirmed, verifiedAmount: target.Net, showNotesOnPrint: chkReceiptNotesOnPrint.Checked);
+            if (rows.Count > 0) collAttach?.AttachPending("Receipt", rows.Min(r => r.Id), rno);   // Dec 7: files picked before the receipt existed (a statement's rows share the lowest id)
             ClearFields();
             LoadData();
             SetFormVisibility(false);
@@ -268,6 +269,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 : $"Collection Receipt {rno}: PHP {target.Net:N2} for service invoice {target.Invoices[0].Number}. The invoice and its trip report are now billed and PAID. The billing process is complete.";
             var print = MessageBox.Show(FindForm(), what + "\n\nPayment recorded in full. Do you want to print the Official Collection Receipt now?", "Payment Completed", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
             if (print == DialogResult.Yes && rows.Count > 0) PrintHelper.PrintOfficialCollectionReceipt(rows[0]); // the slip (normal or special trip) is chosen from what was paid
+        }
+
+        /// <summary>Dec 7: a statement's receipt is several rows with one number; its files sit on the lowest id.</summary>
+        private static int ReceiptFilesOwnerId(CollectionReceipt cr)
+        {
+            try { return MJdatabase.GetCollectionReceipts().Where(r => string.Equals((r.ReceiptNumber ?? "").Trim(), (cr.ReceiptNumber ?? "").Trim(), StringComparison.OrdinalIgnoreCase)).Select(r => r.Id).DefaultIfEmpty(cr.Id).Min(); }
+            catch (Exception ex) { ErrLog.Swallowed(ex); return cr.Id; }
         }
 
         private void UpdateSelectedReceipt()

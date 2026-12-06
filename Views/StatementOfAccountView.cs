@@ -826,9 +826,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtPreparedBy = new TextBox { Font = new Font("Segoe UI", 10F), Text = "", MaxLength = DailyRules.SignOffNameMax }; // Nov 12
             txtReceivedBy1 = new TextBox { Font = new Font("Segoe UI", 10F), Text = "", MaxLength = DailyRules.SignOffNameMax };
             txtReceivedBy2 = new TextBox { Font = new Font("Segoe UI", 10F), Text = "", MaxLength = DailyRules.SignOffNameMax };
-            var gridSign = CreateFieldGrid(2,
-                ("Service invoices on this statement (from Billing)", txtSalesInvoiceNo), ("Prepared by (billing officer)", txtPreparedBy),
+            // Dec 7: the Sign-off is back on the statement's last step ("Check & save"), above Save; Prepared by is required. (The invoice numbers box stays unshown.)
+            var gridSign = CreateFieldGrid(3,
+                ("Prepared by (billing officer) *", txtPreparedBy),
                 ("Received by 1 (client accountant)", txtReceivedBy1), ("Received by 2 (client accountant)", txtReceivedBy2));
+            gridSign.Name = "gridSoaSignOff";
             var lblSiHint = new Label
             {
                 Height = Dpi(24),
@@ -844,9 +846,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var card2 = CreateSectionCard(3, "Trips & stores", "Every trip and store billed on this statement.", bar, lblItemsHint, pnlItemsGridHost, lblItemsTotals);
             var card3 = CreateSectionCard(4, "Totals", "VAT, withholding tax and the amount the client pays. They follow the service invoices and can't be typed.", taxLayout, BuildSoaAdjustPanel());
             // Dec 4: the Sign-off card moved to the Creation of Service Invoice. The boxes stay (hidden, never shown) so the saved names load and save unchanged.
-            var card4 = new Panel { Name = "pnlSoaHiddenSignOff", Dock = DockStyle.Top, Height = 1, Visible = false };
-            card4.Controls.Add(gridSign);
-            card4.Controls.Add(lblSiHint);
+            var card4 = CreateSectionCard(5, "Sign-off", "The people who prepare and receive this statement. Their names print on the statement and its service invoice.", gridSign);
+            card4.Name = "pnlSoaSignOff";
             soaCardClient = card1; soaCardPicker = cardPicker; soaCardLines = card2; soaCardTotals = card3; soaCardSign = card4;
             pnlFormBody.Controls.Add(card4);
             pnlFormBody.Controls.Add(CreateSectionSpacer());
@@ -1451,6 +1452,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtPreparedBy.Text = soa.PreparedBy ?? "";
             txtReceivedBy1.Text = soa.ReceivedBy1 ?? "";
             txtReceivedBy2.Text = soa.ReceivedBy2 ?? "";
+            soaAttach?.SetOwner("Soa", soa.Id, soa.SoaNumber);   // Dec 7: this statement's own files (also when it opens view only)
             if (soaNotesBox != null) { var sn = MJdatabase.GetNotesOnPrint("StatementsOfAccount", soa.Id); soaNotesBox.Text.Text = sn.Notes; soaNotesBox.Tick.Checked = sn.Show; }   // Dec 5: the saved notes and print tick
 
             // The saved figures are shown exactly as saved: setting the boxes one by one must not re-work the total from the parts (a statement
@@ -1501,6 +1503,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtReceivedBy1.Text = "";
             txtReceivedBy2.Text = "";
             autoReceivedBy1 = ""; autoReceivedBy2 = "";
+            if (soaAttach != null) { soaAttach.ClearPending(); soaAttach.SetOwner("Soa", 0, ""); }   // Dec 7
             if (soaNotesBox != null) { soaNotesBox.Text.Text = ""; soaNotesBox.Tick.Checked = false; }   // Dec 5: a new statement starts with no notes and the print tick off
             // Nov 28: a new statement is prepared by the signed-in user (only when that name passes the Prepared-by rule)
             { string me = DailyRules.Tidy(PrintKit.CurrentUserName); if (me.Length > 0 && DailyRules.SignOffNameOk(me)) txtPreparedBy.Text = me; }
@@ -1770,6 +1773,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         return;
                     }
                 }
+                if (!SoaPreparedByOk(out string prepWhy)) { MessageBox.Show(FindForm(), prepWhy, "Prepared by", MessageBoxButtons.OK, MessageBoxIcon.Warning); FocusStep(txtPreparedBy); return; }   // Dec 7: required again, on the statement
                 if (!CheckLinkedDispatchesBeforeSave()) return;
                 if (!CheckSpecialTripsBeforeSave()) return;
                 if (!CheckSalesInvoiceNoBeforeSave()) return;
@@ -1804,6 +1808,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 int savedId = MJdatabase.SaveStatementOfAccount(soa, items);
                 soa.Id = savedId;
+                soaAttach?.AttachPending("Soa", savedId, soa.SoaNumber);   // Dec 7: files picked before the first save
                 try
                 {
                     bool adjusted = SoaTotalsAdjusted(out var expectedDue, out var enteredDue);
@@ -1885,6 +1890,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             return true;
         }
         /// <summary>Nov 12: a name for "Prepared by": a name already saved on this statement is never refused.</summary>
+        private bool SoaPreparedByOk(out string why)
+        {
+            string t = DailyRules.Tidy(txtPreparedBy.Text);
+            why = "";
+            if (t.Length == 0) { why = "Please type who prepared this statement (Prepared by)."; return false; }
+            if (SoaPreparedByAllowed(t)) return true;
+            why = "Prepared by must be a name: letters, spaces, period, hyphen or apostrophe (up to 100 characters).";
+            return false;
+        }
         private bool SoaPreparedByAllowed(string? text)
         {
             string t = DailyRules.Tidy(text);

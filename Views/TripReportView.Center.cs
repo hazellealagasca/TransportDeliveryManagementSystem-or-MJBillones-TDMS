@@ -148,7 +148,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (!centerReady) return;
             deliveryByNumber = allDeliveries.GroupBy(d => d.DispatchNumber ?? "").ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            fileCounts = MJdatabase.GetAttachmentCounts("Dispatch");
+            fileCounts = MJdatabase.GetTripFileCountsByDelivery();
             RefreshInvoiceNumbers();
             try { incidentCounts = MJdatabase.GetIncidentReports().GroupBy(i => i.DeliveryId).ToDictionary(g => g.Key, g => g.Count()); } catch { incidentCounts = new Dictionary<int, int>(); }
             // The same list as Billing and the Dashboard (plan section 4): completed trips with no finished trip report.

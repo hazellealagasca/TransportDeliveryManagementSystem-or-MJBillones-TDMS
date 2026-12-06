@@ -10,7 +10,7 @@ namespace TDMS.Verify;
 /// <summary>
 /// Dec 4: Trip report done -> For Statement of Account -> statement saved (For Service Invoice) -> service invoice issued (For Collection) -> receipt -> Paid.
 /// (1) the statement list shows "For Service Invoice" until the statement has a live invoice; (2) a NEW statement that is saved offers the service invoice
-/// (Yes / Later); (3) the Sign-off card moved from the statement to the service invoice; (4) both prints carry the names.
+/// (Yes / Later); (3) (Dec 7: the Sign-off is back on the statement, see Checks.SoaSignOff.cs); (4) both prints carry the names.
 /// </summary>
 public static partial class Checks
 {
@@ -226,113 +226,6 @@ public static partial class Checks
         }
         Pump(500);
         T.GetMethod("BtnSaveSoa_Click", SfF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(900);
-    }
-
-    // ------------------------------------------------------------------ 3. Sign-off moved to the service invoice
-
-    [Check]
-    public static string SoaForm_NoSignOffCard()
-    {
-        int trip = SfReadyTrip();
-        return RunOnSta(() =>
-        {
-            SignInAsAdmin();
-            using var boxes = new BoxCloser(GetCurrentThreadId());
-            using var dialogs = new CpDialogCloser();
-            var (view, host) = LockOpen();
-            using var _ = host;
-            var bad = new List<string>();
-            var T = typeof(StatementOfAccountView);
-            T.GetMethod("OpenNewStatement", SfF)!.Invoke(view, null); Pump(500);
-            var names = (string[])T.GetField("SoaStepNames", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-            if (names.Any(n => n.Contains("Sign-off", StringComparison.OrdinalIgnoreCase))) bad.Add("a step is still named " + string.Join(" / ", names));
-            for (int step = 1; step <= 3; step++)
-            {
-                view.GoToStep(step); Pump(200);
-                foreach (var c in Descend(view).Where(c => c.Visible))
-                {
-                    string t = (c.Text ?? "").Trim();
-                    if (c is Label or Button or GroupBox && (t.Contains("Sign-off", StringComparison.OrdinalIgnoreCase) || t.StartsWith("Prepared by") || t.StartsWith("Received by") || t.StartsWith("Service invoices on this statement"))) bad.Add($"step {step}: visible '{t}'");
-                }
-                foreach (var n in new[] { "txtPreparedBy", "txtReceivedBy1", "txtReceivedBy2", "txtSalesInvoiceNo" })
-                    if (FieldOf<TextBox>(view, n)!.Visible) bad.Add($"step {step}: {n} is visible");
-            }
-            // saving works with empty names
-            foreach (var n in new[] { "txtPreparedBy", "txtReceivedBy1", "txtReceivedBy2" }) FieldOf<TextBox>(view, n)!.Text = "";
-            view.GoToStep(1); Pump(200);
-            T.GetMethod("SetClientQuietly", SfF)!.Invoke(view, new object[] { "CLIENT A" }); Pump(700);
-            T.GetMethod("AutoFillClientDetails", SfF)!.Invoke(view, null);
-            T.GetMethod("AddDeliveriesToStatement", SfF)!.Invoke(view, new object[] { new List<Delivery> { MJdatabase.GetDeliveryById(trip)! } }); Pump(500);
-            var grid = FieldOf<DataGridView>(view, "gridItems")!;
-            foreach (DataGridViewRow r in grid.Rows) { if (r.IsNewRow) continue; r.Cells["colDr"].Value = "123456"; r.Cells["colAmount"].Value = "6000.00"; r.Cells["colFuel"].Value = "300.00"; }
-            Pump(500);
-            T.GetMethod("BtnSaveSoa_Click", SfF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(900);
-            if (Long("SELECT COUNT(*) FROM StatementsOfAccount") == 0) bad.Add("a statement with empty names was not saved: " + string.Join(" | ", boxes.Boxes) + " | rows " + grid.Rows.Count + " | " + DiagChecklist(view));
-            return string.Join("; ", bad);
-        });
-    }
-
-    [Check]
-    public static string InvoiceForm_HasSignOffFields_SavedToStatement()
-    {
-        Fresh(); RunBackfill();
-        MJdatabase.SaveClient(new ClientCompany { CompanyName = "CLIENT A", TIN = LockTin, Address = LockAddress, Accountant1 = "Acct, One", Accountant2 = "" });
-        int a = Seed.Delivery(client: "CLIENT A"); Seed.TripReport(a);
-        int soaId = SaveSoaFor("CLIENT A", (a, 6000m, 300m));
-        var soaBefore = MJdatabase.GetStatementOfAccountById(soaId)!;
-        return RunOnSta(() =>
-        {
-            SignInAsAdmin();
-            using var boxes = new BoxCloser(GetCurrentThreadId());
-            using var dialogs = new CpDialogCloser();
-            var (hub, view, host) = IfcHub();
-            var bad = new List<string>();
-            var T = typeof(BillingView);
-            T.GetMethod("OpenNewRecordForm", IwF)!.Invoke(view, null); Pump(500);
-            FieldOf<ComboBox>(view, "cbSoa")!.SelectedIndex = 0; Pump(400);
-            FieldOf<TextBox>(view, "txtInvoiceNumber")!.Text = "8861"; Pump(300);
-            var prep = FieldOf<TextBox>(view, "txtBillPreparedBy")!; var r1 = FieldOf<TextBox>(view, "txtBillReceivedBy1")!; var r2 = FieldOf<TextBox>(view, "txtBillReceivedBy2")!;
-            view.GoToStep(1); Pump(200);
-            if (prep.Visible) bad.Add("Sign-off shows on step 1");
-            if (!view.TryNextStep()) bad.Add("Next refused on step 1");
-            Pump(300);
-            if (view.CurrentWizardStep != 2) bad.Add("not on the last step: " + view.CurrentWizardStep);
-            if (!prep.Visible || !r1.Visible || !r2.Visible) bad.Add("the Sign-off fields are not visible on the last step");
-            if (!Descend(view).OfType<Label>().Any(l => l.Visible && l.Text == "Sign-off")) bad.Add("no Sign-off heading");
-            if (prep.MaxLength != DailyRules.SignOffNameMax || r1.MaxLength != DailyRules.SignOffNameMax || r2.MaxLength != DailyRules.SignOffNameMax) bad.Add("MaxLength is not " + DailyRules.SignOffNameMax);
-            if (prep.Text != "Verify") bad.Add($"Prepared by is '{prep.Text}', not the signed-in user");
-            if (r1.Text != "Acct, One") bad.Add($"Received by 1 is '{r1.Text}', not the client's accountant");
-            // Prepared by is required and must be a name
-            prep.Text = "";
-            Pump(300);
-            var save = FieldOf<Button>(view, "btnSave")!;
-            T.GetMethod("BtnSave_Click", IwF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(600);
-            if (Long("SELECT COUNT(*) FROM Invoices WHERE InvoiceNumber='8861'") != 0) bad.Add("an invoice was issued without Prepared by");
-            prep.Text = "Bill 99@";
-            T.GetMethod("BtnSave_Click", IwF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(600);
-            if (Long("SELECT COUNT(*) FROM Invoices WHERE InvoiceNumber='8861'") != 0) bad.Add("an invoice was issued with a bad Prepared by");
-            prep.Text = "Maria Billing"; r1.Text = "Carla Accountant"; r2.Text = "Dino Accountant";
-            Pump(300);
-            T.GetMethod("BtnSave_Click", IwF)!.Invoke(view, new object?[] { null, EventArgs.Empty }); Pump(900);
-            if (Long("SELECT COUNT(*) FROM Invoices WHERE InvoiceNumber='8861'") != 1) bad.Add("the invoice was not issued: " + string.Join(" | ", boxes.Boxes));
-            var soa = MJdatabase.GetStatementOfAccountById(soaId)!;
-            if (soa.PreparedBy != "Maria Billing" || soa.ReceivedBy1 != "Carla Accountant" || soa.ReceivedBy2 != "Dino Accountant") bad.Add($"names on the statement: '{soa.PreparedBy}' / '{soa.ReceivedBy1}' / '{soa.ReceivedBy2}'");
-            var pd = PrintForms.StatementOfAccount(soa, MJdatabase.GetStatementOfAccountItems(soaId)); string html = PrintKit.Page(pd, pd.Defaults, false);
-            foreach (var n in new[] { "Maria Billing", "Carla Accountant", "Dino Accountant" }) if (!html.Contains(n)) bad.Add("the statement print lacks " + n);
-            // a statement with no invoice yet prints blank signature lines
-            int a2 = Seed.Delivery(client: "CLIENT A"); Seed.TripReport(a2);
-            int soa2 = SaveSoaFor("CLIENT A", (a2, 1000m, 0m));
-            Exec("UPDATE StatementsOfAccount SET PreparedBy='Old Preparer', ReceivedBy1='Old One' WHERE Id=@s", ("@s", soa2));
-            var pd2 = PrintForms.StatementOfAccount(MJdatabase.GetStatementOfAccountById(soa2)!, MJdatabase.GetStatementOfAccountItems(soa2)); string html2 = PrintKit.Page(pd2, pd2.Defaults, false);
-            if (html2.Contains("Old Preparer") || html2.Contains("Old One")) bad.Add("a statement with no invoice prints names");
-            if (!html2.Contains("Prepared by")) bad.Add("the signature line is gone when blank");
-            // the printed service invoice (record sheet) carries the names
-            var inv = MJdatabase.GetInvoices().First(i => i.InvoiceNumber == "8861");
-            string invText = string.Join(" ", MJdatabase.GetStatementOfAccountById(inv.SoaId) is { } s2 ? new[] { s2.PreparedBy, s2.ReceivedBy1, s2.ReceivedBy2 } : Array.Empty<string>());
-            if (!invText.Contains("Maria Billing")) bad.Add("the invoice's statement lacks the names");
-            host.Close();
-            return string.Join("; ", bad);
-        });
     }
 
     // ------------------------------------------------------------------ Collection receipt: no "I checked the overall amount" tick

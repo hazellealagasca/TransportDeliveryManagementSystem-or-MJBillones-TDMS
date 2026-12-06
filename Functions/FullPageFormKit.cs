@@ -432,7 +432,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (c.BackColor == Color.White || c.BackColor == SystemColors.Control) c.BackColor = AppTheme.Surface;
                 card.Controls.Add(c);
             }
-            var hdr = new Panel { Dock = DockStyle.Top, Height = D(56), BackColor = AppTheme.Surface };
+            var hdr = new Panel { Dock = DockStyle.Top, Height = D(string.IsNullOrEmpty(subtitle) ? 38 : 56), BackColor = AppTheme.Surface };   // no description line: no gap
             hdr.Paint += (s, e) =>
             {
                 var g = e.Graphics;

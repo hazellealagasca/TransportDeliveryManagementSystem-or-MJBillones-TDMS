@@ -128,6 +128,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private (string Number, string Issued)? soa;   // Nov 18
         private List<IncidentReport> incidents = new List<IncidentReport>();
         private List<AuditTrailEntry> activity = new List<AuditTrailEntry>();
+        private List<(string Group, List<Attachment> Files)> docFiles = new List<(string, List<Attachment>)>();   // Dec 7: every file of the order's chain, by document
         private List<Crew> crews = new List<Crew>();
         private Truck? truck;
         private string clientName = "";
@@ -217,6 +218,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 invoice = SafeGet(() => liveInvId > 0 ? MJdatabase.GetInvoices().FirstOrDefault(i => i.Id == liveInvId) : MJdatabase.GetInvoices().FirstOrDefault(i => i.DeliveryId == del.Id), null);
                 soa = SafeGet(() => MJdatabase.GetLiveSoaOfDelivery(del.Id), ((string Number, string Issued)?)null);   // Nov 18: live statement of this trip, for the tracker
                 incidents = SafeGet(() => MJdatabase.GetTripIncidents(del.Id), new List<IncidentReport>());   // Nov 14: the trip incidents (step 3 of the trip report), read-only here
+                docFiles = SafeGet(() => MJdatabase.GetDispatchDocumentFiles(del.Id), new List<(string, List<Attachment>)>());
                 crews = SafeGet(() => MJdatabase.GetCrews(), new List<Crew>());
                 truck = SafeGet(() => MJdatabase.GetTrucks().FirstOrDefault(t => t.Id == del.TruckId), null);
                 string num = del.DispatchNumber ?? "";
@@ -481,7 +483,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             flowTabs = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = AppTheme.Canvas, Margin = new Padding(0) };
             AddTabButton("Overview", "Overview");
             AddTabButton("Stores", $"Stores  {Math.Max(stops.Count, 0)}");
-            AddTabButton("Documents", $"Documents  {(schedule != null ? 1 : 0) + (trip != null ? 1 : 0) + (invoice != null ? 1 : 0) + incidents.Count}");
+            AddTabButton("Documents", $"Documents  {docFiles.Sum(g => g.Files.Count)}");   // Dec 7: the badge is the number of files
             AddTabButton("Activity", $"Activity  {activity.Count}");
             AddTabButton("Notes", string.IsNullOrWhiteSpace(del.Remarks) ? "Notes" : "Notes  •");
             host.Controls.Add(flowTabs);
@@ -794,6 +796,20 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 {
                     items.Add(DocRow("⚠️", $"Incident · {inc.Cause}", $"{Fmt.Date(inc.IncidentDate)} · {inc.DamagedQuantity:N0} crates · PHP {inc.EstimatedCost:N2}" + (inc.ChargeableToCrew ? " · charged to " + (string.IsNullOrWhiteSpace(inc.ChargedCrewNames) ? "crew" : inc.ChargedToDisplay) : "") + (string.IsNullOrWhiteSpace(inc.Description) ? "" : " · " + inc.Description.Trim()),
                         Features.On(Features.Incidents) ? ("Open", "secondary", OpenIncidents) : default));
+                }
+            }
+            // Dec 7: read-only list of every file of the order, grouped by the document it belongs to
+            foreach (var (group, files) in docFiles)
+            {
+                items.Add(new Label { Name = "lblDocGroup", Text = $"{group}  ({files.Count})", Height = D(30), Font = new Font("Segoe UI Semibold", 11F), ForeColor = AppTheme.TextPrimary, TextAlign = ContentAlignment.BottomLeft, UseMnemonic = false, BackColor = AppTheme.Canvas });
+                if (files.Count == 0) items.Add(new Label { Name = "lblDocGroupNone", Text = "No files", Height = D(24), Font = new Font("Segoe UI", 9.25F), ForeColor = AppTheme.TextMuted, TextAlign = ContentAlignment.MiddleLeft, BackColor = AppTheme.Canvas });
+                foreach (var f in files)
+                {
+                    var file = f;
+                    var row = DocRow("📎", file.FileName, $"{file.Category} · {file.SizeDisplay} · added {Fmt.DateTimeText(file.AddedAt)}" + (string.IsNullOrWhiteSpace(file.OwnerRef) ? "" : $" · {file.OwnerRef}"),
+                        ("Open", "secondary", () => { if (File.Exists(file.StoredPath)) AttachmentPanel.OpenExternally(file.StoredPath); else MessageBox.Show(this, $"The stored file is missing:\n{file.StoredPath}", "Attachment", MessageBoxButtons.OK, MessageBoxIcon.Warning); }));
+                    row.Name = "rowDocFile"; row.Height = D(54);
+                    items.Add(row);
                 }
             }
             for (int i = items.Count - 1; i >= 0; i--)

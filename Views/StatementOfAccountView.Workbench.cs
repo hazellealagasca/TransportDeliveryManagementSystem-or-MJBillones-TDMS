@@ -33,6 +33,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string t = c.Text;
                 Control target = gridItems; // everything else is about the trip lines or their invoices
                 if (t.Contains("adjustment reason", StringComparison.OrdinalIgnoreCase) || t.Contains("changed by hand", StringComparison.OrdinalIgnoreCase)) target = txtSoaAdjustReason;
+                else if (t.Contains("prepared by", StringComparison.OrdinalIgnoreCase)) target = txtPreparedBy;
                 else if (t.Contains("client", StringComparison.OrdinalIgnoreCase)) target = cbClient;
                 else if (t.Contains("period", StringComparison.OrdinalIgnoreCase)) target = dtpPeriodFrom;
                 else if (t.Contains("statement date", StringComparison.OrdinalIgnoreCase)) target = dtpIssueDate;
@@ -90,8 +91,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             soaNotesCard = new Panel { Name = "pnlSoaNotesCard", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = AppTheme.Surface, Padding = new Padding(Dpi(24), Dpi(10), Dpi(24), Dpi(14)) };
             soaNotesCard.Paint += (s, e) => { using var pen = new Pen(AppTheme.Border); e.Graphics.DrawRectangle(pen, 0, 0, soaNotesCard.Width - 1, soaNotesCard.Height - 1); };
             soaNotesCard.Controls.Add(soaNotesBox.Host);
+            soaAttach = new AttachmentPanel("Signed / received SOA") { AllowPending = true, Name = "soaAttachments" };
+            soaAttach.SetOwner("Soa", 0, "");
+            var soaAttachCard = new Panel { Name = "pnlSoaAttachmentsCard", Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = AppTheme.Surface, Padding = new Padding(Dpi(24), Dpi(10), Dpi(24), Dpi(14)) };
+            soaAttachCard.Paint += (s, e) => { using var pen = new Pen(AppTheme.Border); e.Graphics.DrawRectangle(pen, 0, 0, soaAttachCard.Width - 1, soaAttachCard.Height - 1); };
+            soaAttachCard.Controls.Add(soaAttach.InHost("Attachments: signed / received copy of this statement"));
             var step3 = Step("pnlStep3SignSave");
             step3.Controls.Add(soaChecklist);
+            step3.Controls.Add(Gap());
+            step3.Controls.Add(soaAttachCard);
             step3.Controls.Add(Gap());
             step3.Controls.Add(soaNotesCard);
             step3.Controls.Add(Gap());

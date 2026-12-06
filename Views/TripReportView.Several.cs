@@ -406,6 +406,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     };
                     if (p.Stops.Count > 0) MJdatabase.SaveDispatchStops(p.D.Id, p.Stops);
                     MJdatabase.SaveTripReport(tr);
+                    if (saved.Count == 0) tripAttachments?.AttachPending("TripReport", tr.Id, tr.TripReportNumber);   // Dec 7: the picked files go on the first report of the batch
                     SaveTripType(tr.DeliveryId, tr.SpecialTripId);
                     saved.Add(p.D);
                 }

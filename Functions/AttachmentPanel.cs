@@ -26,6 +26,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private readonly FlowLayoutPanel flow;
         private readonly Label lblEmpty;
         private List<Attachment> items = new List<Attachment>();
+        private readonly List<Attachment> pending = new List<Attachment>();   // Dec 7: files picked before the record is saved (negative ids); attached by AttachPending
+        /// <summary>True: a record that is not saved yet still accepts files; they wait in the box and are attached after the first save.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool AllowPending { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int PendingCount => pending.Count;
+        private int nextPendingId = -1;
         private static readonly Dictionary<string, Image> thumbCache = new Dictionary<string, Image>();
         public event EventHandler? AttachmentsChanged;
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -54,7 +61,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Controls.Add(bar);
             foreach (Control c in new Control[] { this, flow, lblEmpty })
             {
-                c.DragEnter += (s, e) => { if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true && ownerId > 0) e.Effect = DragDropEffects.Copy; };
+                c.DragEnter += (s, e) => { if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true && (ownerId > 0 || AllowPending)) e.Effect = DragDropEffects.Copy; };
                 c.DragDrop += (s, e) => { if (e.Data?.GetData(DataFormats.FileDrop) is string[] files) AddFiles(files); };
             }
             Render();
@@ -63,24 +70,27 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         public void SetOwner(string type, int id, string reference)
         {
             ownerType = type; ownerId = id; ownerRef = reference ?? "";
+            if (id > 0) pending.Clear();
             Reload();
         }
         public void Reload()
         {
             try { items = ownerId > 0 ? MJdatabase.GetAttachments(ownerType, ownerId) : new List<Attachment>(); } catch { items = new List<Attachment>(); }
+            if (ownerId <= 0) items.AddRange(pending);
             Render();
         }
         private void Render()
         {
-            btnAdd.Enabled = ownerId > 0;
-            cbCategory.Enabled = ownerId > 0;
-            lblInfo.Text = ownerId <= 0 ? "Pick / save the record first" : items.Count == 0 ? "Drop files here or click Add · max 15 MB each" : $"{items.Count} file(s) · {items.Count(i => i.Category.StartsWith("Proof"))} POD · double-click to view";
+            bool canAdd = ownerId > 0 || AllowPending;
+            btnAdd.Enabled = canAdd;
+            cbCategory.Enabled = canAdd;
+            lblInfo.Text = ownerId <= 0 && !AllowPending ? "Pick / save the record first" : ownerId <= 0 && pending.Count > 0 ? $"{pending.Count} file(s) waiting: attached when the record is saved" : items.Count == 0 ? "Drop files here or click Add · max 15 MB each" : $"{items.Count} file(s) · {items.Count(i => i.Category.StartsWith("Proof"))} POD · double-click to view";
             flow.SuspendLayout();
             foreach (Control c in flow.Controls) c.Dispose();
             flow.Controls.Clear();
             foreach (var a in items) flow.Controls.Add(new Tile(this, a));
             flow.ResumeLayout();
-            lblEmpty.Text = ownerId <= 0 ? "Attachments appear here once the record is chosen." : "No files yet. Drag PODs, receipts or trip sheets here, or click \"Add files…\".";
+            lblEmpty.Text = ownerId <= 0 && !AllowPending ? "Attachments appear here once the record is chosen." : "No files yet. Drag PODs, receipts or trip sheets here, or click \"Add files…\".";
             lblEmpty.Visible = items.Count == 0;
             flow.Visible = items.Count > 0;
         }
@@ -96,10 +106,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         private void AddFiles(IEnumerable<string> paths)
         {
-            if (ownerId <= 0) { QuietBox.Show(FindForm(), "Choose or save the record first, then attach files.", "Attachments", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (ownerId <= 0 && !AllowPending) { QuietBox.Show(FindForm(), "Choose or save the record first, then attach files.", "Attachments", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             var list = paths.Where(p => !Directory.Exists(p)).ToList();
             if (list.Count == 0) return;
             string category = cbCategory.Text;
+            if (ownerId <= 0) { AddPending(list, category); return; }
             var rejected = list.Select(p => (Path: p, Why: MJdatabase.ValidateAttachmentFile(p))).Where(x => x.Why != null).ToList();
             var ok = list.Except(rejected.Select(r => r.Path)).ToList();
             if (ok.Count > 0 && MessageBox.Show(FindForm(), $"Are you sure you want to attach {ok.Count} file(s) as \"{category}\" to {ownerRef}?", "Add attachments", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
@@ -121,6 +132,50 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 MessageBox.Show(FindForm(), (added > 0 ? $"{added} file(s) attached.\n\n" : "") + "Not attached:\n• " + string.Join("\n• ", problems), "Attachments", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             else if (added > 0) ToastHelper.ShowToast(this, $"{added} file(s) attached", ToastType.Success);
         }
+        private void AddPending(List<string> list, string category)
+        {
+            var problems = new List<string>();
+            int added = 0;
+            foreach (var p in list)
+            {
+                string? why = MJdatabase.ValidateAttachmentFile(p);
+                if (why != null) { problems.Add(why); continue; }
+                if (pending.Any(x => string.Equals(x.StoredPath, p, StringComparison.OrdinalIgnoreCase))) { problems.Add($"\"{Path.GetFileName(p)}\" is already in the list."); continue; }
+                var fi = new FileInfo(p);
+                pending.Add(new Attachment { Id = nextPendingId--, OwnerType = ownerType, OwnerRef = ownerRef, Category = category, FileName = fi.Name, StoredPath = p, SizeBytes = fi.Length, AddedAt = DateTime.Now });
+                added++;
+            }
+            Reload();
+            if (problems.Count > 0) MessageBox.Show(FindForm(), (added > 0 ? $"{added} file(s) added to the list.\n\n" : "") + "Not added:\n• " + string.Join("\n• ", problems), "Attachments", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            else if (added > 0) ToastHelper.ShowToast(this, $"{added} file(s) will be attached when you save", ToastType.Info);
+        }
+        /// <summary>Attaches the files picked before the first save to the now-saved record. Returns how many were attached.</summary>
+        public int AttachPending(string type, int id, string reference)
+        {
+            if (id <= 0) return 0;
+            var waiting = pending.ToList();
+            pending.Clear();
+            int added = 0;
+            foreach (var a in waiting)
+            {
+                try { MJdatabase.AddAttachment(type, id, reference, a.StoredPath, a.Category); added++; }
+                catch (Exception ex) { ErrLog.Swallowed(ex); }
+            }
+            if (waiting.Count > 0) { SetOwner(type, id, reference); AttachmentsChanged?.Invoke(this, EventArgs.Empty); }
+            return added;
+        }
+        /// <summary>The panel under a small caption, ready to drop into a form's last step (Dec 7).</summary>
+        public Panel InHost(string caption)
+        {
+            Dock = DockStyle.Fill;
+            var host = new Panel { Name = "pnlAttachmentsHost", Dock = DockStyle.Top, Height = D(236), BackColor = AppTheme.Surface, Padding = new Padding(0, D(8), 0, D(4)) };
+            var lbl = new Label { Name = "lblAttachmentsCaption", Dock = DockStyle.Top, Height = D(26), Text = caption, Font = new Font("Segoe UI Semibold", 10.5F), ForeColor = AppTheme.TextPrimary, UseMnemonic = false };
+            host.Controls.Add(this);
+            host.Controls.Add(lbl);
+            return host;
+        }
+        /// <summary>Forgets the files waiting for a record that was never saved.</summary>
+        public void ClearPending() { if (pending.Count == 0) return; pending.Clear(); Reload(); }
         internal void Open(Attachment a)
         {
             if (!File.Exists(a.StoredPath)) { MessageBox.Show(FindForm(), $"The stored file is missing:\n{a.StoredPath}", "Attachment", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
@@ -136,6 +191,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             var m = new ContextMenuStrip();
             m.Items.Add("Open", null, (s, e) => Open(a));
+            if (a.Id < 0) { m.Items.Add("Remove from list", null, (s, e) => { pending.RemoveAll(x => x.Id == a.Id); Reload(); }); return m; }
             m.Items.Add("Show in folder", null, (s, e) => { try { Process.Start("explorer.exe", $"/select,\"{a.StoredPath}\""); } catch (System.Exception swx1) { ErrLog.Swallowed(swx1); } });
             var cat = new ToolStripMenuItem("Change category");
             foreach (var c in MJdatabase.AttachmentCategories)

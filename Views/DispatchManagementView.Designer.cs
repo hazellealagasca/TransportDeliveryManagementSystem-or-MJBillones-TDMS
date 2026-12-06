@@ -264,7 +264,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             cbStatus.Font = new Font("Segoe UI", 9F);
             cbStatus.FormattingEnabled = true;
-            cbStatus.Items.AddRange(new object[] { "Scheduled", "In Transit", "Cancelled" });
+            cbStatus.Items.AddRange(new object[] { "Scheduled", "In Transit" });
             cbStatus.Location = new Point(14, 596);
             cbStatus.Margin = new Padding(0, 0, 0, 2);
             cbStatus.Name = "cbStatus";

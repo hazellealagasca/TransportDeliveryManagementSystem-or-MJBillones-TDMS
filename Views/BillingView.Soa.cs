@@ -298,8 +298,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             bool clientOk = string.Equals(s.ClientName, client, StringComparison.OrdinalIgnoreCase);
             checks.Add(new PaymentCheck(clientOk ? $"Client is the statement's client ({s.ClientName})" : $"Client must be {s.ClientName} (the statement's client)", clientOk));
             checks.Add(new PaymentCheck($"Amounts come from the statement: total amount due PHP {s.Totals.Due:N2}", true));
-            bool prepOk = BillPreparedByOk(out string prepWhy);
-            checks.Add(new PaymentCheck(prepOk ? "Prepared by is filled" : prepWhy, prepOk));
+            // Dec 7: Prepared by / Received by are signed on the statement now, not on the invoice.
         }
 
         /// <summary>Dec 4: the totals table of the statement being billed: the same table as the statement form's step 2 (the grid is only a placeholder).</summary>
@@ -338,8 +337,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string invNum = txtInvoiceNumber.Text.Trim();
                 var siWhy = MJdatabase.CheckSiNumber(invNum, 0);
                 if (siWhy != null) { ShowStepFor(txtInvoiceNumber); MessageBox.Show(FindForm(), siWhy, "Service Invoice No.", MessageBoxButtons.OK, MessageBoxIcon.Warning); FocusStep(txtInvoiceNumber); return; }
-                if (!BillPreparedByOk(out string signWhy)) { ShowStepFor(txtBillPreparedBy); MissingInput.Show(txtBillPreparedBy, signWhy, FindForm(), goTo: FocusStep); return; }
-                var inv = MJdatabase.SaveInvoiceForSoa(s.SoaId, invNum, billNumberGuard.CrossTypeConfirmed, txtBillPreparedBy.Text, txtBillReceivedBy1.Text, txtBillReceivedBy2.Text, DailyRules.CollapseSpaces(billNotes.Text.Text), billNotes.Tick.Checked);
+                var inv = MJdatabase.SaveInvoiceForSoa(s.SoaId, invNum, billNumberGuard.CrossTypeConfirmed, null, null, null, DailyRules.CollapseSpaces(billNotes.Text.Text), billNotes.Tick.Checked);
+                billAttach?.AttachPending("Invoice", inv.Id, inv.InvoiceNumber);   // Dec 7
                 BillAfterSave(inv.Id, inv.InvoiceNumber);
                 QuietBox.Show($"Service Invoice {inv.InvoiceNumber} was issued for statement {s.SoaNumber}: total amount due PHP {inv.NetAmount:N2}, 15-day credit terms.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ClearFields();

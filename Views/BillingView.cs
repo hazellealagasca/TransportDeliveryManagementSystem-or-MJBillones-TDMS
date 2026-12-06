@@ -299,6 +299,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private FullPageFormKit? formKit;
         /// <summary>Dec 5: the optional Notes / remarks box and its "Show notes / remarks on the print" tick, under the sign-off on step 2.</summary>
         private NotesOnPrintKit.Block billNotes = null!;
+        /// <summary>Dec 7: this invoice's own files (the signed copy), on the last step above Save.</summary>
+        private AttachmentPanel billAttach = null!;
         /// <summary>Live check of the typed Service Invoice No.: unique in any spelling, same-digits warning with a confirmation tick (plan 17).</summary>
         private NumberFieldGuard billNumberGuard = null!;
         private void InitFullPageForm()
@@ -307,14 +309,16 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             billNumberGuard.Changed += () => ScheduleBillGuide();
             BuildSoaPicker();
             BuildBillTapes();
-            var signOffControls = BuildBillSignOff();
+            BuildBillSignOff();   // Dec 7: the Sign-off is on the statement again; these boxes are built but never shown
             billNotes = NotesOnPrintKit.Build("BillNotes");
+            billAttach = new AttachmentPanel("Signed invoice") { AllowPending = true, Name = "billAttachments" };   // Dec 7
+            billAttach.SetOwner("Invoice", 0, "");
             billTotals = new SoaSheetTotalsPanel(new DataGridView(), () => BillTotalsValues()) { Name = "billTotals", Dock = DockStyle.Top, Visible = false }; // Dec 4: the statement form's own totals table
             formKit =new FullPageFormKit(this, tblMasterContent, pnlForm, pnlGridCard, pnlFormHeaderBar, lblFormHeader, btnCloseForm, pnlFormBody, pnlFormActionsBar, "Back to invoices");
             formKit.Build(new[]
             {
                 new FullPageFormKit.Section("Invoice & statement", "Which statement of account (or trip) this invoice bills and who it is for.",lblInvoiceNumber, txtInvoiceNumber, billNumberGuard.Message, billNumberGuard.Tick, lblSoa, cbSoa, chkDirectTrip, lblDel, cbDelivery, lblLoadingSchedule, txtLoadingSchedule, lblClient, cbClient, new Panel { Height = Dpi(14) }, billTape),
-                new FullPageFormKit.Section("Amounts & save", "The amount, the fuel surcharge, what the invoice adds up to and who signs it.", new Control?[] { pnlClientSpacer, tblAmounts, pnlAmountsSpacer, pnlNetDue, pnlNetDueSpacer, lblTariffMatch, BuildBillAdjustPanel(), new Panel { Height = Dpi(14) }, billNetTape, billTotals }.Concat(signOffControls).Concat(new Control[] { billNotes.Host }).ToArray())
+                new FullPageFormKit.Section("Amounts & save", "The amount, the fuel surcharge, what the invoice adds up to.", new Control?[] { pnlClientSpacer, tblAmounts, pnlAmountsSpacer, pnlNetDue, pnlNetDueSpacer, lblTariffMatch, BuildBillAdjustPanel(), new Panel { Height = Dpi(14) }, billNetTape, billTotals }.Concat(new Control[] { billNotes.Host, billAttach.InHost("Attachments: signed copy of this invoice") }).ToArray())
             });
             InitBillGuide();
             ApplyBillGuideLayout();
@@ -629,6 +633,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     catch (Exception ex) { ErrLog.Swallowed(ex); }
                 }
                 txtInvoiceNumber.Text = inv.InvoiceNumber;
+                billAttach?.SetOwner("Invoice", inv.Id, inv.InvoiceNumber);   // Dec 7
                 if (billNotes != null) { var bn = MJdatabase.GetNotesOnPrint("Invoices", inv.Id); billNotes.Text.Text = bn.Notes; billNotes.Tick.Checked = bn.Show; }   // Dec 5: the saved notes and print tick
                 cbClient.Text = inv.ClientName;
                 numTotalAmount.SetSafe(Math.Min(numTotalAmount.Maximum, inv.Freight)); // Amount (freight tariff); the fuel surcharge is on top
@@ -805,6 +810,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 };
 
                 MJdatabase.SaveInvoice(inv, crossTypeConfirmed: billNumberGuard.CrossTypeConfirmed);
+                billAttach?.AttachPending("Invoice", inv.Id, inv.InvoiceNumber);   // Dec 7
                 if (selDel.Id < 0) MJdatabase.LinkSpecialTripInvoice(inv.Id, -selDel.Id);
                 if (stLine != null) MJdatabase.ApplyStatementToNewInvoice(inv.Id, selDel.Id > 0 ? selDel.Id : 0, selDel.Id < 0 ? -selDel.Id : 0); // on the statement, with its share of the withholding
                 BillAfterSave(inv.Id, inv.InvoiceNumber);
@@ -1070,6 +1076,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             txtInvoiceNumber.Text = "";
             billNumberGuard?.Reset();
             ResetBillSign();
+            if (billAttach != null) { billAttach.ClearPending(); billAttach.SetOwner("Invoice", 0, ""); }   // Dec 7
             if (billNotes != null) { billNotes.Text.Text = ""; billNotes.Tick.Checked = false; billNotes.Text.ReadOnly = false; billNotes.Tick.Enabled = true; }   // Dec 5
             lblFormHeader.Text = "Generate Service Invoice";
             txtLoadingSchedule.Text = "";

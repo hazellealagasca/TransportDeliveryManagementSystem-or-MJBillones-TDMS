@@ -209,6 +209,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 }
             }
             catch (Exception ex) { ErrLog.Error("RunOneTimeMigrations.LegacySoaTrips", ex); }
+            EnsureTripReportAttachments();   // Dec 7: trip report files move from the dispatch to their own trip report
         }
 
     }

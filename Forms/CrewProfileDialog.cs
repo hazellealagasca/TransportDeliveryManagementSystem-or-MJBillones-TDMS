@@ -22,13 +22,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private readonly string[] keys = new[] { "profile", "dispatch" }.Concat(Features.On(Features.CrewPay) ? new[] { "pay" } : new string[0]).Concat(new[] { "perf", "veh" }).Concat(Features.On(Features.TripIncidents) ? new[] { "inc" } : new string[0]).ToArray();
         private readonly SegmentTabs tabs;
         private int Idx(string key) => Array.IndexOf(keys, key);
-        private static string TabTitle(string key) => key switch { "profile" => "Profile", "dispatch" => "Dispatch logs", "pay" => "Trip pay", "perf" => "Trip performance", "veh" => "Vehicle history", _ => "Incidents & violations" };
+        private static string TabTitle(string key) => key switch { "profile" => "Profile", "dispatch" => "Dispatch logs", "pay" => "Trip pay", "perf" => "Trip performance", "veh" => "Vehicle history", _ => "Incidents" };
         private Dictionary<(int DeliveryId, int CrewId), TripCrewPay> recordedPay = new Dictionary<(int DeliveryId, int CrewId), TripCrewPay>();
         private readonly Panel body = new Panel { Dock = DockStyle.Fill };
         private readonly Panel[] pages = new Panel[6];
         private List<Delivery> trips = new List<Delivery>();
         private Dictionary<int, TripReport> reports = new Dictionary<int, TripReport>();
         private List<IncidentReport> incidents = new List<IncidentReport>();
+        private List<CrewIncident> crewIncidents = new List<CrewIncident>();
         private List<CrewRecord> records = new List<CrewRecord>();
         private Dictionary<int, Truck> trucks = new Dictionary<int, Truck>();
         private int D(int v) => (int)Math.Round(v * DeviceDpi / 96f);
@@ -93,13 +94,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var ids = trips.Select(t => t.Id).ToHashSet();
             try { reports = MJdatabase.GetTripReports().Where(r => ids.Contains(r.DeliveryId)).GroupBy(r => r.DeliveryId).ToDictionary(g => g.Key, g => g.First()); } catch { reports = new Dictionary<int, TripReport>(); }
             try { incidents = MJdatabase.GetIncidentReports().Where(i => ids.Contains(i.DeliveryId)).OrderByDescending(i => i.IncidentDate).ToList(); } catch { incidents = new List<IncidentReport>(); }
+            try { crewIncidents = MJdatabase.GetCrewIncidents(crew.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); crewIncidents = new List<CrewIncident>(); }
             try { records = MJdatabase.GetCrewRecords(crew.Id); } catch { records = new List<CrewRecord>(); }
             try { trucks = MJdatabase.GetTrucks().ToDictionary(t => t.Id); } catch { trucks = new Dictionary<int, Truck>(); }
             if (Features.On(Features.CrewPay)) { try { recordedPay = MJdatabase.GetAllTripCrewPay(); } catch (Exception ex) { ErrLog.Swallowed(ex); } }
         }
         private void UpdateBadges()
         {
-            tabs.Badges = keys.Select(k => k switch { "dispatch" => trips.Count, "pay" => trips.Count(t => RowMenu.Is(t.Status, "Completed")), "perf" => trips.Count(t => RowMenu.Is(t.Status, "Completed")), "veh" => trips.Select(t => t.TruckId).Where(i => i > 0).Distinct().Count(), "inc" => incidents.Count + records.Count(r => r.Kind == "Violation"), _ => 0 }).ToArray();
+            tabs.Badges = keys.Select(k => k switch { "dispatch" => trips.Count, "pay" => trips.Count(t => RowMenu.Is(t.Status, "Completed")), "perf" => trips.Count(t => RowMenu.Is(t.Status, "Completed")), "veh" => trips.Select(t => t.TruckId).Where(i => i > 0).Distinct().Count(), "inc" => incidents.Count + crewIncidents.Count, _ => 0 }).ToArray();
             tabs.Invalidate();
         }
         private void BuildHeader()
@@ -146,9 +148,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var last = trips.FirstOrDefault(t => RowMenu.Is(t.Status, "Completed", "In Transit"));
             stats.Add("Trips completed", completed.ToString("N0"), $"{trips.Count(t => t.DriverId == crew.Id)} as driver · {trips.Count(t => t.DriverId != crew.Id)} as aide", AppTheme.Accent);
             stats.Add("Last trip", last == null ? "—" : Fmt.Date(last.DispatchDate), last == null ? "no trips yet" : last.DispatchNumber, AppTheme.Info);
-            stats.Add("Incidents", incidents.Count.ToString("N0"), "on their trips", incidents.Count > 0 ? AppTheme.Warning : AppTheme.Success);
-            int viol = records.Count(r => r.Kind == "Violation");
-            stats.Add("Violations", viol.ToString("N0"), "on record", viol > 0 ? AppTheme.Danger : AppTheme.Success);
+            int incTotal = incidents.Count + crewIncidents.Count;
+            stats.Add("Incidents", incTotal.ToString("N0"), "trip incidents + crew reports", incTotal > 0 ? AppTheme.Warning : AppTheme.Success);
             var list = new ListView { View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.None, BorderStyle = BorderStyle.None, BackColor = AppTheme.Surface, ForeColor = AppTheme.TextPrimary, Font = new Font("Segoe UI", 10F) };
             list.Columns.Add("k", D(220));
             list.Columns.Add("v", D(560));
@@ -327,38 +328,48 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             page.Controls.Add(ProfileKit.Section("Assigned vehicle history", $"{groups.Count} truck(s), most recently used first · double-click for the truck's profile"));
             return page;
         }
-        // ------------------------------------------------------------------ incidents & violations
+        // ------------------------------------------------------------------ incidents (Dec 7: no violations; crew incident reports)
         private Panel BuildIncidents()
         {
             var page = Page();
-            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = AppTheme.Canvas };
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62F));
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
             var g = ProfileKit.Grid();
-            g.Columns.AddRange(ProfileKit.Col("Date", "Date", 65), ProfileKit.Col("Kind", "Kind", 70), ProfileKit.Col("Type", "Type", 130), ProfileKit.Col("Dispatch", "Dispatch #", 70),
-                ProfileKit.Col("Sev", "Severity / cost", 70), ProfileKit.Col("Details", "Details", 150));
+            g.Columns.AddRange(ProfileKit.Col("Date", "Date and time", 85), ProfileKit.Col("Kind", "Kind", 70), ProfileKit.Col("Type", "Type", 110), ProfileKit.Col("Dispatch", "Dispatch #", 70),
+                ProfileKit.Col("Sev", "Status", 65), ProfileKit.Col("Details", "Details", 170));
             var items = new List<(DateTime When, string Kind, string Type, string Dispatch, string Sev, string Details, object Tag, Color Color)>();
             foreach (var i in incidents)
-                items.Add((i.IncidentDate, "Incident", i.Cause, i.DispatchNumber, $"₱{i.EstimatedCost:N0}{(i.ChargeableToCrew ? " · chargeable" : "")}", $"{i.DamagedQuantity} damaged · {i.Status} · {i.Description}", i, AppTheme.WarningText));
-            foreach (var r in records.Where(r => r.Kind == "Violation"))
-                items.Add((r.RecordDate, "Violation", r.Type, r.DispatchNumber, r.Severity, r.Description, r, r.Severity == "Critical" || r.Severity == "Major" ? AppTheme.DangerText : AppTheme.WarningText));
+                items.Add((i.IncidentDate, "Trip incident", i.Cause, i.DispatchNumber, i.Status, $"{i.DamagedQuantity} damaged · {i.Description}", i, AppTheme.WarningText));
+            foreach (var c in crewIncidents)
+                items.Add((c.IncidentDate, "Crew report", c.Type, c.DispatchNumber, c.Status, $"{c.ReportNo} · {c.Description}", c, c.IsCompleted ? AppTheme.SuccessText : AppTheme.DangerText));
             foreach (var r in records.Where(r => r.Kind == CrewRules.StatusChangeKind))
                 items.Add((r.RecordDate, CrewRules.StatusChangeKind, r.Type, "", "", r.Description, r, AppTheme.InfoText));
             foreach (var x in items.OrderByDescending(x => x.When))
             {
-                int row = g.Rows.Add(Fmt.Date(x.When), x.Kind, x.Type, string.IsNullOrWhiteSpace(x.Dispatch) ? "—" : x.Dispatch, x.Sev, x.Details);
+                int row = g.Rows.Add(x.Tag is CrewRecord ? Fmt.Date(x.When) : Fmt.DateTimeText(x.When), x.Kind, x.Type, string.IsNullOrWhiteSpace(x.Dispatch) ? "—" : x.Dispatch, x.Sev, x.Details);
                 g.Rows[row].Tag = x.Tag;
                 g.Rows[row].Cells["Kind"].Style.ForeColor = x.Color;
             }
-            var left = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Canvas, Padding = new Padding(0, 0, D(10), 0) };
-            left.Controls.Add(ProfileKit.Card(g, 1));
-            left.Controls.Add(ProfileKit.Section("Incident & violation records", $"{incidents.Count} incident(s) on their trips · {records.Count(r => r.Kind == "Violation")} violation(s) · {records.Count(r => r.Kind == CrewRules.StatusChangeKind)} status change(s) · newest first"));
-            var right = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Canvas, Padding = new Padding(D(10), 0, 0, 0) };
-            right.Controls.Add(BuildRecordPanel("Violation", "violation"));
-            right.Controls.Add(ProfileKit.Section("Record a violation"));
-            split.Controls.Add(left, 0, 0);
-            split.Controls.Add(right, 1, 0);
-            page.Controls.Add(split);
+            void OpenRow(int idx)
+            {
+                if (idx < 0 || idx >= g.Rows.Count) return;
+                object? tag = g.Rows[idx].Tag;
+                if (tag is CrewIncident || tag is IncidentReport)
+                {
+                    if (IncidentDetailsDialog.ShowFor(this, tag)) { try { crewIncidents = MJdatabase.GetCrewIncidents(crew.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); } Rebuild(Idx("profile"), Idx("inc")); }
+                }
+            }
+            g.CellDoubleClick += (s, e) => OpenRow(e.RowIndex);
+            g.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && g.CurrentRow != null) { OpenRow(g.CurrentRow.Index); e.Handled = true; e.SuppressKeyPress = true; } };
+            var top = new Panel { Dock = DockStyle.Top, Height = D(44), BackColor = AppTheme.Canvas, Padding = new Padding(0, 0, 0, D(8)) };
+            var btnFile = ProfileKit.Button("+ File incident", "primary", (s, e) =>
+            {
+                if (CrewIncidentDialog.ShowFor(this, 0, crew.Id)) { try { crewIncidents = MJdatabase.GetCrewIncidents(crew.Id); } catch (Exception ex) { ErrLog.Swallowed(ex); } Rebuild(Idx("profile"), Idx("inc")); }
+            });
+            btnFile.Name = "btnFileIncident";
+            btnFile.Dock = DockStyle.Left;
+            top.Controls.Add(btnFile);
+            page.Controls.Add(ProfileKit.Card(g, 1));
+            page.Controls.Add(top);
+            page.Controls.Add(ProfileKit.Section("Incidents", $"{incidents.Count} trip incident(s) · {crewIncidents.Count} crew report(s) · {records.Count(r => r.Kind == CrewRules.StatusChangeKind)} status change(s) · newest first · double-click to open"));
             return page;
         }
         /// <summary>Entry form for violations or performance remarks, with suggestions and a list of the existing ones.</summary>
