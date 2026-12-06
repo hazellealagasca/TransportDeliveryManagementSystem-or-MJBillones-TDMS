@@ -250,7 +250,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         form.Scale(new SizeF(k, k));
                         if (!min.IsEmpty) form.MinimumSize = new Size((int)Math.Round(min.Width * k), (int)Math.Round(min.Height * k));
                         var host = form.Owner ?? (form.StartPosition == FormStartPosition.CenterParent ? Form.ActiveForm : null);
-                        Rectangle area = host != null && host != form && host.WindowState != FormWindowState.Minimized ? host.Bounds : Screen.FromControl(form).WorkingArea;
+                        Rectangle area = host != null && host != form && host.WindowState != FormWindowState.Minimized ? host.Bounds : Functions.UiZoom.WorkArea(form);
                         if (form.StartPosition == FormStartPosition.CenterParent || form.StartPosition == FormStartPosition.CenterScreen)
                             form.Location = new Point(area.Left + (area.Width - form.Width) / 2, area.Top + (area.Height - form.Height) / 2);
                     }
@@ -373,7 +373,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             try
             {
                 if (form.IsDisposed || !form.TopLevel || form.IsMdiChild || form.WindowState != FormWindowState.Normal) return;
-                var wa = Screen.FromControl(form).WorkingArea;
+                var wa = Functions.UiZoom.WorkArea(form);
+                var mn = form.MinimumSize;   // a minimum size bigger than the screen would keep the window (and its bottom buttons) off-screen
+                if (mn.Width > wa.Width || mn.Height > wa.Height) form.MinimumSize = new Size(Math.Min(mn.Width, wa.Width), Math.Min(mn.Height, wa.Height));
+                if (form.Height > wa.Height || form.Width > wa.Width) { try { Functions.UiZoom.FitFormToWorkArea(form); } catch (Exception fx) { ErrLog.Swallowed(fx); } }   // content zoomed down to fit, not cut off
                 if (form.Height > wa.Height) form.Height = wa.Height;
                 if (form.Width > wa.Width) form.Width = wa.Width;
                 int left = Math.Min(Math.Max(form.Left, wa.Left), wa.Right - form.Width);
@@ -983,10 +986,33 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Dec 3 (12 pt buttons): a bar that holds a row of buttons grows with them (and the row wraps) instead of cutting the text. It never gets smaller than the height it was designed with.</summary>
         public static void GrowToButtons(Panel host, FlowLayoutPanel flow)
         {
+            // The strip's own height is measured for the width it really has (an AutoSize panel measures with unlimited width and never sees the second row), so a wrapped row is never cut off.
             host.MinimumSize = new Size(0, host.Height);
-            host.AutoSize = true; host.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            flow.AutoSize = true; flow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            host.AutoSize = false;
+            flow.AutoSize = false; flow.Dock = DockStyle.Fill;
             flow.WrapContents = true;
+            bool busy = false;
+            void Fit()
+            {
+                if (busy || host.IsDisposed || flow.IsDisposed) return;
+                busy = true;
+                try
+                {
+                    int w = host.ClientSize.Width - host.Padding.Horizontal;
+                    if (w < 80) return;
+                    int need = flow.GetPreferredSize(new Size(w, 0)).Height + flow.Margin.Vertical + host.Padding.Vertical;
+                    int h = Math.Max(host.MinimumSize.Height, need);
+                    if (host.Height != h) { host.Height = h; Functions.UiZoom.NoteGrown(host); }
+                }
+                finally { busy = false; }
+            }
+            host.SizeChanged += (s, e) => Fit();
+            host.HandleCreated += (s, e) => Fit();
+            flow.ControlAdded += (s, e) => Fit();
+            flow.ControlRemoved += (s, e) => Fit();
+            flow.FontChanged += (s, e) => Fit();
+            Functions.UiZoom.OnApplied(host, "growToButtons", Fit);
+            Fit();
         }
         /// <summary>Dec 3: whoever sets a button font (a view, a designer, a dialog), the button reads at 12 pt x the display size, same family and weight.</summary>
         public static void EnforceButtonFont(Button btn)

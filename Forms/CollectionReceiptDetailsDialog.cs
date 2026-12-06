@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -84,7 +84,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             StartPosition = FormStartPosition.CenterParent;
             MinimumSize = new Size(D(980), D(600)); // Nov 25: two columns of boxes need the width
             Size = new Size(D(1090), D(780));
-            var wa = Screen.FromControl(parent).WorkingArea;
+            var wa = Functions.UiZoom.WorkArea(parent);
             if (Width > wa.Width) Width = wa.Width;
             if (Height > wa.Height) Height = wa.Height;
             if (parent.FindForm() is Form pf)
@@ -169,7 +169,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 int chrome = Height - ClientSize.Height;
                 int otherH = Controls.Cast<Control>().Where(c => c != body).Sum(c => c.Height); // header + footer
                 int want = chrome + otherH + body.Padding.Vertical + contentH + D(4);
-                var wa = Screen.FromControl(this).WorkingArea;
+                var wa = Functions.UiZoom.WorkArea(this);
                 int h = Math.Max(MinimumSize.Height, Math.Min(want, wa.Height));
                 if (h == Height) return;
                 Height = h;

@@ -47,6 +47,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             globalSearch.BringToFront();
             pnlSearchCenter.Resize += (s, e) => PlaceGlobalSearch();
             panelHeader.Resize += (s, e) => PlaceGlobalSearch();
+            if (pnlKpiFlow != null) pnlKpiFlow.Resize += (s, e) => FitHeaderLeft();
             PlaceGlobalSearch();
             panelMainContent.MouseDown += (s, e) => globalSearch?.HideResults();
             panelSidebar.MouseDown += (s, e) => globalSearch?.HideResults();
@@ -68,7 +69,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// </summary>
         private void SetCompactHeader(bool on)
         {
-            if (compactHeader == on && panelHeader.Height == S(on ? 48 : 64)) return;
+            if (compactHeader == on && panelHeader.Height == S(on ? 48 : 64) && pnlKpiFlow != null && (pnlKpiFlow.Padding.Top == S(15)) != on) return;
             compactHeader = on;
             panelHeader.SuspendLayout();
             try
@@ -76,6 +77,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 int h = S(on ? 48 : 64);
                 panelHeader.Height = h;
                 pnlHeaderLeft.Height = h - 1;
+                if (pnlKpiFlow != null) { int ch = Math.Max(btnLogout.Height, S(34)); pnlKpiFlow.Padding = new Padding(0, on ? Math.Max(0, (h - 1 - ch) / 2) : S(15), S(20), 0); }   // the chips sit centred in the slim bar instead of sticking out of its bottom
                 btnToggleSidebar.Location = new Point(S(16), (h - 1 - btnToggleSidebar.Height) / 2);
                 if (on)
                 {
@@ -96,6 +98,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             finally { panelHeader.ResumeLayout(true); }
             panelHeader.Invalidate();
             PlaceGlobalSearch();
+            FitHeaderLeft();
         }
         /// <summary>Centers the search box on the whole top bar (not just the free space), shrinking it when room is tight.</summary>
         private void PlaceGlobalSearch()
@@ -119,7 +122,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     {
         private string name = "", role = "", initials = "";
         private bool hover;
-        private int S(int v) => (int)Math.Round(v * DeviceDpi / 96f);
+        private int S(int v) => (int)Math.Round(v * DeviceDpi / 96f * UiZoom.SimScale);
         public UserBadge(User? u)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);

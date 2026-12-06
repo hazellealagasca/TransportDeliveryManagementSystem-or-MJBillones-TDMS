@@ -67,7 +67,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 dlg.StartPosition = FormStartPosition.Manual;
                 int x = parentForm.Location.X + (parentForm.Width - dlg.Width) / 2;
                 int y = parentForm.Location.Y + (parentForm.Height - dlg.Height) / 2;
-                Rectangle screenArea = Screen.FromControl(parentForm).WorkingArea;
+                Rectangle screenArea = Functions.UiZoom.WorkArea(parentForm);
                 x = Math.Max(screenArea.X, Math.Min(x, screenArea.Right - dlg.Width));
                 y = Math.Max(screenArea.Y, Math.Min(y, screenArea.Bottom - dlg.Height));
                 dlg.Location = new Point(x, y);

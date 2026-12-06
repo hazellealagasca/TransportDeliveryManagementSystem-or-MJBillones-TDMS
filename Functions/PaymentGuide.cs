@@ -371,7 +371,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var pt = anchor.PointToScreen(new Point(0, anchor.Height + 2));
             pop.Location = pt;
             pop.Show(owner);
-            var wa = Screen.FromControl(anchor).WorkingArea;
+            var wa = Functions.UiZoom.WorkArea(anchor);
             if (pop.Right > wa.Right) pop.Left = Math.Max(wa.Left, wa.Right - pop.Width);
             if (pop.Bottom > wa.Bottom) pop.Top = Math.Max(wa.Top, anchor.PointToScreen(Point.Empty).Y - pop.Height - 2);
         }

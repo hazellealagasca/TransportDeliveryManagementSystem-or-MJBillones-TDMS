@@ -23,7 +23,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private static readonly Font NavFont = UITheme.ButtonFont();
         private static readonly Font NavIconFont = new Font("Segoe UI Emoji", 11F, FontStyle.Regular);
         private static readonly Font ChipFont = new Font("Segoe UI Semibold", 8.75F, FontStyle.Regular);
-        private int S(int v) => (int)Math.Round(v * this.DeviceDpi / 96f);
+        private int S(int v) => (int)Math.Round(v * this.DeviceDpi / 96f * UiZoom.SimScale);
         private void ApplyShellTheme()
         {
             this.BackColor = AppTheme.Canvas;
@@ -126,7 +126,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             b.Font = ChipFont;
             b.Padding = new Padding(10, 0, 10, 0);
             b.AutoSize = false;
-            b.Height = (int)Math.Round(34 * b.DeviceDpi / 96f);
+            b.Height = (int)Math.Round(34 * b.DeviceDpi / 96f * UiZoom.SimScale);
             b.Cursor = Cursors.Hand;
             b.TextAlign = ContentAlignment.MiddleCenter;
             UIThemeHelper.StyleButtonChrome(b);
@@ -136,7 +136,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private static void FitChip(Button b)
         {
             int w = TextRenderer.MeasureText(b.Text, b.Font, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + 28;
-            b.Width = Math.Max((int)Math.Round(38 * b.DeviceDpi / 96f), w + (int)Math.Round(4 * b.DeviceDpi / 96f));
+            b.Width = Math.Max((int)Math.Round(38 * b.DeviceDpi / 96f * UiZoom.SimScale), w + (int)Math.Round(4 * b.DeviceDpi / 96f * UiZoom.SimScale));
             b.Invalidate();
         }
         private void StyleHeaderChips()

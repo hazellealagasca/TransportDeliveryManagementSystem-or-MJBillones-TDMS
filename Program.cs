@@ -34,6 +34,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         [STAThread]
         static void Main()
         {
+            Functions.CultureLock.Apply();   // same date / number format on every PC, before any window exists
             using (Mutex mutex = new Mutex(true, AppMutexName, out bool createdNew))
             {
                 if (!createdNew)

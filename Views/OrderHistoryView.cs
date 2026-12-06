@@ -106,6 +106,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lnkClear.LinkClicked += (s, e) => ClearFilters();
             chips.Controls.AddRange(new Control[] { dateChip, statusChip, sortChip, groupChip, lnkClear });
             bar.Controls.Add(chips, 1, 0);
+            // On a narrow page the filter chips wrap onto a second row instead of squeezing the search box to nothing.
+            chips.WrapContents = true;
+            void LimitChips()
+            {
+                if (bar.Width <= 0) return;
+                int room = Math.Max(D(200), bar.Width - bar.Padding.Horizontal - D(260) - chips.Margin.Horizontal);
+                if (chips.MaximumSize.Width != room) chips.MaximumSize = new Size(room, 0);
+            }
+            bar.SizeChanged += (s, e) => LimitChips();
             // Body: list (left) + details preview (right)
             var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = Color.Transparent };
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));

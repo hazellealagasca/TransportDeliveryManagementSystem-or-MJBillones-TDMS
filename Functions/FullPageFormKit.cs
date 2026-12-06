@@ -200,22 +200,36 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             header.Controls.SetChildIndex(back, 2);
             Center();
         }
+        /// <summary>A vertical gap: follows the display size down (shrink to fit / A-), so a smaller bar never has gaps taller than its buttons.</summary>
+        private int V(int v) => (int)Math.Round(D(v) * Math.Min(1f, UiZoom.Factor));
         private void Center()
         {
             if (pnlForm.Width <= 0) return;
             if (workbench)
             {
                 int ws = D(24);
-                header.Padding = new Padding(ws, D(8), ws, D(8));
+                header.Padding = new Padding(ws, V(8), ws, V(8));
                 body.Padding = new Padding(0);
-                actionsBar.Padding = new Padding(ws, D(12), ws, D(12));
+                actionsBar.Padding = new Padding(ws, V(12), ws, V(12));
+                GrowActionsBar();
                 return;
             }
             int side = Math.Max(D(24), (pnlForm.ClientSize.Width - (int)Math.Round(D(maxWidth) * UiZoom.Factor)) / 2);
-            header.Padding = Compact ? new Padding(side, D(4), side, D(6)) : new Padding(side, D(10), side, D(14));
+            header.Padding = Compact ? new Padding(side, V(4), side, V(6)) : new Padding(side, V(10), side, V(14));
             if (strip != null) strip.Padding = new Padding(side, 0, side, 0);
-            body.Padding = new Padding(side, 0, side + SystemInformation.VerticalScrollBarWidth / 2, D(16));
-            actionsBar.Padding = new Padding(side, D(12), side, D(12));
+            body.Padding = new Padding(side, 0, side + SystemInformation.VerticalScrollBarWidth / 2, V(16));
+            actionsBar.Padding = new Padding(side, V(12), side, V(12));
+            GrowActionsBar();
+        }
+        /// <summary>The bottom bar is at least as tall as its tallest button plus its padding (the buttons are never cut off at any display size or Windows scaling).</summary>
+        private void GrowActionsBar()
+        {
+            if (flowActions == null) return;
+            int need = 0;
+            foreach (Control b in flowActions.Controls) if (b.Visible) need = Math.Max(need, b.Height + b.Margin.Vertical);
+            int target = need + actionsBar.Padding.Vertical;
+            // grows to its buttons; at a smaller display size (shrink to fit, A-) it also follows them down so the space above and below the buttons stays even
+            if (need > 0 && (target > actionsBar.Height || (UiZoom.Factor < 0.999f && Math.Abs(target - actionsBar.Height) > 1))) { actionsBar.Height = target; UiZoom.NoteGrown(actionsBar); }
         }
         /// <summary>Puts a control (e.g. a totals strip) under the header that stays put while the form scrolls.</summary>
         public void AddStrip(Control c)

@@ -19,13 +19,35 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     /// </summary>
     public static class UiZoom
     {
-        public static readonly float[] Steps = { 0.8f, 0.9f, 1.0f, 1.1f, 1.25f, 1.5f };
+        public static readonly float[] Steps = { 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.25f, 1.5f };
+        /// <summary>The size the user picked (remembered per PC).</summary>
         private static float factor = 1f;
+        /// <summary>The largest size the window can hold right now (the main window lowers it on a small / heavily scaled screen and lifts it again when there is room). Never remembered.</summary>
+        private static float fitLimit = float.MaxValue;
+        /// <summary>Tests only: Windows display scaling on top of this PC's own (1 = none). Multiplies every size the zoom computes.</summary>
+        public static float SimScale { get; set; } = 1f;
+        /// <summary>Tests only: the working area of the simulated screen (null = the real one).</summary>
+        public static Rectangle? WorkAreaOverride { get; set; }
+        /// <summary>The working area a window may use: the real screen's, or the simulated one in tests.</summary>
+        public static Rectangle WorkArea(Control c) => WorkAreaOverride ?? Screen.FromControl(c).WorkingArea;
+        /// <summary>The size in use: the user's pick, limited by <see cref="FitLimit"/> (before the simulated Windows scaling).</summary>
+        public static float Effective { get { if (!loaded) Load(); return Math.Min(factor, fitLimit); } }
+        /// <summary>The user's own pick, whatever the window can hold.</summary>
+        public static float Chosen { get { if (!loaded) Load(); return factor; } }
+        public static float FitLimit => fitLimit;
+        /// <summary>Lowers (or lifts, with float.MaxValue) the size the window can hold. Raises Changed when the size in use changes.</summary>
+        public static void SetFitLimit(float limit)
+        {
+            if (!loaded) { if (PersistToDisk) Load(); else loaded = true; }
+            float before = Effective;
+            fitLimit = limit >= Steps[Steps.Length - 1] ? float.MaxValue : Nearest(limit);
+            if (Math.Abs(Effective - before) > 0.001f) Changed?.Invoke();
+        }
         /// <summary>False in tests: the choice is not written to this PC's settings file.</summary>
         public static bool PersistToDisk { get; set; } = true;
         private static bool loaded;
         /// <summary>Current factor, 0.8 – 1.5 (1.0 = the normal size).</summary>
-        public static float Factor { get { if (!loaded) Load(); return factor; } }
+        public static float Factor { get { if (!loaded) Load(); return Math.Min(factor, fitLimit) * SimScale; } }
         /// <summary>Raised after the factor changed (on the caller's thread).</summary>
         public static event Action? Changed;
         /// <summary>Raised after a screen or window was scaled (<see cref="Apply"/>): layout code that depends on the display size (a centred form column) recomputes here.</summary>
@@ -61,6 +83,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (!loaded) { if (PersistToDisk) Load(); else loaded = true; }
             f = Nearest(f);
             if (Math.Abs(f - factor) < 0.001f) return;
+            float before = Effective;
             factor = f;
             if (PersistToDisk) try
             {
@@ -68,12 +91,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 File.WriteAllText(FilePath, f.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); }
-            Changed?.Invoke();
+            if (Math.Abs(Effective - before) > 0.001f) Changed?.Invoke();
         }
-        public static void StepUp() { int i = Array.IndexOf(Steps, Factor); if (i < Steps.Length - 1) Set(Steps[i + 1]); }
-        public static void StepDown() { int i = Array.IndexOf(Steps, Factor); if (i > 0) Set(Steps[i - 1]); }
+        public static void StepUp() { int i = Array.IndexOf(Steps, Effective); if (i < Steps.Length - 1) Set(Steps[i + 1]); }
+        public static void StepDown() { int i = Array.IndexOf(Steps, Effective); if (i > 0 && Steps[i - 1] >= 0.8f - 0.001f) Set(Steps[i - 1]); }
         public static void Reset() => Set(1f);
-        public static string Label => $"{Math.Round(Factor * 100)}%";
+        public static string Label => $"{Math.Round(Effective * 100)}%";
 
         // ---------------------------------------------------------------- applying
         /// <summary>
@@ -138,6 +161,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
 
         private sealed class FormBase { public Size Client, LastClient; }
+
+        /// <summary>Zooms a window that is bigger than the screen's working area down so that all of it fits (used when a window is placed).</summary>
+        public static void FitFormToWorkArea(Form fm) { if (fm != null && !fm.IsDisposed) ApplyForm(fm); }
         private static readonly ConditionalWeakTable<Form, FormBase> formBases = new();
 
         /// <summary>A window (dialog): its content is scaled like a screen, absolutely placed controls are moved with it, and the window grows or shrinks with the content.</summary>
@@ -156,10 +182,16 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     var before = fm.ClientSize;
                     if (normal && fm.FormBorderStyle is not FormBorderStyle.None)
                     {
-                        var wa = Screen.FromControl(fm).WorkingArea;
+                        var wa = WorkArea(fm);
                         var chrome = new Size(fm.Width - fm.ClientSize.Width, fm.Height - fm.ClientSize.Height);
                         var want = S(fb.Client, f);
-                        want = new Size(Math.Min(want.Width, Math.Max(200, wa.Width - chrome.Width)), Math.Min(want.Height, Math.Max(150, wa.Height - chrome.Height)));
+                        int maxW = Math.Max(200, wa.Width - chrome.Width), maxH = Math.Max(150, wa.Height - chrome.Height);
+                        // A window bigger than the screen is zoomed down (never below half) instead of being cut off: its whole content then fits.
+                        float shrink = Math.Min(1f, Math.Min((float)maxW / Math.Max(1, want.Width), (float)maxH / Math.Max(1, want.Height)));
+                        if (shrink < 0.999f) { f = Math.Max(0.5f, f * shrink); want = S(fb.Client, f); }
+                        want = new Size(Math.Min(want.Width, maxW), Math.Min(want.Height, maxH));
+                        var mn = fm.MinimumSize;
+                        if (mn.Width > want.Width + chrome.Width || mn.Height > want.Height + chrome.Height) fm.MinimumSize = new Size(Math.Min(mn.Width, want.Width + chrome.Width), Math.Min(mn.Height, want.Height + chrome.Height));   // a minimum bigger than the screen would keep it off-screen
                         fm.ClientSize = want;
                         fb.LastClient = fm.ClientSize;
                         if (fm.Visible)
@@ -229,6 +261,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             try { GrowTablesWalk(c); } catch (Exception ex) { ErrLog.Swallowed(ex); }
         }
+        /// <summary>Makes every bottom / top action bar under <paramref name="root"/> tall enough for its buttons (idempotent; run after any layout change).</summary>
+        public static void FitBars(Control root) { if (root != null && !root.IsDisposed) GrowTables(root); }
         private static int RowNeed(Control k)
         {
             if (k is FlowLayoutPanel f)
@@ -243,6 +277,35 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private static void GrowTablesWalk(Control c)
         {
             if (c is IZoomAware || !c.Visible) return;
+            // a docked child left at an old size (its parent was resized while layout was suspended): lay the parent out again
+            if (c is Panel stale && stale.HasChildren)
+            {
+                var dr = stale.DisplayRectangle;
+                int tb = 0;
+                foreach (Control k in stale.Controls) if (k.Visible && k.Dock is DockStyle.Top or DockStyle.Bottom) tb += k.Height;
+                foreach (Control k in stale.Controls)
+                    if (k.Visible && k.Dock != DockStyle.None && (k.Bottom > dr.Bottom + 1 || k.Right > dr.Right + 1 || (k.Dock == DockStyle.Fill && k.Height + tb < dr.Height - 1))) { stale.PerformLayout(); break; }
+            }
+            // an action bar (a panel docked to the bottom / top with buttons in it, directly or in a row) whose height was written for smaller buttons: the bar grows to its tallest button plus its padding
+            if (c.GetType() == typeof(Panel) && c.Dock is DockStyle.Bottom or DockStyle.Top && !c.AutoSize)
+            {
+                int need = 0;
+                foreach (Control k in c.Controls)
+                {
+                    if (!k.Visible) continue;
+                    if (k is Button kb) need = Math.Max(need, kb.Height + kb.Margin.Vertical);
+                    else if (k is FlowLayoutPanel kf) foreach (Control g in kf.Controls) if (g.Visible && g is Button) need = Math.Max(need, g.Height + g.Margin.Vertical + kf.Padding.Vertical);
+                }
+                if (need > 0 && need + c.Padding.Vertical > c.Height) { c.Height = need + c.Padding.Vertical; NoteGrown(c); c.PerformLayout(); }
+            }
+            // a row of buttons in a bar whose height was written for smaller buttons: the row grows to its tallest button (a button is never cut off at the bottom)
+            if (c is FlowLayoutPanel fl && !fl.AutoSize && fl.Dock is DockStyle.None or DockStyle.Top or DockStyle.Bottom)
+            {
+                int need = 0;
+                foreach (Control g in fl.Controls) if (g.Visible && g is Button) need = Math.Max(need, g.Height + g.Margin.Vertical);
+                if (need > 0) need += fl.Padding.Vertical;
+                if (need > fl.Height) { fl.Height = need; NoteGrown(fl); }
+            }
             if (c is TableLayoutPanel t && t.RowStyles.Count > 0)
             {
                 int added = 0;

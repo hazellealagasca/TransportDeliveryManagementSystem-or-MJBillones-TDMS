@@ -60,10 +60,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void ZoomShownView(Control view, bool force = false)
         {
             float f = UiZoom.Factor;
-            if (!force && zoomedAt.TryGetValue(view, out var done) && Math.Abs(done - f) < 0.001f) return;
-            if (!zoomedAt.ContainsKey(view) && Math.Abs(f - 1f) < 0.001f && !force) { zoomedAt[view] = f; return; } // a screen first shown at 100 % has nothing to scale (its sizes are remembered when it is first zoomed)
+            if (!force && zoomedAt.TryGetValue(view, out var done) && Math.Abs(done - f) < 0.001f) { ScheduleFit(); return; }
+            if (!zoomedAt.ContainsKey(view) && Math.Abs(f - 1f) < 0.001f && !force) { zoomedAt[view] = f; ScheduleFit(); return; } // a screen first shown at 100 % has nothing to scale (its sizes are remembered when it is first zoomed)
             UiZoom.Apply(view);
             zoomedAt[view] = f;
+            ScheduleFit();
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

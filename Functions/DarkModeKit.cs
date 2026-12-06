@@ -31,6 +31,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     GuardAutoComplete(f);
                     if (f is LoginForm || f is MainForm) continue;
                     Apply(f);
+                    if (f.Visible && f.FormBorderStyle != FormBorderStyle.None) { try { UIThemeHelper.KeepOnScreen(f); } catch (Exception kx) { ErrLog.Swallowed(kx); } }   // every window fits the working area (its content zoomed down when it is bigger)
                     // display size: windows opened after the size was chosen follow it
                     if (f.Visible && f.FormBorderStyle != FormBorderStyle.None && Math.Abs(UiZoom.Factor - 1f) > 0.001f) { try { UiZoom.Apply(f); } catch (Exception zx) { ErrLog.Swallowed(zx); } }
                 }

@@ -58,6 +58,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (!isThemeReload) WindowState = FormWindowState.Maximized; // Dec 6: the app always starts full screen (taskbar stays visible)
             DarkModeKit.Install();
             HookUiZoom();
+            HookZoomFit();
             UIThemeHelper.EnableDoubleBuffering(this);
             currentUser = user;
             SessionContext.ActiveUser = user;
@@ -885,7 +886,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             try
             {
-                bool isCompact = this.ClientSize.Width <= 1300;
+                bool isCompact = this.ClientSize.Width <= S(1300);
 
                 if (btnHeaderSettings != null)
                 {

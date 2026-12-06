@@ -70,7 +70,8 @@ Checks.RealDb = realDb;
 // Same start-up as the app (ApplicationConfiguration.Initialize), so screens are tested as users see them.
 Application.EnableVisualStyles();
 Application.SetCompatibleTextRenderingDefault(false);
-Application.SetHighDpiMode(HighDpiMode.SystemAware);
+Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions.CultureLock.Apply();   // same date / number format as the app
+Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 if (args.Length >= 1 && args[0] == "--shot") return Checks.Shot(args);
 int failed = Checks.RunAll(filter);
 Console.WriteLine(failed == 0 ? "ALL PASS" : $"{failed} FAILED");

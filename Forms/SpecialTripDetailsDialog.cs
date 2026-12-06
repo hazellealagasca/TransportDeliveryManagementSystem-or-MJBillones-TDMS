@@ -61,7 +61,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             KeyPreview = true;
             MinimumSize = new Size(D(900), D(620));
             Size = new Size(D(1180), D(820));
-            var wa = Screen.FromControl(parent).WorkingArea;
+            var wa = Functions.UiZoom.WorkArea(parent);
             if (Width > wa.Width) Width = wa.Width;
             if (Height > wa.Height) Height = wa.Height;
             StartPosition = FormStartPosition.CenterParent;

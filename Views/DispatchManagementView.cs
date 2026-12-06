@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using System.Collections.Generic;
 
@@ -1394,14 +1394,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnPickAnalogTime.FlatStyle = FlatStyle.Flat;
             btnPickAnalogTime.FlatAppearance.BorderSize = 0;
             btnPickAnalogTime.TabStop = false;
-            btnPickAnalogTime.Text = "🕒";
-            btnPickAnalogTime.Font = new Font("Segoe UI Emoji", 9F);
+            // The clock glyph is drawn to fit the box (a 12 pt button font would be taller than the box at every display size / Windows scaling), so it is never cut off.
+            btnPickAnalogTime.Text = "";
+            btnPickAnalogTime.AccessibleName = "Pick the departure time on a clock";
+            btnPickAnalogTime.Paint += (s, e) =>
+            {
+                var b = btnPickAnalogTime;
+                using var gf = new Font("Segoe UI Emoji", Math.Max(7f, b.Height * 0.55f), FontStyle.Regular, GraphicsUnit.Pixel);
+                TextRenderer.DrawText(e.Graphics, "\U0001F552", gf, b.ClientRectangle, b.ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            };
             btnPickAnalogTime.Padding = Padding.Empty;
             void Place()
             {
                 int w = Dpi(24), m = Dpi(1);
-                int h = Math.Max(Dpi(14), cbDepartureTime.Height - 2 * Dpi(3));
-                btnPickAnalogTime.SetBounds(cbDepartureTime.Right - w - m - Dpi(2), cbDepartureTime.Top + Dpi(3), w, h);
+                int h = Math.Max(Dpi(14), cbDepartureTime.Height - 2 * Dpi(2));
+                btnPickAnalogTime.SetBounds(cbDepartureTime.Right - w - m - Dpi(2), cbDepartureTime.Top + Dpi(2), w, h);   // tall enough for the clock glyph at every scaling
                 btnPickAnalogTime.BackColor = AppTheme.InputBack;
                 btnPickAnalogTime.ForeColor = AppTheme.TextSecondary;
                 btnPickAnalogTime.FlatAppearance.MouseOverBackColor = AppTheme.InputBack;
@@ -1410,6 +1417,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             pnlTimeRow.Resize += (s, e) => Place();
             cbDepartureTime.Resize += (s, e) => Place();
+            Functions.UiZoom.OnApplied(btnPickAnalogTime, "clockPlace", Place);   // after a display-size change the clock is re-fitted to its glyph
             Place();
         }
 

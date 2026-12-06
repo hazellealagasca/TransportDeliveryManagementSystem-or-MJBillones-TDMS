@@ -365,7 +365,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             pnlGridCard.Dock = DockStyle.Fill;
             pnlGridCard.Location = new Point(480, 0);
             pnlGridCard.Margin = new Padding(0);
-            pnlGridCard.MinimumSize = new Size(480, 300);
+            pnlGridCard.MinimumSize = new Size(480, 180);
             pnlGridCard.Name = "pnlGridCard";
             pnlGridCard.Padding = new Padding(16);
             pnlGridCard.Size = new Size(668, 631);

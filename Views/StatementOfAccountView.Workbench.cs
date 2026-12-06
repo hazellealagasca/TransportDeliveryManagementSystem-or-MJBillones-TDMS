@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -127,6 +127,25 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             soaStrip.Width = Dpi(620);
             soaStrip.Height = Dpi(40);
             pnlFormHeaderBar.Controls.Add(soaStrip); // added last: docks first, the title fills what is left
+            // On a narrow page (small screen, big Windows scaling, shrink to fit) the figures strip gives way so Back + the strip always fit the bar.
+            bool fittingStrip = false;
+            void FitSoaStrip()
+            {
+                if (fittingStrip || pnlFormHeaderBar.ClientSize.Width <= 0) return;
+                fittingStrip = true;
+                try
+                {
+                    int left = 0;
+                    foreach (Control c in pnlFormHeaderBar.Controls) if (c != soaStrip && c.Visible && c.Dock == DockStyle.Left) left += c.Width + c.Margin.Horizontal;
+                    int avail = pnlFormHeaderBar.ClientSize.Width - pnlFormHeaderBar.Padding.Horizontal - left - Dpi(40);
+                    int want = Math.Max(Dpi(300), Math.Min((int)Math.Round(Dpi(620) * Math.Max(0.5f, UiZoom.Factor)), avail));
+                    if (soaStrip.Width != want) soaStrip.Width = want;
+                }
+                finally { fittingStrip = false; }
+            }
+            pnlFormHeaderBar.SizeChanged += (s, e) => FitSoaStrip();
+            soaStrip.SizeChanged += (s, e) => FitSoaStrip();
+            UiZoom.OnApplied(pnlFormHeaderBar, "fitSoaStrip", FitSoaStrip);
             pnlFormHeaderBar.Height = Dpi(56);
 
             BuildSoaWizard(step1, step2, step3);

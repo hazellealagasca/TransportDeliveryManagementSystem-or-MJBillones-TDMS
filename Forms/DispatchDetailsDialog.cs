@@ -155,9 +155,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ShowInTaskbar = false;
             KeyPreview = true;
             StartPosition = FormStartPosition.CenterParent;
-            MinimumSize = new Size(D(900), D(620));
+            var waMin = Functions.UiZoom.WorkArea(parent);
+            MinimumSize = new Size(Math.Min(D(900), waMin.Width), Math.Min(D(620), waMin.Height));   // never bigger than the screen
             Size = prefs.RememberSize && prefs.Width > 0 ? new Size(Math.Max(D(900), prefs.Width), Math.Max(D(620), prefs.Height)) : new Size(D(1180), D(820));
-            var wa = Screen.FromControl(parent).WorkingArea;
+            var wa = Functions.UiZoom.WorkArea(parent);
             if (Width > wa.Width) Width = wa.Width;
             if (Height > wa.Height) Height = wa.Height;
             if (parent.FindForm() is Form pf)

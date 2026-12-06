@@ -105,7 +105,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 float k = DeviceDpi / 96f;
                 if (k > 1.01f) { MinimumSize = Size.Empty; Scale(new SizeF(k, k)); }
-                var wa = Screen.FromControl(this).WorkingArea;
+                var wa = Functions.UiZoom.WorkArea(this);
                 if (Height > wa.Height - 16) Height = wa.Height - 16;
                 if (Width > wa.Width - 16) Width = wa.Width - 16;
                 Top = Math.Max(wa.Top + 8, Top);
@@ -113,7 +113,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Centring happens after Load, so keep the whole window (and its buttons) above the taskbar once it is shown.
             this.Shown += (s, e) =>
             {
-                var wa = Screen.FromControl(this).WorkingArea;
+                var wa = Functions.UiZoom.WorkArea(this);
                 if (Height > wa.Height - 16) Height = wa.Height - 16;
                 if (Bottom > wa.Bottom - 8) Top = Math.Max(wa.Top + 8, wa.Bottom - 8 - Height);
                 if (Top < wa.Top + 8) Top = wa.Top + 8;

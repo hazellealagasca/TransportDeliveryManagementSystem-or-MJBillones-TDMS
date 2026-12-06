@@ -122,6 +122,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 Text = "Applies to everyone who uses this computer. The window refreshes for a moment — you stay signed in.",
                 Padding = new Padding(S(0), S(6), S(0), S(0))
             };
+            lblStatus.AutoSize = false;
+            lblStatus.SizeChanged += (s, e) =>   // the note is as tall as its wrapped text, however narrow the column is (no cut-off line)
+            {
+                int need = TextRenderer.MeasureText(lblStatus.Text, lblStatus.Font, new Size(Math.Max(40, lblStatus.ClientSize.Width - lblStatus.Padding.Horizontal), 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Height + lblStatus.Padding.Vertical + 4;
+                if (need > lblStatus.Height) lblStatus.Height = need;
+            };
             right.Controls.Add(lblStatus);
             right.Controls.Add(actions);
             right.Controls.Add(spacer);
@@ -246,6 +252,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             p.Controls.Add(t);
             p.Controls.Add(st);
             p.Resize += (s, e) => st.Width = Math.Max(100, p.Width - 2);
+            p.Layout += (s, e) => { int top = t.Bottom + S(2); if (st.Top != top) st.Top = top; };   // the caption sits under the title however big the title is (display size / Windows scaling)
             return p;
         }
         // ------------------------------------------------------------------ behaviour
