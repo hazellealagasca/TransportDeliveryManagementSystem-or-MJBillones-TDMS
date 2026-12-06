@@ -148,7 +148,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 return R(CapacityState.CombiSplitMissing, 0, 0, "Combi needs both parts", "A Combi (Cold + Dry) load needs both cold crates and dry crates. Enter the split, or change the crate type to Dry Goods or Cold / Chilled.");
             // 3. D7
             if (truckCargo == MJdatabase.CargoDry && cargo != MJdatabase.CargoDry)
-                return R(CapacityState.WrongTruck, 0, 0, "This truck can't keep goods cold", $"{plate} is a Dry Goods truck. {cargo} crates need a refrigerated (Cold / Chilled or Combi) truck.");
+                // Dec 7: still a warning in red, but it can be saved with a typed reason (CapacityCheckDialog). Over is the crates above the truck's maximum, if any, so that needs its own mention in the same reason.
+                return R(CapacityState.WrongTruck, 0, m.TruckMax > 0 ? Math.Max(0, total - m.TruckMax) : 0, "This truck can't keep goods cold", $"{plate} is a Dry Goods truck. {cargo} crates need a refrigerated (Cold / Chilled or Combi) truck.");
             // 4. Weight: not used.
             // 5. S3 — pure loads
             if (cargo == MJdatabase.CargoDry)

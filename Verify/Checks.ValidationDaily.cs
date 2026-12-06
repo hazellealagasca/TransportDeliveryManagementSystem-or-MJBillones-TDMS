@@ -136,17 +136,10 @@ public static partial class Checks
             var tin = FieldOf<TextBox>(view, "txtTruckTimeIn")!; var tout = FieldOf<TextBox>(view, "txtTruckTimeOut")!;
             string? Q() => (string?)T.GetMethod("GateOrderQuestion", VdF)!.Invoke(view, null);
             tin.Text = "2042"; tout.Text = "0130";
-            if (Q() != "Time out (01:30 AM) is earlier than time in (08:42 PM). Is this an overnight trip?") bad.Add("question not raised: " + Q());   // Nov 14: 12-hour wording; the old HHMM typed here is still read
-            // not part of the required-field list (it is a confirmation, not a block)
-            var list = (System.Collections.IEnumerable)T.GetMethod("BlankFormChecks", VdF)!.Invoke(view, null)!;
-            foreach (var item in list) if ((item.ToString() ?? "").Contains("overnight")) bad.Add("the overnight question is in the blocking list");
-            int before = boxes.Boxes.Count;
-            bool go = (bool)T.GetMethod("ConfirmGateOrder", VdF)!.Invoke(view, null)!;
-            if (go) bad.Add("closing the question (No) still let the save go on");
-            if (!boxes.Boxes.Skip(before).Any(m => m.Contains("overnight trip"))) bad.Add("no question box appeared");
+            // Dec 7: the truck times are hidden, so the gate question is retired: it never asks and never blocks
+            if (Q() != null) bad.Add("the retired gate question still asks: " + Q());
             tout.Text = "2300";
-            if (Q() != null) bad.Add("a normal order still asks");
-            before = boxes.Boxes.Count;
+            int before = boxes.Boxes.Count;
             if (!(bool)T.GetMethod("ConfirmGateOrder", VdF)!.Invoke(view, null)!) bad.Add("a normal order was stopped");
             if (boxes.Boxes.Count > before) bad.Add("a normal order showed a box");
             return string.Join("; ", bad);

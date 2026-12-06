@@ -14,7 +14,7 @@ namespace TDMS.Verify;
 public static partial class Checks
 {
     private static DataGridView ScGrid(Control ready) => Descend(ready).OfType<DataGridView>().First();
-    private static Button ScGo(Control ready) => Descend(ready).OfType<Button>().First(b => b.Text == "Statement ▸");
+    private static Button ScGo(Control ready) => Descend(ready).OfType<Button>().First(b => b.Text == "Create Statement Of Account");
     private static TextBox ScSearch(Control ready) => Descend(ready).OfType<TextBox>().First();
     private static void ScTick(DataGridView g, int row, bool on = true) { g.Rows[row].Cells[0].Value = on; Pump(400); }
     private static int ScRowOf(DataGridView g, string client, int skip = 0) => g.Rows.Cast<DataGridViewRow>().Where(r => (r.Cells[3].Value as string) == client).Skip(skip).First().Index;

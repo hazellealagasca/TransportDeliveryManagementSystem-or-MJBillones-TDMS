@@ -389,6 +389,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     over = r.Over;
                     reason = dlg.Reason;
                     return true;
+                case CapacityCheckDialog.Decision.Proceed when r.State == CapacityState.WrongTruck:
+                    // Dec 7: a Dry Goods truck for cold goods goes ahead with the typed reason; it is saved on the order and audited like the over-capacity one.
+                    over = r.Over;
+                    reason = MJdatabase.WrongTruckReasonPrefix + dlg.Reason;
+                    return true;
                 case CapacityCheckDialog.Decision.UseTruck when dlg.ChosenTruck != null:
                     int idx = trucks.FindIndex(x => x.Id == dlg.ChosenTruck.Id);
                     if (idx >= 0) cbTruck.SelectedIndex = idx;

@@ -365,7 +365,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
 
         // ------------------------------------------------------------------ per-dispatch capacity info
-        /// <summary>Stores the cold/dry split and any over-matrix exception on a dispatch, with an audit entry when it goes over.</summary>
+        /// <summary>Starts the saved reason when a Dry Goods truck carries cold goods (allowed with a typed reason, Dec 7).</summary>
+        public const string WrongTruckReasonPrefix = "Dry Goods truck for cold goods: ";
+
+        /// <summary>Stores the cold/dry split and any over-matrix exception on a dispatch, with an audit entry when it goes over (or a Dry Goods truck is used for cold goods).</summary>
         public static void SetDeliveryCapacityInfo(int deliveryId, string dispatchNumber, int cold, int dry, int overCrates, string reason)
         {
             if (deliveryId <= 0) return;
@@ -383,7 +386,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 cmd.Parameters.AddWithValue("@id", deliveryId);
                 cmd.ExecuteNonQuery();
             }
-            if (overCrates > 0 && (before.Over != overCrates || before.Reason != (reason ?? "").Trim()))
+            bool wrongTruck = (reason ?? "").StartsWith(WrongTruckReasonPrefix, StringComparison.Ordinal);
+            if (wrongTruck && before.Reason != (reason ?? "").Trim())
+                LogAuditTrail("WRONG TRUCK", "Deliveries", deliveryId, dispatchNumber, "OverCapacityReason", before.Reason, (reason ?? "").Trim(), $"Dry Goods truck used for cold goods. Reason: {(reason ?? "").Trim().Substring(WrongTruckReasonPrefix.Length)}" + (overCrates > 0 ? $" (also over the truck's maximum by {overCrates})" : ""));
+            else if (overCrates > 0 && (before.Over != overCrates || before.Reason != (reason ?? "").Trim()))
                 LogAuditTrail("OVER CAPACITY", "Deliveries", deliveryId, dispatchNumber, "OverCapacityCrates", before.Over.ToString(), overCrates.ToString(), $"Over matrix +{overCrates}. Reason: {(reason ?? "").Trim()}");
         }
 

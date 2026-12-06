@@ -34,15 +34,17 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (noIn.Count > 0) list.Add(($"Time in is required for every store. Missing for: {string.Join(", ", noIn.Select(n => n.Length > 0 ? n : "a store").Take(6))}{(noIn.Count > 6 ? ", …" : "")}.", gridStores));
                 if (noOut.Count > 0) list.Add(($"Time out is required for every store. Missing for: {string.Join(", ", noOut.Select(n => n.Length > 0 ? n : "a store").Take(6))}{(noOut.Count > 6 ? ", …" : "")}.", gridStores));
             }
-            if (txtTruckTimeIn != null && string.IsNullOrWhiteSpace(txtTruckTimeIn.Text)) list.Add(("Truck time in (plant gate) is required.", txtTruckTimeIn));
-            if (txtTruckTimeOut != null && string.IsNullOrWhiteSpace(txtTruckTimeOut.Text)) list.Add(("Truck time out (plant gate) is required.", txtTruckTimeOut));
+            // Dec 7: the truck time in / out boxes are hidden: never required, never checked (their saved values are kept).
+            if (TruckTimesInUse && txtTruckTimeIn != null && string.IsNullOrWhiteSpace(txtTruckTimeIn.Text)) list.Add(("Truck time in (plant gate) is required.", txtTruckTimeIn));
+            if (TruckTimesInUse && txtTruckTimeOut != null && string.IsNullOrWhiteSpace(txtTruckTimeOut.Text)) list.Add(("Truck time out (plant gate) is required.", txtTruckTimeOut));
             // Nov 14: plant gate times and store times are 12-hour (08:42 PM); an old 4-digit HHMM still reads. The sign-off names are real names.
+            if (TruckTimesInUse)
             foreach (var (tb, nm) in new[] { (txtTruckTimeIn, "Truck time in"), (txtTruckTimeOut, "Truck time out") })
                 if (tb != null && !string.IsNullOrWhiteSpace(tb.Text) && !GateTimeOk(tb.Text)) list.Add(($"{nm} must be a time like 08:42 PM.", tb));
             // Nov 26: the truck time in at the plant gate must be later than the departure time on the dispatch order (the same or earlier is refused;
             // an overnight trip is fine). Blocks Next / Save, not Save draft.
             string departure = (GetSelectedDelivery()?.DepartureTime ?? "").Trim();
-            if (txtTruckTimeIn != null && DailyRules.TruckInNotAfterDeparture(departure, txtTruckTimeIn.Text))
+            if (TruckTimesInUse && txtTruckTimeIn != null && DailyRules.TruckInNotAfterDeparture(departure, txtTruckTimeIn.Text))
                 list.Add(($"Truck time in ({Fmt.Time(txtTruckTimeIn.Text)}) must be later than the departure time on the dispatch order ({Fmt.Time(departure)}): it can't be the same or earlier.", txtTruckTimeIn));
             if (gridStores != null)
             {
@@ -55,7 +57,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             // Nov 17: a store's time in / time out can't be earlier than the truck time in at the plant gate (an overnight trip is the exception). Blocks Proceed / Save, not Save draft.
             // (rule change: also not earlier than the truck time out; the check is in DailyRules.StoreTimeBeforePlantGate)
-            if (gridStores != null && (Fmt.TryParseTime(txtTruckTimeIn?.Text, out _) || Fmt.TryParseTime(txtTruckTimeOut?.Text, out _)))
+            if (TruckTimesInUse && gridStores != null && (Fmt.TryParseTime(txtTruckTimeIn?.Text, out _) || Fmt.TryParseTime(txtTruckTimeOut?.Text, out _)))
             {
                 string tin = (txtTruckTimeIn?.Text ?? "").Trim(), tout = (txtTruckTimeOut?.Text ?? "").Trim();
                 var early = new List<string>();
@@ -104,6 +106,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Nov 12: the question to ask when the truck's plant gate time out is earlier than its time in (an overnight trip is real, so this asks and never blocks). Null when the order is fine.</summary>
         private string? GateOrderQuestion()
         {
+            if (!TruckTimesInUse) return null;
             string tin = (txtTruckTimeIn?.Text ?? "").Trim(), tout = (txtTruckTimeOut?.Text ?? "").Trim();
             return DailyRules.GateOutBeforeIn(tin, tout) ? DailyRules.GateOvernightQuestion(tin, tout) : null;
         }
@@ -117,6 +120,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             try { txtTruckTimeOut.Focus(); txtTruckTimeOut.SelectAll(); } catch { }
             return false;
         }
+
+        /// <summary>Dec 7: false = the plant gate Truck time in / out boxes are hidden and play no part in the checks (the code and saved values stay).</summary>
+        private static readonly bool TruckTimesInUse = false;
 
         private static bool GateTimeOk(string t) => Fmt.TryParseTime(t, out _);
 
@@ -232,7 +238,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (gridStores == null) return;
             try
             {
-                string tin = (txtTruckTimeIn?.Text ?? "").Trim(), tout = (txtTruckTimeOut?.Text ?? "").Trim();
+                string tin = TruckTimesInUse ? (txtTruckTimeIn?.Text ?? "").Trim() : "", tout = TruckTimesInUse ? (txtTruckTimeOut?.Text ?? "").Trim() : "";
                 foreach (DataGridViewRow r in gridStores.Rows)
                 {
                     if (r.IsNewRow) continue;

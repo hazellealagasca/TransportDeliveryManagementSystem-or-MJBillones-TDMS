@@ -245,14 +245,11 @@ public static partial class Checks
             if (inCells.Count == 0 || inCells[0] != "08:30 AM") problems.Add("an old store time in shows as " + string.Join(",", inCells));
             if (grid.Rows.Cast<DataGridViewRow>().Any(r => r.Cells["colOut"].Value?.ToString() != "09:15 AM")) problems.Add("an old store time out is not shown as 09:15 AM");
             // out before in at the gate asks the question (and "No" does not let the save go on)
+            // Dec 7: the truck times are hidden, so the gate question is retired (never asks, never blocks)
             boxes.Answer = DialogResult.Cancel;
             int before = boxes.Boxes.Count;
-            bool go = (bool)typeof(TripReportView).GetMethod("ConfirmGateOrder", NonPub)!.Invoke(view, null)!;
-            Pump(300);
-            if (go) problems.Add("answering No to the gate question still let the save go on");
-            if (!boxes.Boxes.Skip(before).Any(m => m.Contains("Time out (01:39 AM) is earlier than time in (08:42 PM). Is this an overnight trip?"))) problems.Add("gate question missing or reworded: " + string.Join(" | ", boxes.Boxes.Skip(before)));
-            boxes.Answer = DialogResult.Yes;
-            if (!(bool)typeof(TripReportView).GetMethod("ConfirmGateOrder", NonPub)!.Invoke(view, null)!) problems.Add("answering Yes to the gate question did not let the save go on");
+            if (!(bool)typeof(TripReportView).GetMethod("ConfirmGateOrder", NonPub)!.Invoke(view, null)!) problems.Add("the retired gate question still stops the save");
+            if (boxes.Boxes.Count > before) problems.Add("the retired gate question still shows a box");
 
             // a new report: unreadable times are refused (listed), out before in is not refused
             P4Fill(view, nOver, new[] { "12:20 AM", "1:40 AM" }, new[] { "1:30 AM", "3:00 AM" }, "7:30 PM", "12:10 AM");   // Nov 17: overnight gate; store times are after the gate time out
@@ -260,8 +257,8 @@ public static partial class Checks
             string Listed() => string.Join(" | ", ((System.Collections.IEnumerable)blank.Invoke(view, null)!).Cast<object>().Select(o => o.ToString() ?? ""));
             if (Listed().Contains("must be a time like 08:42 PM")) problems.Add("valid 12-hour times were refused: " + Listed());
             if (Listed().Contains("overnight")) problems.Add("the overnight question is in the refusal list");
-            tin.Text = "99:99";
-            if (!Listed().Contains("Truck time in must be a time like 08:42 PM")) problems.Add("an unreadable gate time in was not refused: " + Listed());
+            tin.Text = "99:99";   // Dec 7: hidden box, never checked
+            if (Listed().Contains("Truck time in")) problems.Add("the hidden truck time in is still checked: " + Listed());
             tin.Text = "7:30 PM";
             grid.Rows[0].Cells["colOut"].Value = "soon";
             if (!Listed().Contains("Time out must be a time like 08:42 PM. Fix it for: Store A-1")) problems.Add("an unreadable store time out was not refused: " + Listed());
@@ -272,8 +269,7 @@ public static partial class Checks
             before = boxes.Boxes.Count;
             P4Save(view);
             var asked = boxes.Boxes.Skip(before).Where(b => b.Contains("overnight trip")).ToList();
-            if (asked.Count != 1) problems.Add($"expected 1 overnight question (the plant gate; Nov 17: a store out-before-in cannot pass the new store-time rule), saw {asked.Count}: " + string.Join(" | ", boxes.Boxes.Skip(before)));
-            if (!asked.Any(b => b.Contains("Time out (12:10 AM) is earlier than time in (07:30 PM)"))) problems.Add("the gate question is missing: " + string.Join(" | ", asked));
+            if (asked.Count != 0) problems.Add("an overnight question was asked although the truck times are hidden: " + string.Join(" | ", asked));
             if (Long("SELECT COUNT(*) FROM TripReports WHERE DeliveryId = @d AND Status = 'Completed'", ("@d", over)) != 1) problems.Add("the overnight report was not saved: " + string.Join(" | ", boxes.Boxes.Skip(before)));
             else
             {

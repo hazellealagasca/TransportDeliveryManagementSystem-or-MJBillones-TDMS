@@ -16,7 +16,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     {
         private readonly Label lblHeader = new() { AutoSize = true, Font = new Font("Segoe UI Semibold", 10F), UseMnemonic = false };
         private readonly Label lblHint = new() { AutoSize = true, ForeColor = AppTheme.TextMuted, Font = new Font("Segoe UI", 9F), UseMnemonic = false };
-        private readonly Button btnMake = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), Text = "Statement ▸", UseMnemonic = false };
+        private readonly Button btnMake = new() { AutoSize = true, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Font = UITheme.ButtonFont("Segoe UI Semibold"), Text = "Create Statement Of Account", UseMnemonic = false };
         private readonly TextBox txtSearch = new() { Width = 300 };
         private readonly DataGridView grid = new();
         private readonly Label lblEmpty = new() { AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Fill, ForeColor = AppTheme.TextMuted, Font = new Font("Segoe UI", 10F), UseMnemonic = false };

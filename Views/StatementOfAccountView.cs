@@ -577,11 +577,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 ? CreateFieldGrid(2,
                     ("Billed to (client company)", cbClient), ("SOA type", cbSoaType),
                     ("Client address", txtClientAddress), ("Client TIN", txtClientTin),
-                    ("Statement date", dtpIssueDate), ("Period covered (from the invoices)", pnlDates))
+                    ("Statement date", dtpIssueDate), ("Period covered", pnlDates))
                 : CreateFieldGrid(2,
                     ("Billed to (client company)", cbClient), ("Statement date", dtpIssueDate),
                     ("Client address", txtClientAddress), ("Client TIN", txtClientTin),
-                    ("Period covered (from the invoices)", pnlDates));   // Dec 1: no Delivery type box here any more (it is chosen on the dispatch order)
+                    ("Period covered", pnlDates));   // Dec 1: no Delivery type box here any more (it is chosen on the dispatch order)
             if (!showSoaType && gridClient.Controls.Count > 0)
             {
                 // the last field (period) takes the whole row, so there is no empty cell

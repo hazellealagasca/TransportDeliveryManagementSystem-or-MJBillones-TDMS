@@ -299,14 +299,9 @@ public static partial class Checks
             PickMain(view, no); Pump(300);
             view.GoToStep(1); Pump(300);
             var tick = FieldOf<CheckBox>(view, "chkTripRemarksOnPrint"); var notes = FieldOf<TextBox>(view, "txtRemarks");
-            if (tick == null || notes == null) bad.Add("trip report: no remarks box or tick");
-            else
-            {
-                LnTickLooksRight(tick, notes, "trip report", bad);
-                var card = TwPanel(view, "pnlStep1Stores");
-                bool inCard = false; for (Control? p = notes; p != null; p = p.Parent) if (p == card) inCard = true;
-                if (!inCard) bad.Add("trip report: the Remarks box is not in the stores card on step 1");
-            }
+            // Dec 7: the Remarks box and its print tick are hidden on every trip report (the controls stay, the saved text and tick are kept)
+            if (tick == null || notes == null) bad.Add("trip report: the remarks box or tick is gone (the controls must stay)");
+            else if (tick.Visible || notes.Visible) bad.Add("trip report: the Remarks box or its print tick is visible");
             host.Close();
             return "";
         });

@@ -64,7 +64,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void ApplyWorkflowFormMode()
         {
             if (btnSaveDraft == null) return;
-            btnSaveDraft.Visible = !isEditingExistingReport;   // a draft can be saved from any step
+            btnSaveDraft.Visible = false;   // Dec 7: the Save draft button is hidden (code kept); existing drafts still open and finish normally
             if (wizard == null) btnIssueExisting.Visible = isEditingExistingReport && selectedTripReport != null && !RowMenu.Is(selectedTripReport.Status, TripReportStatus.Invoiced);
             if (isEditingExistingReport && selectedTripReport != null)
             {

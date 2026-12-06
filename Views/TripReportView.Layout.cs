@@ -113,6 +113,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             var card2 = CreateSectionCard("1", "Stores, DRs & times", "Each store's arrival and departure time, who received it, its DR numbers and the empties that came back.",
                 pnlTruckTimes, pnlMultiDropInfo, tblTimes, tblManagerNames, lblRem, txtRemarks, chkTripRemarksOnPrint);
             card2.Name = "pnlStep1Stores";
+            // Dec 7: the plant gate Truck time in / out and the Remarks box with its print tick are hidden on every report (new and old); their saved values
+            // are kept and still load and save as they were. Hidden boxes are never required and never block Next or Save.
+            if (pnlTruckTimes != null) pnlTruckTimes.Visible = false;
+            lblRem.Visible = false; txtRemarks.Visible = false; chkTripRemarksOnPrint.Visible = false;
             // Dec 4: the form is 2 steps: 1 = the stores card; 2 = incident card then attachments card.
             _ = tblCrateTotals; // Nov 6 workflow: no delivered-crate totals or crate cards on the form (the values are still worked out)
             // Nov 6 workflow: crew pay is internal and is recorded in Resources → Crew Trip History, not on the trip report.

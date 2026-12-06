@@ -1103,6 +1103,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             if (panelMainContent.Controls.Count == 0 || panelMainContent.Controls[0] != view)
             {
+                LeaveFocusMode(); // Dec 7: a page switch always brings the menu and top bar back; only a form that is shown can turn full screen on again
                 panelMainContent.SuspendLayout();
                 panelMainContent.Controls.Clear();
                 panelMainContent.Controls.Add(view);
@@ -1113,6 +1114,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             ZoomShownView(view);
             SetActiveNav(btn);
             UpdateHeaderKpiBadges();
+            EnforceFocusMode(); // Dec 7: a page that was left may report itself shown while it is being removed; check once the switch is done
+            if (IsHandleCreated) BeginInvoke(new Action(EnforceFocusMode));
         }
 
         private void LoadView(UserControl viewControl, Button btn)
@@ -1122,6 +1125,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             if (panelMainContent.Controls.Count > 0 && !FormGuard.ConfirmLeave(panelMainContent.Controls[0])) return; // Nov 6: any module's unsaved form
 
+            LeaveFocusMode();
             panelMainContent.SuspendLayout();
             panelMainContent.Controls.Clear();
             viewControl.Dock = DockStyle.Fill;
@@ -1131,6 +1135,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             SetActiveNav(btn);
             UpdateHeaderKpiBadges();
+            EnforceFocusMode();
+            if (IsHandleCreated) BeginInvoke(new Action(EnforceFocusMode));
         }
 
         private void btnNavDashboard_Click(object sender, EventArgs e) => OpenDashboard();

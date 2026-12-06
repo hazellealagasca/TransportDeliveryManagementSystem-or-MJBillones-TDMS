@@ -55,28 +55,15 @@ public static partial class Checks
         return WithTripReportView((view, host, problems) =>
         {
             P4Fill(view, no, new[] { "2:00 PM", "3:45 PM" }, new[] { "4:00 PM", "3:15 PM" }, "3:00 PM", "3:30 PM");
+            // Dec 7: the plant gate truck times are hidden and no longer part of the checks: nothing is flagged against them.
             var checks = typeof(TripReportView).GetMethod("BlankFormChecks", NonPub)!;
-            string earlier(object? o) => string.Join(" | ", ((List<(string Message, Control Field)>)o!).Select(x => x.Message).Where(m => m.Contains("plant gate times")));
-            string msg = earlier(checks.Invoke(view, null));
-            string want = "A store's time in and time out can't be earlier than the truck's plant gate times (time in 03:00 PM, time out 03:30 PM). Fix it for: Store A-1 (time in 02:00 PM), Store A-2 (time out 03:15 PM).";
-            if (msg != want) problems.Add("message: [" + msg + "]");
-            // an overnight gate (in 10:00 PM, out 12:30 AM): 01:00 AM is fine, 11:00 PM is not
-            FieldOf<TextBox>(view, "txtTruckTimeIn")!.Text = "10:00 PM";
-            FieldOf<TextBox>(view, "txtTruckTimeOut")!.Text = "12:30 AM";
-            var grid = FieldOf<DataGridView>(view, "gridStores")!;
-            grid.Rows[0].Cells["colIn"].Value = "1:00 AM"; grid.Rows[0].Cells["colOut"].Value = "1:30 AM";
-            grid.Rows[1].Cells["colIn"].Value = "1:40 AM"; grid.Rows[1].Cells["colOut"].Value = "2:30 AM";
-            string over = earlier(checks.Invoke(view, null));
-            if (over.Length > 0) problems.Add("overnight gate: after-midnight store times flagged: [" + over + "]");
-            grid.Rows[1].Cells["colIn"].Value = "11:00 PM";
-            if (!earlier(checks.Invoke(view, null)).Contains("Store A-2 (time in 11:00 PM)")) problems.Add("overnight gate: 11:00 PM not flagged");
-            // the live hint marks the cell and clears it when fixed
+            string gate(object? o) => string.Join(" | ", ((List<(string Message, Control Field)>)o!).Select(x => x.Message).Where(m => m.Contains("plant gate") || m.Contains("Truck time")));
+            string msg = gate(checks.Invoke(view, null));
+            if (msg.Length > 0) problems.Add("a truck time message is still listed: [" + msg + "]");
             var mark = typeof(TripReportView).GetMethod("MarkStoreTimesBeforeTruckIn", NonPub)!;
             mark.Invoke(view, null);
-            if (grid.Rows[1].Cells["colIn"].ErrorText != "Earlier than the truck time out at the plant gate (12:30 AM)") problems.Add("cell hint: [" + grid.Rows[1].Cells["colIn"].ErrorText + "]");
-            grid.Rows[1].Cells["colIn"].Value = "1:40 AM";
-            mark.Invoke(view, null);
-            if (grid.Rows[1].Cells["colIn"].ErrorText.Length != 0) problems.Add("cell hint not cleared: [" + grid.Rows[1].Cells["colIn"].ErrorText + "]");
+            var grid = FieldOf<DataGridView>(view, "gridStores")!;
+            if (grid.Rows[0].Cells["colIn"].ErrorText.StartsWith("Earlier than the truck time")) problems.Add("a store cell is still marked against the truck time");
             return "";
         });
     }

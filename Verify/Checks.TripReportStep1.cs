@@ -57,6 +57,12 @@ public static partial class Checks
     [Check]
     public static string TripReportStep1_TimesAboveStoresTitle() => S1Open((view, host, bad, no, id) =>
     {
+        // Dec 7: the Truck time in / out boxes are hidden (never required); the stores title is the first thing in the card.
+        var tin0 = FieldOf<TextBox>(view, "txtTruckTimeIn")!; var tout0 = FieldOf<TextBox>(view, "txtTruckTimeOut")!;
+        if (tin0.Visible || tout0.Visible) bad.Add("the truck time boxes are visible");
+        if (P4Walk(view).OfType<Label>().Any(x => x.Visible && (x.Text == "Truck time in" || x.Text == "Truck time out"))) bad.Add("a Truck time caption is visible");
+        return "";
+#pragma warning disable CS0162
         var stores = TwPanel(view, "pnlStep1Stores");
         var tin = FieldOf<TextBox>(view, "txtTruckTimeIn")!; var tout = FieldOf<TextBox>(view, "txtTruckTimeOut")!;
         var title = FieldOf<Label>(view, "lblMultiDropDetails")!;
@@ -76,6 +82,7 @@ public static partial class Checks
             else if (l.PointToScreen(Point.Empty).Y >= yIn) bad.Add("the caption '" + cap + "' is not above its box");
         }
         return "";
+#pragma warning restore CS0162
     });
 
     [Check]

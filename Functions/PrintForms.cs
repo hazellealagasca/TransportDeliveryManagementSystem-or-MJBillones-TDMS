@@ -798,7 +798,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 new PrintField("driver", "Driver's name", d.DriverName), new PrintField("helper", "Helper's name", aides),
                 new PrintField("hauler", "Hauler", $"MJB ({plate})"), new PrintField("plate", "Plate no.", plate),
                 new PrintField("seal", "Seal no.", d.DispatchNumber), new PrintField("etd", "Std ETD", d.DepartureTime),
-                new PrintField("time_in", "Truck time in", Fmt.Time(trip?.TruckTimeIn)), new PrintField("time_out", "Truck time out", Fmt.Time(trip?.TruckTimeOut)),
                 new PrintField("dtr_approved", "DTR approved by", trip?.DtrApprovedBy ?? ""), new PrintField("return_checked", "Return checked by", trip?.ReturnCheckedBy ?? ""),
                 new PrintField("dtr_prepared", "DTR prepared by", trip?.DtrPreparedBy ?? ""), new PrintField("dr_prepared", "DR prepared by", trip?.DrPreparedBy ?? ""),
                 new PrintField("dr_checked", "DR checked by", trip?.DrCheckedBy ?? ""), new PrintField("guard", "Guard name & sign", trip?.GuardName ?? ""),
@@ -839,7 +838,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     }
                 }
                 if (opt.On("remarks_box") && opt.FOn("remarks")) sb.Append(NotesBlock(trNotes.Notes, trNotes.Show));   // Dec 5: only when the report's "Show notes / remarks on the print" tick is on and there is text
-                if (opt.On("signoff")) { sb.Append(SectionTitle("Plant gate & sign-off")); sb.Append(FieldGrid(opt, 4, "time_in", "time_out", "dtr_approved", "return_checked", "dtr_prepared", "dr_prepared", "dr_checked", "guard")); }
+                if (opt.On("signoff")) { sb.Append(SectionTitle("Plant gate & sign-off")); sb.Append(FieldGrid(opt, 4, "dtr_approved", "return_checked", "dtr_prepared", "dr_prepared", "dr_checked", "guard")); }
                 return sb.ToString();
             };
             def.ExtraCss = ".sheet table.kv td.v { min-width:90px; }";

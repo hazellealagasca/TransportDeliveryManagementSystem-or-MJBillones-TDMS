@@ -161,6 +161,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             SetClientLocked(shown); // the client comes from the statement and must match it
             bool hideClient = SoaModeOn || savedSoa;
             lblClient.Visible = cbClient.Visible = !hideClient;
+            // Dec 7: an invoice made from a statement repeats the amounts in the summary strip and the totals table, so the two spin boxes
+            // (Amount / freight tariff, Fuel surcharge) are hidden; their values still feed the totals, save and print. The old non-statement form keeps them.
+            bool hideAmounts = SoaModeOn || savedSoa;
+            tblAmounts.Visible = !hideAmounts;
+            pnlAmountsSpacer.Visible = !hideAmounts;
         }
 
         /// <summary>A statement was picked: client, trips and every amount are filled from it and locked.</summary>

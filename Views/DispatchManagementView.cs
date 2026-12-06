@@ -175,6 +175,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 () => listSuggestId > 0 ? trucks.FindIndex(t => t.Id == listSuggestId) : -1, i => "★ Suggested", "truck");
             SearchPicker.Attach(cbDriver, i => i >= 0 && i < drivers.Count ? drivers[i].FullName : "", noun: "driver", onNotFound: typed => AddCrewFromSearch(true, typed, null));
             cbTruck.DropDownWidth = Dpi(480);
+            cbDriver.SelectedIndexChanged += (s, e) => OnDriverPickedKeepCrewApart();
 
             SetupEvents();
 
@@ -855,10 +856,12 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             try
             {
-                MainForm.Instance?.SetFocusMode(on);
+                if (on && (IsDisposed || FindForm() == null || !Visible || !pnlForm.Visible)) on = false; // only an order form that is really shown may hide the menu
+                MainForm.Instance?.SetFocusMode(on, () => !IsDisposed && FindForm() != null && Visible && pnlForm.Visible);
                 Control? c = Parent;
                 while (c != null && !(c is OperationsHubView)) c = c.Parent;
                 (c as OperationsHubView)?.SetTabsVisible(!on);
+                if (!on) MainForm.Instance?.LeaveFocusMode();
             }
             catch (Exception ex) { ErrLog.Swallowed(ex); }
         }
@@ -2022,9 +2025,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 () => cbClient.Text, () => storeListRoute != null ? $"{storeListRoute.RouteCode} - {storeListRoute.RouteName}" : cbDestination.Text, ShowStoreWarning);
 
             StoreAddressBook.AttachTips(gridRouteStores, () => cbClient.Text, "colStoreCode", "colStoreName"); // hover a store to see its address
-            GeneratedCodeDisplay.Attach(gridRouteStores, "colStoreCode"); // a code the system made shows as (no code); the cell being edited shows the real code
             storeGuard.RowHasData = row => CratesOf(row) > 0;
             storeGuard.UseOrderRoute = true;
+            ParentChanged += (s, e) => SetFullScreen(false);      // Dec 7: moved or removed (a page switch): never leave the menu hidden
+            HandleDestroyed += (s, e) => SetFullScreen(false);
+            Disposed += (s, e) => SetFullScreen(false);
             VisibleChanged += (s, e) => SetFullScreen(Visible && pnlForm.Visible); // leaving the page ends full screen // Nov 6: every row shows the route picked in Delivery Route; the store list has no Route column
 
             storeGuard.RowChanged += row => { RecalculateTotalsFromRouteStoresGrid(); UpdateSaveStoresToRouteButton(); };
@@ -2033,6 +2038,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Rule 16d: rows added by other paths (table editor, draft) get their type from the route once their values are in.
             gridRouteStores.RowsAdded += (s, e) => { if (IsHandleCreated) BeginInvoke(new Action(ClassifyUnsetStoreRows)); };
             gridRouteStores.CellFormatting += GridRouteStores_RowTypeFormatting;
+            GeneratedCodeDisplay.Attach(gridRouteStores, "colStoreCode"); // hooked after the row-type colours: a code the system made shows as (no code); the code text is always readable; the cell being edited shows the real code
             gridRouteStores.CellEnter += (s, e) =>
             {
                 // Route rows: code and name are locked, so focus goes straight to the crate cells.
@@ -2923,7 +2929,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 var added = aides.FirstOrDefault(c => !idsBeforeAdd.Contains(c.Id));
 
-                if (added != null && !selectedAideIds.Contains(added.Id)) { selectedAideIds.Add(added.Id); RenderAidesModule(); }
+                if (added != null && added.Id != CurrentDriverId() && !selectedAideIds.Contains(added.Id)) { selectedAideIds.Add(added.Id); RenderAidesModule(); }
 
             }
 
@@ -5128,6 +5134,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 var (aideIdsForSave, aideNamesForSave) = GetSelectedAides();
 
+                if (!CrewIsDistinctOrShow()) return;
+
 
 
                 if (aideIdsForSave.Count == 0)
@@ -5625,6 +5633,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 var (aideIdsForUpdate, aideNamesForUpdate) = GetSelectedAides();
 
                 string statusForAide = cbStatus.SelectedItem?.ToString() ?? "Scheduled";
+
+                if (statusForAide != "Cancelled" && statusForAide != "Completed" && !CrewIsDistinctOrShow()) return;
 
                 if (aideIdsForUpdate.Count == 0 && statusForAide != "Cancelled" && statusForAide != "Completed")
 
@@ -6477,7 +6487,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 {
                     selectedAideIds.Clear();
                     var bestTwo = aides
-                        .Where(a => CrewFree(a))
+                        .Where(a => CrewFree(a) && a.Id != CurrentDriverId())
 
                         .OrderBy(a => GetCrewTripCount(a.Id, false))
                         .ThenBy(a => a.FullName)
@@ -6505,6 +6515,40 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             public AideItem(Crew a, string status) { Aide = a; Status = status; }
             public override string ToString() => Aide.FullName; // the name only: the status is drawn as a chip so it can never be typed over
         }
+        /// <summary>The driver picked in step 2 (0 = none).</summary>
+        private int CurrentDriverId() => drivers != null && cbDriver.SelectedIndex >= 0 && cbDriver.SelectedIndex < drivers.Count ? drivers[cbDriver.SelectedIndex].Id : 0;
+
+        /// <summary>The message when the driver is also an aide, or Aide 1 and Aide 2 are the same person; null when the crew is fine.</summary>
+        private string? CrewSamePersonProblem() => MJdatabase.SamePersonProblem(CurrentDriverId(), selectedAideIds);
+
+        /// <summary>The last notice shown when picking the driver cleared an aide box (for the checks).</summary>
+        internal string LastCrewNotice { get; private set; } = "";
+
+        /// <summary>One person, one place on the order: a driver picked who was already an aide empties that aide box (and says so); the aide lists stop offering the driver.</summary>
+        private void OnDriverPickedKeepCrewApart()
+        {
+            if (renderingAides || pnlAideSlots == null) return;
+            int did = CurrentDriverId();
+            if (did > 0 && selectedAideIds.Contains(did))
+            {
+                var slots = AideSlots();
+                int a1 = slots.Count > 0 ? slots[0] : 0, a2 = slots.Count > 1 ? slots[1] : 0;
+                bool wasFirst = a1 == did;
+                string name = aides.FirstOrDefault(a => a.Id == did)?.FullName ?? drivers.FirstOrDefault(d => d.Id == did)?.FullName ?? "This person";
+                if (a1 == did) a1 = 0;
+                if (a2 == did) a2 = 0;
+                if (a1 == 0 && a2 > 0) { a1 = a2; a2 = 0; }
+                SetAideSlots(a1, a2);
+                selectedAideIds.Remove(did);
+                RenderAidesModule();
+                LastCrewNotice = $"{name} is now the driver, so the {(wasFirst ? "Aide 1" : "Aide 2")} box was cleared. Pick another aide.";
+                var box = wasFirst ? cbAideSlot1 : cbAideSlot2;
+                if (box != null && FindForm() != null) MissingInput.Show(box, LastCrewNotice, FindForm(), goTo: ShowStepFor);
+                return;
+            }
+            RenderAidesModule();   // the aide lists stop offering the new driver
+        }
+
         private List<int> AideSlots() => selectedAideIds.Take(MJdatabase.MaxAidesPerOrder).ToList();
         private void SetAideSlots(int a1, int a2)
         {
@@ -6593,7 +6637,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             tipRouteStores.SetToolTip(auto, "Picks the 2 free aides with the fewest trips");
             auto.Click += (s, e) =>
             {
-                var best = aides.Where(a => CrewFree(a)).OrderBy(a => GetCrewTripCount(a.Id, false)).ThenBy(a => a.FullName).Take(MJdatabase.MaxAidesPerOrder).Select(a => a.Id).ToList();
+                int driverNow = CurrentDriverId();
+                var best = aides.Where(a => CrewFree(a) && a.Id != driverNow).OrderBy(a => GetCrewTripCount(a.Id, false)).ThenBy(a => a.FullName).Take(MJdatabase.MaxAidesPerOrder).Select(a => a.Id).ToList();
                 SetAideSlots(best.Count > 0 ? best[0] : 0, best.Count > 1 ? best[1] : 0);
                 RenderAidesModule();
             };
@@ -6613,7 +6658,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             cb.BeginUpdate();
             cb.Items.Clear();
             // Only active, available aides (or the one already on this order), never the other slot's aide.
-            foreach (var a in aides.Where(a => a.Id != other && (CrewFree(a) || a.Id == current)).OrderBy(a => a.FullName))
+            int driverNow = CurrentDriverId();
+            foreach (var a in aides.Where(a => a.Id != other && a.Id != driverNow && (CrewFree(a) || a.Id == current)).OrderBy(a => a.FullName))
                 cb.Items.Add(new AideItem(a, a.Id == current && !CrewFree(a) ? "On this order" : "Available"));
             cb.SelectedIndex = cb.Items.Cast<AideItem>().ToList().FindIndex(i => i.Aide.Id == current);
             cb.EndUpdate();

@@ -62,7 +62,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             try
             {
-                MainForm.Instance?.SetFocusMode(on);
+                MainForm.Instance?.SetFocusMode(on, () => !IsDisposed && FindForm() != null && Visible && pageForm != null && !pageForm.IsDisposed);
                 Control? c = Parent;
                 while (c != null && !(c is OperationsHubView)) c = c.Parent;
                 (c as OperationsHubView)?.SetTabsVisible(!on);

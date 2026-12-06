@@ -70,12 +70,12 @@ public static partial class Checks
             if (view.Controls.Find("pnlPlantGateCard", true).Length != 0) bad.Add("the plant gate card still exists");
             if (!TwInside(pInc, p2) || !TwInside(pAtt, p2)) bad.Add("the incident / attachments cards are not on step 2");
             if (!TwInside(FieldOf<DataGridView>(view, "gridStores")!, pStores)) bad.Add("the stores table is not in the stores card");
-            if (!TwInside(FieldOf<TextBox>(view, "txtTruckTimeIn")!, pStores) || !TwInside(FieldOf<TextBox>(view, "txtTruckTimeOut")!, pStores)) bad.Add("the truck times are not in the stores card");
+            if (FieldOf<TextBox>(view, "txtTruckTimeIn")!.Visible || FieldOf<TextBox>(view, "txtTruckTimeOut")!.Visible) bad.Add("the truck times are visible (Dec 7: hidden)");
             if (!P4Walk(pAtt).Any(c => c.GetType().Name == "AttachmentPanel")) bad.Add("the attachments are not in the attachments card");
             if (!TwInside(FieldOf<RadioButton>(view, "rbIncYes")!, pInc)) bad.Add("the incident question is not in the incident card");
             if (TwInside(banner, p1) || TwInside(banner, p2)) bad.Add("the dispatch banner sits inside a step");
             Expect(1, "new report start");
-            if (ClearShown(clear) || back.Visible || !next.Visible || save.Visible || update.Visible || issue.Visible || !draft.Visible)
+            if (ClearShown(clear) || back.Visible || !next.Visible || save.Visible || update.Visible || issue.Visible || draft.Visible)   // Dec 7: Save draft is hidden
                 bad.Add($"step 1 buttons wrong (clear {ClearShown(clear)}, back {back.Visible}, next {next.Visible}, save {save.Visible}, update {update.Visible}, issue {issue.Visible}, draft {draft.Visible})");
             if (next.Text != "Next →") bad.Add("step 1 Next text: " + next.Text);
             if (CanJump(2)) bad.Add("step 2 is clickable on a new report");
@@ -86,7 +86,7 @@ public static partial class Checks
             Pump(200);
             Expect(1, "Next with step 1 empty");
             if (!Said("Time in is required") || !Said("DR (delivery receipt) number is required")) bad.Add("step 1 Next did not show the time-in / DR messages: " + AllSaid());
-            if (!Said("Truck time in (plant gate) is required") || Said("Guard name")) bad.Add("step 1 Next messages wrong for the truck times / sign-off names: " + AllSaid());
+            if (Said("Truck time") || Said("Guard name")) bad.Add("step 1 Next still mentions the truck times / sign-off names (Dec 7: not required): " + AllSaid());
             FieldOf<TextBox>(view, "txtTruckTimeIn")!.Text = "7:30 PM"; FieldOf<TextBox>(view, "txtTruckTimeOut")!.Text = "8:00 PM";
             Pump(100);
 
@@ -111,7 +111,7 @@ public static partial class Checks
             if (!view.TryNextStep()) bad.Add("Next refused a valid step 1: " + AllSaid());
             Pump(300);
             Expect(2, "Next from step 1");
-            if (!save.Visible || update.Visible || next.Visible || !back.Visible || ClearShown(clear) || !draft.Visible || issue.Visible)
+            if (!save.Visible || update.Visible || next.Visible || !back.Visible || ClearShown(clear) || draft.Visible || issue.Visible)   // Dec 7: Save draft is hidden
                 bad.Add($"step 2 buttons wrong (save {save.Visible}, update {update.Visible}, next {next.Visible}, back {back.Visible}, clear {ClearShown(clear)}, draft {draft.Visible}, issue {issue.Visible})");
             if (!CanJump(1) || CanJump(2)) bad.Add("header clickability wrong at step 2 of a new report");
             if (!pInc.Visible || !pAtt.Visible || pInc.Top >= pAtt.Top) bad.Add($"step 2 cards wrong (incident visible {pInc.Visible} top {pInc.Top}, attachments visible {pAtt.Visible} top {pAtt.Top})");
@@ -124,13 +124,12 @@ public static partial class Checks
             Expect(2, "Save refused on step 2");
 
             // Save jumps to the step of the first problem (step 1 comes before step 2)
-            var gateIn = FieldOf<TextBox>(view, "txtTruckTimeIn")!;
-            gateIn.Text = "";
+            grid.Rows[0].Cells["colDr"].Value = "";
             before = boxes.Boxes.Count;
             T.GetMethod("SaveNewReport", NonPub)!.Invoke(view, new object[] { false }); Pump(500);
             Expect(1, "Save with a step 1 and a step 2 problem");
-            if (!Said("Truck time in (plant gate) is required")) bad.Add("Save did not list the missing gate time: " + AllSaid());
-            gateIn.Text = "7:30 PM"; Pump(100);
+            if (!Said("DR (delivery receipt) number is required")) bad.Add("Save did not list the missing DR: " + AllSaid());
+            grid.Rows[0].Cells["colDr"].Value = "5001"; Pump(100);
             // ... a blank DR on step 1 also jumps back from step 2
             grid.Rows[0].Cells["colDr"].Value = ""; Pump(100);
             view.GoToStep(2); Pump(100);

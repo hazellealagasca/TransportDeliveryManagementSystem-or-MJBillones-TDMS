@@ -86,10 +86,21 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         if (cbTruck.SelectedIndex < 0) cbTruck.Focus(); else cbDriver.Focus();
                         return false;
                     }
+                    if (!CrewIsDistinctOrShow()) return false;
                     return true;
                 default:
                     return true;
             }
+        }
+
+        /// <summary>Final check on Next and on save: the driver is never also an aide, and Aide 1 and Aide 2 differ. Shows a MissingInput message on the box to fix.</summary>
+        private bool CrewIsDistinctOrShow()
+        {
+            string? problem = CrewSamePersonProblem();
+            if (problem == null) return true;
+            var box = CurrentDriverId() > 0 && selectedAideIds.Contains(CurrentDriverId()) ? (Control)cbDriver : (Control)(cbAideSlot2 ?? cbDriver);
+            MissingInput.Show(box, problem, FindForm(), goTo: FocusStep);
+            return false;
         }
 
         /// <summary>Remembers which of Save / Update / Reschedule the current mode wants (SetButtonStates decides); the last step shows them.</summary>

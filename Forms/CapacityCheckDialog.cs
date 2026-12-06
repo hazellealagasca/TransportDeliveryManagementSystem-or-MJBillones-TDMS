@@ -116,7 +116,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 lblReasonErr = new Label { Dock = DockStyle.Bottom, Height = D(24), ForeColor = AppTheme.DangerText, Font = new Font("Segoe UI", 8.75F) };
                 reasonBox.Controls.Add(txtReason);
                 reasonBox.Controls.Add(lblReasonErr);
-                reasonBox.Controls.Add(new Label { Dock = DockStyle.Top, Height = D(22), Text = res.State == CapacityState.ExceedWithReason ? $"Reason for going over the matrix (+{res.Over} crates) *" : $"⚠ Reason for exceeding the truck's capacity (+{res.Over} crates) *", Font = new Font("Segoe UI Semibold", 9.5F), ForeColor = AppTheme.WarningText });
+                if (res.State == CapacityState.WrongTruck) txtReason.PlaceholderText = $"Why use a Dry Goods truck for cold goods? (at least {CapacityValidator.MinReasonLength} characters)" + (res.Over > 0 ? $" Also say why it goes {res.Over} crates over." : "");
+                reasonBox.Controls.Add(new Label { Dock = DockStyle.Top, Height = D(22), Text = res.State == CapacityState.WrongTruck ? "Reason for using a Dry Goods truck for cold goods *" + (res.Over > 0 ? $" (and +{res.Over} crates over)" : "") : res.State == CapacityState.ExceedWithReason ? $"Reason for going over the matrix (+{res.Over} crates) *" : $"⚠ Reason for exceeding the truck's capacity (+{res.Over} crates) *", Font = new Font("Segoe UI Semibold", 9.5F), ForeColor = AppTheme.WarningText });
             }
 
 
@@ -150,7 +151,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             else
             {
-                if (CanExceed(res)) footer.Controls.Add(B($"Exceed capacity (+{res.Over}) and save", res.State == CapacityState.ExceedWithReason ? "strong" : "danger", ProceedWithReason));
+                if (CanExceed(res)) footer.Controls.Add(B(res.State == CapacityState.WrongTruck ? "Use this truck anyway and save" : $"Exceed capacity (+{res.Over}) and save", res.State == CapacityState.ExceedWithReason ? "strong" : "danger", ProceedWithReason));
                 if (res.State == CapacityState.NoCrates || res.State == CapacityState.CombiSplitMissing)
                     footer.Controls.Add(B("OK, I'll fix it", "primary", () => { Result = Decision.Cancel; DialogResult = DialogResult.Cancel; }));
                 else
@@ -175,7 +176,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
 
         /// <summary>Over-capacity loads (S2, S3, S4) may go ahead with a warning and a reason; D4, D6 and D7 can't.</summary>
-        private static bool CanExceed(CapacityResult r) => r.State == CapacityState.ExceedWithReason || r.State == CapacityState.BlockPure || r.State == CapacityState.BlockCombi;
+        private static bool CanExceed(CapacityResult r) => r.State == CapacityState.ExceedWithReason || r.State == CapacityState.BlockPure || r.State == CapacityState.BlockCombi || r.State == CapacityState.WrongTruck;
 
 
 
@@ -203,7 +204,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 txtReason?.Focus();
                 return;
             }
-            if (res.State != CapacityState.ExceedWithReason &&
+            if (res.State != CapacityState.ExceedWithReason && (res.State != CapacityState.WrongTruck || res.Over > 0) &&
                 MessageBox.Show(this, $"⚠ EXCEED CAPACITY WARNING\n\n{res.Truck?.PlateNumber} will carry {res.Total:N0} crates — {res.Over:N0} more than its {res.Limit:N0}-crate limit.\n\nThis is recorded on the dispatch (\"Over matrix +{res.Over}\") and in the audit log with your reason.\n\nAre you sure you want to exceed the capacity?", "Exceed capacity warning", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return;
             Reason = r;

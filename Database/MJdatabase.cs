@@ -160,7 +160,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 cmd.Transaction = tx;
 
-                cmd.CommandText = $"SELECT TruckId, DriverId, AideId, AideIds, Status, DispatchDate, DepartureTime FROM Deliveries WHERE Status IN {ActiveDeliveryStatusesSql} AND (Status = 'In Transit' OR DATE(DispatchDate) <= DATE(@today))";
+                cmd.CommandText = $"SELECT TruckId, DriverId, AideId, AideIds, Status, DispatchDate, DepartureTime FROM Deliveries WHERE (Status IN {ActiveDeliveryStatusesSql} OR Status = 'Delayed') AND (Status IN ('In Transit', 'Delayed') OR DATE(DispatchDate) <= DATE(@today))";
 
                 cmd.Parameters.AddWithValue("@today", today);
 
@@ -253,6 +253,17 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             }
 
+        }
+
+        /// <summary>
+        /// Crew and truck status is always computed from the live orders: a crew member is On Trip only while driver or aide of an open
+        /// (Scheduled / In Transit / Delayed, not cancelled or completed) order, and a truck is In Use only on such an order. Every crew and
+        /// truck list load runs this (no throttle), so a finished or cancelled order can never leave anyone stuck On Trip.
+        /// </summary>
+        public static void RefreshResourceStatusesNow()
+        {
+            lock (reconcileLock) lastResourceReconcile = DateTime.Now;
+            ReconcileResourceStatuses();
         }
 
         public static void ReconcileResourceStatuses()
@@ -4760,6 +4771,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
             UpdatePendingDeliveriesToTransit();
 
+            RefreshResourceStatusesNow();
+
             var list = new List<Crew>();
 
             using (var conn = new SqliteConnection(connectionString))
@@ -5229,6 +5242,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
 
             UpdatePendingDeliveriesToTransit();
+
+            RefreshResourceStatusesNow();
 
             var list = new List<Truck>();
 
@@ -8310,6 +8325,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             // Rule 16b: at most 2 aides per order.
             if (AideIdList(d.AideIds).Count > MaxAidesPerOrder)
                 throw new InvalidOperationException($"Maximum of {MaxAidesPerOrder} Aides allowed per Loading Schedule. Remove an aide and save again. Nothing was saved.");
+            // One person can hold only one place on an order: the driver is never also an aide, and Aide 1 and Aide 2 differ.
+            if (!d.Status.Equals("Completed", StringComparison.OrdinalIgnoreCase) && !d.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
+            {
+                var crewIds = (d.AideIds ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(x => int.TryParse(x.Trim(), out var v) ? v : 0).Where(v => v > 0).ToList();   // not de-duplicated: a repeated aide is a problem too
+                if (d.AideId > 0 && !crewIds.Contains(d.AideId)) crewIds.Add(d.AideId);
+                string? same = SamePersonProblem(d.DriverId, crewIds);
+                if (same != null) throw new InvalidOperationException(same + " Nothing was saved.");
+            }
 
             try { EnsureClientExists(d.ClientName); } catch (System.Exception swx45) { ErrLog.Swallowed(swx45); }
 
@@ -8865,9 +8889,23 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         }
 
+        /// <summary>One person, one place on an order: null when fine, else the message (driver also an aide, or the same aide twice).</summary>
+        public static string? SamePersonProblem(int driverId, IEnumerable<int>? aideIds)
+        {
+            var list = (aideIds ?? Enumerable.Empty<int>()).Where(a => a > 0).ToList();
+            if (driverId > 0 && list.Contains(driverId))
+                return "The driver cannot also be an aide on the same order. Pick a different aide or a different driver.";
+            if (list.Count != list.Distinct().Count())
+                return "Aide 1 and Aide 2 must be two different people.";
+            return null;
+        }
+
         public static string? ValidateDispatchConflict(int deliveryId, int truckId, int driverId, List<int>? aideIds, DateTime dispatchDate)
 
         {
+            string? samePerson = SamePersonProblem(driverId, aideIds);
+            if (samePerson != null) return samePerson;
+
 
             return ValidateResourceConflict(deliveryId, 0, truckId, driverId, aideIds, dispatchDate);
 

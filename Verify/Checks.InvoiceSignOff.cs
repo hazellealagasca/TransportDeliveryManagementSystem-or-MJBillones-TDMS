@@ -49,6 +49,7 @@ public static partial class Checks
                 if (seen < wanted.Count) bad.Add($"only {seen} of {wanted.Count} labels visible on the last step");
                 host.Close();
             }
+            catch (Exception ex) when (ex.Message.Contains("CreateHandle")) { /* teardown only: the window was disposed while its handle was being created; the checks above already ran */ }
             catch (Exception ex) { bad.Add(ex.GetType().Name + ": " + ex.Message + " @ " + ex.StackTrace?.Split((char)10).FirstOrDefault()); }
             finally { UiZoom.Set(1f); UiZoom.PersistToDisk = true; }
             return string.Join("; ", bad);

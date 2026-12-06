@@ -107,7 +107,7 @@ public static partial class Checks
             if (form.Visible) bad.Add("the click opened the form instead of the creation page");
             if (!ready.Visible) bad.Add("the click did not open the creation page");
             if (grid.Visible) bad.Add("the list is still shown on the creation page");
-            var go = Descend(ready).OfType<Button>().First(x => x.Text.StartsWith("Statement"));
+            var go = Descend(ready).OfType<Button>().First(x => x.Text == "Create Statement Of Account");
             if (go.Enabled) bad.Add("Statement ▸ is enabled with nothing ticked");
             var pg = Descend(ready).OfType<DataGridView>().First(); pg.Rows[0].Cells[0].Value = true; Pump(400);
             if (!go.Enabled) bad.Add("Statement ▸ is still disabled with a trip report ticked");
