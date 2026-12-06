@@ -150,7 +150,17 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             bool shown = SoaModeOn ? SelectedSoa() != null : savedSoa;
             cbSoa.Enabled = !shown;
             cbSoa.TabStop = !shown;
+            // Dec 6: the billed client is always the statement's client, set here whatever route opened the form; its box and label are hidden (the client shows in "The statement being billed" and the header).
+            var pickedSoa = SoaModeOn ? SelectedSoa() : null;
+            if (pickedSoa != null && !string.Equals(cbClient.Text.Trim(), pickedSoa.ClientName, StringComparison.OrdinalIgnoreCase))
+            {
+                bool was = isBindingForm; isBindingForm = true;
+                try { if (!cbClient.Items.Contains(pickedSoa.ClientName)) cbClient.Items.Add(pickedSoa.ClientName); cbClient.Text = pickedSoa.ClientName; cbClient.SelectedItem = pickedSoa.ClientName; }
+                finally { isBindingForm = was; }
+            }
             SetClientLocked(shown); // the client comes from the statement and must match it
+            bool hideClient = SoaModeOn || savedSoa;
+            lblClient.Visible = cbClient.Visible = !hideClient;
         }
 
         /// <summary>A statement was picked: client, trips and every amount are filled from it and locked.</summary>

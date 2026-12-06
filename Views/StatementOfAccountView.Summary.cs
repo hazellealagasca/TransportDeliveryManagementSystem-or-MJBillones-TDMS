@@ -55,7 +55,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 {
                     m.Add(new SummaryMetric("Selected statement", sel.SoaNumber, SummaryTone.Purple, $"{ShownSoaStatus(sel)} · {sel.ClientName}", Strong: true));
                     m.Add(new SummaryMetric("Its amount", AllInOneSummaryBar.Money(sel.TotalAmount), SummaryTone.Teal, string.IsNullOrWhiteSpace(sel.PeriodCovered) ? Fmt.Date(sel.IssueDate) : sel.PeriodCovered));
-                    m.Add(new SummaryMetric("Its sales invoice", string.IsNullOrWhiteSpace(sel.SalesInvoiceNo) ? "—" : sel.SalesInvoiceNo, SummaryTone.Neutral, string.IsNullOrWhiteSpace(sel.SalesInvoiceNo) ? "no invoice yet" : "linked invoice"));
                     context = $"Selected statement {sel.SoaNumber} — {sel.ClientName} · {ShownSoaStatus(sel)}   ·   Statements shown: {soaSummaryShown.Count:N0}";
                 }
                 soaSummary.SetMetrics(m, preview, context);

@@ -977,7 +977,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnClearForm.Visible = !isEditingExisting;
             btnSaveSoa.Text = isEditingExisting ? "💾  Save changes" : "💾  Save statement";
             lblFormHeader.Text = isEditingExisting && selectedSoa != null
-                ? $"Statement  ·  {selectedSoa.SoaNumber}" + (string.IsNullOrWhiteSpace(selectedSoa.SalesInvoiceNo) ? "" : $"  (SI {selectedSoa.SalesInvoiceNo})")
+                ? $"Statement  ·  {selectedSoa.SoaNumber}"
                 : $"New Statement of Account  ·  {txtSoaNumber.Text}";
             SyncSoaWizardButtons(); // a saved statement makes every step clickable; Reset belongs to step 1 of a new one
         }
@@ -992,7 +992,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "DeliveryType", HeaderText = "Type", FillWeight = 50, MinimumWidth = 64, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter } });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TotalSalesVatInc", HeaderText = "Gross Sales", FillWeight = 95, MinimumWidth = 80, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight, Format = "N2" } });
             gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TotalAmount", HeaderText = "Total Due (PHP)", FillWeight = 105, MinimumWidth = 85, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight, Format = "N2", Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold) } });
-            gridSoa.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "SalesInvoiceNo", HeaderText = "Service invoices", FillWeight = 80, MinimumWidth = 65, ReadOnly = true, DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter, Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold) } });
             gridSoa.CellFormatting += (s, e) =>
             {
                 if (e.RowIndex < 0 || e.ColumnIndex < 0 || gridSoa.Columns[e.ColumnIndex].DataPropertyName != "Status" || e.Value is not string st) return;
@@ -1043,11 +1042,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 m.Items.Add(RowMenu.Good("Create service invoice", () => CreateServiceInvoiceFor(soa), NeedsServiceInvoice(soa)));
                 var stale = MJdatabase.NeedsReissue(MJdatabase.DocSoa, soa.Id, soa.TotalAmount);
                 if (stale != null) m.Items.Add(RowMenu.Item($"⚠ Changed since it was {stale.Kind.ToLowerInvariant()} ({Fmt.Short(stale.At)}, PHP {stale.Amount:N2}): reprint and resend", () => PrintOfficialSoa(soa)));
-                m.Items.Add(RowMenu.Item(string.IsNullOrWhiteSpace(soa.SalesInvoiceNo) ? "No sales invoice linked" : $"Show sales invoice {soa.SalesInvoiceNo}", () => OpenLinkedInvoice(), "", !string.IsNullOrWhiteSpace(soa.SalesInvoiceNo)));
                 m.Items.Add(RowMenu.Item("Open client profile", () => MainForm.Instance?.OpenClientProfile(soa.ClientName), "", !string.IsNullOrWhiteSpace(soa.ClientName)));
                 m.Items.Add(RowMenu.Sep());
                 m.Items.Add(RowMenu.CopySub(this, ("Statement number", soa.SoaNumber), ("Client", soa.ClientName), ("TIN", soa.ClientTin), ("Period covered", soa.PeriodCovered),
-                    ("Sales invoice number", soa.SalesInvoiceNo), ("Total amount due", soa.TotalAmount.ToString("N2")),
+                    ("Total amount due", soa.TotalAmount.ToString("N2")),
                     ("Summary", $"SOA {soa.SoaNumber} — {soa.ClientName}, {soa.PeriodCovered}: {RowMenu.Money(soa.TotalAmount)} (VAT {RowMenu.Money(soa.VatAmount)}, EWT {RowMenu.Money(soa.WithholdingTax)})")));
                 m.Items.Add(RowMenu.Sub("🔎  Find",
                     RowMenu.Item("Other statements for this client", () => RowMenu.Search(txtGridSearch, soa.ClientName)),
@@ -1408,7 +1406,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 {
                     bool match = (soa.SoaNumber?.ToLower().Contains(q) ?? false) ||
                                  (soa.ClientName?.ToLower().Contains(q) ?? false) ||
-                                 (soa.SalesInvoiceNo?.ToLower().Contains(q) ?? false) ||
                                  (soa.PeriodCovered?.ToLower().Contains(q) ?? false) ||
                                  ShownSoaStatus(soa).ToLower().Contains(q);
                     if (!match) return false;
