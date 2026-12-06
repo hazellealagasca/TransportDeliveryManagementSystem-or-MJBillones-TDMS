@@ -171,9 +171,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblCap.Padding = new Padding(lblCap.Padding.Left, lblCap.Padding.Top + 10, lblCap.Padding.Right, lblCap.Padding.Bottom);
             formKit.Build(new[]
             {
-                new FullPageFormKit.Section("Vehicle & capacity", "Plate number, category, crate type, status and the crate capacity (locked to the category and crate type).", tblPlateType, tblCargoStatus, lblCap, pnlCapRow, lblCatHint),
-                new FullPageFormKit.Section("Remarks", "Anything to note about this truck.", lblRemarks, txtRemarks, pnlRemarksSpacer)
+                new FullPageFormKit.Section("Vehicle & capacity", "Plate number, category, crate type, status and the crate capacity (locked to the category and crate type).", tblPlateType, tblCargoStatus, lblCap, pnlCapRow, lblCatHint)
             });
+            // Dec 6: truck remarks are not displayed anywhere; the controls stay (hidden, no gap) and the stored value is never touched.
+            lblRemarks.Visible = false; txtRemarks.Visible = false; pnlRemarksSpacer.Visible = false;
             if (btnToggleForm != null)
             {
                 btnToggleForm.Text = "＋ New truck";
@@ -187,7 +188,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 OpenTruckProfile(t);
             };
             SetFormVisibility(false);
-            ProfileKit.Suggest(txtRemarks, "truck-remarks");
         }
         /// <summary>Specs, dispatch history, maintenance log and incidents for one truck.</summary>
         private void OpenTruckProfile(Truck t)
@@ -282,12 +282,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             gridTrucks.AllowUserToResizeColumns = true;
             gridTrucks.ShowCellToolTips = false;
             gridTrucks.Columns.Clear();
-            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "PlateNumber", HeaderText = "Plate Number", FillWeight = 14F, MinimumWidth = 110, ReadOnly = true });
-            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TruckType", HeaderText = "Truck Category", FillWeight = 18F, MinimumWidth = 125, ReadOnly = true });
-            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "CargoType", HeaderText = "Crate / Temp Type", FillWeight = 16F, MinimumWidth = 120, ReadOnly = true });
+            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "PlateNumber", HeaderText = "Plate Number", FillWeight = 18F, MinimumWidth = 110, ReadOnly = true });
+            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TruckType", HeaderText = "Truck Category", FillWeight = 22F, MinimumWidth = 125, ReadOnly = true });
+            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "CargoType", HeaderText = "Crate / Temp Type", FillWeight = 20F, MinimumWidth = 120, ReadOnly = true });
             gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "CapacityCrates", HeaderText = "Capacity", FillWeight = 12F, MinimumWidth = 85, ReadOnly = true });
-            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "StatusDisplay", HeaderText = "Status", FillWeight = 16F, MinimumWidth = 120, ReadOnly = true, DefaultCellStyle = { WrapMode = DataGridViewTriState.True } });
-            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Remarks", HeaderText = "Condition Remarks", FillWeight = 28F, MinimumWidth = 135, ReadOnly = true });
+            gridTrucks.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "StatusDisplay", HeaderText = "Status", FillWeight = 22F, MinimumWidth = 120, ReadOnly = true, DefaultCellStyle = { WrapMode = DataGridViewTriState.True } });
         }
 
         private static void ApplyButtonVisualState(Button btn, bool isEnabled, Color activeBgColor, Color activeFgColor)
@@ -383,7 +382,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (curStatus.Equals("Available", StringComparison.OrdinalIgnoreCase)) curStatus = "Active";
                 if (curStatus.Equals("Inactive", StringComparison.OrdinalIgnoreCase)) curStatus = "Decommissioned";
                 cbStatus.SelectedItem = curStatus;
-                txtRemarks.Text = selectedTruck.Remarks;
                 lblFormHeader.Text = $"Truck: {selectedTruck.PlateNumber}";
             }
             finally
@@ -463,7 +461,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     TruckType = truckType,
                     CapacityCrates = capacity,
                     Status = cbStatus.SelectedItem?.ToString() ?? "Active",
-                    Remarks = txtRemarks.Text.Trim()
+                    Remarks = ""
                 };
 
                 MJdatabase.SaveTruck(truck);
@@ -549,7 +547,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 selectedTruck.TruckType = truckType;
                 selectedTruck.CapacityCrates = capacity;
                 selectedTruck.Status = statusChanged ? oldStatus : cbStatus.SelectedItem?.ToString() ?? "Active"; // the status itself is moved below, with its description and dates
-                selectedTruck.Remarks = txtRemarks.Text.Trim();
                 selectedTruck.CargoType = cbCargoType.SelectedItem?.ToString() ?? "Cold / Chilled";
 
                 MJdatabase.SaveTruck(selectedTruck);
@@ -624,8 +621,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     (!string.IsNullOrEmpty(t.PlateNumber) && t.PlateNumber.ToLower().Contains(q)) ||
                     (!string.IsNullOrEmpty(t.TruckType) && t.TruckType.ToLower().Contains(q)) ||
                     (!string.IsNullOrEmpty(t.CargoType) && t.CargoType.ToLower().Contains(q)) ||
-                    (!string.IsNullOrEmpty(t.Status) && t.Status.ToLower().Contains(q)) ||
-                    (!string.IsNullOrEmpty(t.Remarks) && t.Remarks.ToLower().Contains(q))
+                    (!string.IsNullOrEmpty(t.Status) && t.Status.ToLower().Contains(q))
                 ).ToList();
 
             filtered = filtered.Where(TruckPassesTile).ToList();
@@ -683,8 +679,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     cbCargoType.SelectedItem = MJdatabase.NormalizeCargo(selectedTruck.CargoType);
                     numCapacity.SetSafe(selectedTruck.CapacityCrates);
                     cbStatus.SelectedItem = selectedTruck.Status;
-                    txtRemarks.Text = selectedTruck.Remarks;
-                    lblFormHeader.Text = "Truck Vehicle Details";
+                        lblFormHeader.Text = "Truck Vehicle Details";
                     isBindingForm = false;
                 }
             }

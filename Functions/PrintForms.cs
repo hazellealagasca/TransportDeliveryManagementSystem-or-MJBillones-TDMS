@@ -222,10 +222,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     if (rcSoa != null && SoaTotals.IsNewRule(rcT.TotalSales, rcT.Withholding, net))
                     {
                         sb.Append(TotalsBlock(rcT.TotalSales, rcT.Vat, rcT.NetOfVat, rcT.Withholding, net));
-                        sb.Append(Summary(new[] { (special ? "Special trips paid" : "Invoices paid", paidInvs.Count.ToString()), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", null, "Amount received", "Method / reference"));
+                        sb.Append(Summary(new[] { ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", null, "Amount received", "Method / reference"));
                     }
                     else
-                        sb.Append(Summary(new[] { (special ? "Special trips paid" : "Invoices paid", paidInvs.Count.ToString()), ("Amount", Money(gross)), ("Fuel surcharge", Money(fuelSum)), ("Less: withholding tax", "- " + Money(whtSum)), ("Total due", Money(net)), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", new[] { "Total due" }, "Amount received", "Method / reference"));
+                        sb.Append(Summary(new[] { ("Amount", Money(gross)), ("Fuel surcharge", Money(fuelSum)), ("Less: withholding tax", "- " + Money(whtSum)), ("Total due", Money(net)), ("Amount received", Money(rcTotal)), ("Method / reference", method + (string.IsNullOrWhiteSpace(cr.ReferenceNumber) ? "" : " · " + cr.ReferenceNumber)) }, "", new[] { "Total due" }, "Amount received", "Method / reference"));
                 }
                 if (opt.FOn("remarks")) sb.Append(NotesBlock(rcNotes.Notes, rcNotes.Show));   // Dec 5: follows the receipt's "Show notes / remarks on the print" tick
                 if (opt.FOn("atp") && !string.IsNullOrWhiteSpace(opt.F("atp"))) sb.Append($"<div style='margin-top:10px;font-size:.78em;text-align:center;color:#333'>{Multi(opt.F("atp"))}</div>");

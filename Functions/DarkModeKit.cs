@@ -25,6 +25,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             {
                 foreach (Form f in Application.OpenForms)
                 {
+                    if (f != null && !f.IsDisposed) { try { RequiredMark.Hook(f); } catch (Exception rx) { ErrLog.Swallowed(rx); } }   // red "*" on required-field labels
                     if (f == null || f.IsDisposed || done.TryGetValue(f, out _)) continue;
                     done.Add(f, true);
                     GuardAutoComplete(f);

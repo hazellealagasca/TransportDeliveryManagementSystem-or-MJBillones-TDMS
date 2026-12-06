@@ -55,6 +55,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             Instance = this;
             InitializeComponent();
+            if (!isThemeReload) WindowState = FormWindowState.Maximized; // Dec 6: the app always starts full screen (taskbar stays visible)
             DarkModeKit.Install();
             HookUiZoom();
             UIThemeHelper.EnableDoubleBuffering(this);

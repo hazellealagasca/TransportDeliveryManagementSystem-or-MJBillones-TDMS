@@ -88,7 +88,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 if (res)
                 {
                     foreach (var t in MJdatabase.GetTrucks())
-                        Add("Trucks", "🚛", t.PlateNumber, $"{t.TruckType} · {t.CapacityCrates} crates · {t.Status}", $"{t.CargoType} {t.Remarks}", DateTime.MinValue, () => Forms.TruckProfileDialog.ShowFor(mf, t));
+                        Add("Trucks", "🚛", t.PlateNumber, $"{t.TruckType} · {t.CapacityCrates} crates · {t.Status}", $"{t.CargoType}", DateTime.MinValue, () => Forms.TruckProfileDialog.ShowFor(mf, t));
                     foreach (var c in MJdatabase.GetCrews())
                         Add("Crew", "👤", c.FullName, $"{c.CrewCode} · {c.Role} · {c.AvailabilityStatus}", $"{c.ContactNumber} {c.LicenseClass}", DateTime.MinValue, () => Forms.CrewProfileDialog.ShowFor(mf, c));
                 }

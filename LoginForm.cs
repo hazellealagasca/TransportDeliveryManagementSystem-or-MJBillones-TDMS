@@ -1001,6 +1001,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     this.Hide();
                     MainForm mainForm = new MainForm(auth.User);
                     AttachMainForm(mainForm);
+                    mainForm.WindowState = FormWindowState.Maximized; // Dec 6: always opens full screen
                     mainForm.Show();
                 }
                 else if (auth.Result == AuthResult.Inactive)

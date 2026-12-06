@@ -2,7 +2,7 @@
 
 namespace TDMS.Verify;
 
-/// <summary>Nov 18: the New/Edit truck form has ONE "Vehicle &amp; capacity" section (plate, category, cargo, status, capacity) and then Remarks; no separate "Capacity" section.</summary>
+/// <summary>Nov 18: the New/Edit truck form has ONE "Vehicle &amp; capacity" section (plate, category, cargo, status, capacity) and no Remarks section (Dec 6: remarks are hidden); no separate "Capacity" section.</summary>
 public static partial class Checks
 {
     [Check]
@@ -34,7 +34,7 @@ public static partial class Checks
             }
             // the card title/subtitle are painted (not Labels), so count the cards and scan the source for the titles
             int cards = body.Controls.Cast<Control>().Count(c => c is Panel p && p.AutoSize);
-            if (cards != 2) problems.Add($"expected 2 section cards (Vehicle & capacity, Remarks), found {cards}");
+            if (cards != 1) problems.Add($"expected 1 section card (Vehicle & capacity; the remarks section is gone), found {cards}");
             var src = new[] { @"..\Views\TruckManagementView.cs", @"..\..\Views\TruckManagementView.cs", @"..\..\..\Views\TruckManagementView.cs", @"..\..\..\..\Views\TruckManagementView.cs", @"C:\TDMS\Views\TruckManagementView.cs" }
                 .Select(r => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, r))).FirstOrDefault(File.Exists);
             if (src != null)

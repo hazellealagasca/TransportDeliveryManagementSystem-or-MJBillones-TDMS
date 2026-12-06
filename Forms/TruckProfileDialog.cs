@@ -151,7 +151,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             Fact("Crate type", truck.CargoType);
             Fact("Status", truck.Status);
             Fact("Odometer", specs.OdometerKm > 0 ? $"{specs.OdometerKm:N0} km" : "");
-            Fact("Remarks", truck.Remarks);
             var leftWrap = new Panel { Dock = DockStyle.Fill, BackColor = AppTheme.Canvas, Padding = new Padding(0, 0, D(10), 0) };
             var leftCard = ProfileKit.Card(facts, D(10));
             // Maintenance / decommission / reactivation reasons, newest first (kept even after reactivation).

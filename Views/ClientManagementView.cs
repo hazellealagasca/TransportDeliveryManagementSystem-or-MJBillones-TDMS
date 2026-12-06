@@ -503,10 +503,11 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             btnCustomizeTable = MakeButton("⚙  Customize table", "secondary");
             btnCustomizeTable.Margin = new Padding(0, 0, Dpi(8), 0);
             btnCustomizeTable.Click += (s, e) => CustomizeStoresTable();
-            Features.Bind(btnCustomizeTable, () => btnCustomizeTable.Visible = Features.On(Features.StoreTableEditHeader), Features.StoreTableEditHeader);
+            Features.Bind(btnCustomizeTable, () => btnCustomizeTable.Visible = false, Features.StoreTableEditHeader);   // Dec 6: the header "Customize table" never shows (the code behind it stays)
             tips.SetToolTip(btnCustomizeTable, "Choose, rename, reorder and resize the store columns, or add your own (e.g. Store manager, Contact #)");
             btnAddBranch = MakeButton("➕  Add store", "primary");
             btnAddBranch.Click += (s, e) => AddNewBranchRow();
+            btnAddBranch.Visible = false;   // Dec 6: the header "+ Add store" never shows; the entry row has its own "+ Add store"
 
             var btnRoutes = MakeButton("🗺  Delivery routes", "secondary");
             btnRoutes.Margin = new Padding(0, 0, Dpi(8), 0);
@@ -518,6 +519,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             bar.Controls.Add(btnRoutes, 1, 0);
             bar.Controls.Add(btnCustomizeTable, 2, 0);
             bar.Controls.Add(btnAddBranch, 3, 0);
+            btnCustomizeTable.Visible = false;
             lblStoresHint = new Label { Height = Dpi(26), Font = new Font("Segoe UI", 8.75F), ForeColor = AppTheme.TextMuted, TextAlign = ContentAlignment.TopLeft, AutoEllipsis = true };
             pnlBranchesHost = new Panel { Height = Dpi(260), BackColor = AppTheme.Surface };
             gridBranches = MakeGrid(readOnly: false);

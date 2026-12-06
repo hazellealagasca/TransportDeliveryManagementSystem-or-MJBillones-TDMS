@@ -133,7 +133,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 keyValues.Add(("Current Operational Status", truck.Status));
                 keyValues.Add(("Total Dispatches Logged", $"{allDel.Count} Trips"));
                 keyValues.Add(("Total Crates Hauled", $"{totalCratesHailed:N0} Crates"));
-                keyValues.Add(("Vehicle Remarks / Condition", string.IsNullOrEmpty(truck.Remarks) ? "None" : truck.Remarks));
 
                 historyTitle = $"Trip & Dispatch History for {truck.PlateNumber} ({allDel.Count} Dispatches)";
                 foreach (var d in allDel.OrderByDescending(x => x.DispatchDate))
