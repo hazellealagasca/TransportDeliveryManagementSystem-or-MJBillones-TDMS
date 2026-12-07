@@ -525,7 +525,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             long pesos = (long)Math.Floor(amount);
             int cents = (int)Math.Round((amount - pesos) * 100);
             string w = pesos == 0 ? "Zero" : Words(pesos);
-            return $"{w} Peso{(pesos == 1 ? "" : "s")}" + (cents > 0 ? $" and {cents:00}/100" : " Only");
+            return $"{w} Peso{(pesos == 1 ? "" : "s")}" + (cents > 0 ? "" : " Only");
         }
         private static string Words(long n)
         {
