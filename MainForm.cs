@@ -396,7 +396,6 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     new (string, Action)[]
                     {
                         ("🚚  Loading Schedule & Dispatch", () => NavigateToOperations("Dispatch")),
-                        ("📝  Trip Reports", () => NavigateToOperations("TripReports")),
                         ("📜  Order History", () => NavigateToOperations("History"))
                     }
                 ),
