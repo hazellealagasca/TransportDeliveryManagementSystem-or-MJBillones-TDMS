@@ -263,15 +263,23 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
         /// <summary>Makes every bottom / top action bar under <paramref name="root"/> tall enough for its buttons (idempotent; run after any layout change).</summary>
         public static void FitBars(Control root) { if (root != null && !root.IsDisposed) GrowTables(root); }
+        /// <summary>The height a button needs. A button that is docked / anchored top+bottom takes its height FROM its bar or row, so its current height can never be a reason to grow that bar
+        /// (that fed itself: bar grows, button stretches, bar grows again, forever); its own preferred height is used instead.</summary>
+        private static int BtnH(Control b)
+        {
+            bool stretched = b.Dock is DockStyle.Fill or DockStyle.Left or DockStyle.Right || (b.Anchor & (AnchorStyles.Top | AnchorStyles.Bottom)) == (AnchorStyles.Top | AnchorStyles.Bottom);
+            if (!stretched) return b.Height;
+            return Math.Min(b.Height, b.Font.Height + 14);   // from the font, never from the current height (a measured preferred height follows the stretched height and grew the bar 4 px every tick)
+        }
         private static int RowNeed(Control k)
         {
             if (k is FlowLayoutPanel f)
             {
                 int h = 0;
-                foreach (Control g in f.Controls) if (g.Visible && (g is Button || g is FilterChip)) h = Math.Max(h, g.Height + g.Margin.Vertical);
+                foreach (Control g in f.Controls) if (g.Visible && (g is Button || g is FilterChip)) h = Math.Max(h, BtnH(g) + g.Margin.Vertical);
                 return h == 0 ? 0 : h + f.Padding.Vertical + k.Margin.Vertical;
             }
-            if (k is Button || k is FilterChip) return k.Height + k.Margin.Vertical;
+            if (k is Button || k is FilterChip) return BtnH(k) + k.Margin.Vertical;
             return 0;
         }
         private static void GrowTablesWalk(Control c)
@@ -293,7 +301,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 foreach (Control k in c.Controls)
                 {
                     if (!k.Visible) continue;
-                    if (k is Button kb) need = Math.Max(need, kb.Height + kb.Margin.Vertical);
+                    if (k is Button kb) need = Math.Max(need, BtnH(kb) + kb.Margin.Vertical);
                     else if (k is FlowLayoutPanel kf) foreach (Control g in kf.Controls) if (g.Visible && g is Button) need = Math.Max(need, g.Height + g.Margin.Vertical + kf.Padding.Vertical);
                 }
                 if (need > 0 && need + c.Padding.Vertical > c.Height) { c.Height = need + c.Padding.Vertical; NoteGrown(c); c.PerformLayout(); }

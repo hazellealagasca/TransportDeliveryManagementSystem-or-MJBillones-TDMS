@@ -16,21 +16,27 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
     {
         private System.Windows.Forms.Timer? tmrFit, tmrBars;
         private bool fitBusy;
+        /// <summary>True between ResizeBegin and ResizeEnd (the user is dragging the window edge): no zoom, font or bar-height change happens.</summary>
+        internal bool userResizing;
+        // Hysteresis: after the zoom was lowered for a page at a window size, it is raised again only when the window has clearly more room (8 %) or the page / user choice changed.
+        private string? shrinkPage; private Size shrinkSize; private float shrinkChosen;
         private readonly Dictionary<string, float> fitCache = new();
 
         private void HookZoomFit()
         {
-            tmrFit = new System.Windows.Forms.Timer { Interval = 120 };
+            tmrFit = new System.Windows.Forms.Timer { Interval = 250 };
             tmrFit.Tick += (s, e) => { tmrFit!.Stop(); FitZoomToWindow(); };
             // Screens build and open their forms on their own (a new client page, a truck form): every few moments the bottom action bars are re-checked, so a button is never cut off.
             tmrBars = new System.Windows.Forms.Timer { Interval = 600 };
-            tmrBars.Tick += (s, e) => { if (!fitBusy && Visible && WindowState != FormWindowState.Minimized) { try { UiZoom.FitBars(panelMainContent); var pg = CurrentPage; if (pg != null) { string k = FitKey(pg); if (k != lastFitKey) ScheduleFit(); else if ((DateTime.UtcNow - lastForcedFit).TotalSeconds > 2 && LayoutScan.HasGeometryProblem(panelMainContent)) { lastForcedFit = DateTime.UtcNow; fitCache.Remove(k); ScheduleFit(); } } } catch (Exception ex) { ErrLog.Swallowed(ex); } } };   // another tab / step opened: check the fit again
+            tmrBars.Tick += (s, e) => { if (!fitBusy && !userResizing && Visible && WindowState != FormWindowState.Minimized) { try { UiZoom.FitBars(panelMainContent); var pg = CurrentPage; if (pg != null) { string k = FitKey(pg); if (k != lastFitKey) ScheduleFit(); else if ((DateTime.UtcNow - lastForcedFit).TotalSeconds > 2 && LayoutScan.HasGeometryProblem(panelMainContent)) { lastForcedFit = DateTime.UtcNow; fitCache.Remove(k); ScheduleFit(); } } } catch (Exception ex) { ErrLog.Swallowed(ex); } } };   // another tab / step opened: check the fit again
             tmrBars.Start();
             Action applied = ScheduleFit;
             UiZoom.Applied += applied;
-            Resize += (s, e) => ScheduleFit();
+            Resize += (s, e) => { if (!userResizing) ScheduleFit(); };   // while the edge is dragged nothing changes; one check on ResizeEnd (maximize / restore are not drags, so they check right away, debounced)
+            ResizeBegin += (s, e) => { userResizing = true; tmrFit?.Stop(); };
+            ResizeEnd += (s, e) => { userResizing = false; ScheduleFit(); };
             panelHeader.Resize += (s, e) => FitHeaderLeft();
-            DpiChanged += (s, e) => { fitCache.Clear(); ClampMinimumSize(); ScheduleFit(); };
+            DpiChanged += (s, e) => { fitCache.Clear(); shrinkPage = null; ClampMinimumSize(); ScheduleFit(); };
             Shown += (s, e) => { ClampMinimumSize(); ScheduleFit(); };
             LocationChanged += (s, e) => { if (IsHandleCreated) ClampMinimumSize(); };
             UiZoom.SetFitLimit(float.MaxValue);   // a new window starts with no limit (it works its own out once it is shown)
@@ -74,7 +80,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Asks for a re-check of the display size a moment from now (many resize events become one check).</summary>
         internal void ScheduleFit()
         {
-            if (fitBusy || IsDisposed || tmrFit == null) return;
+            if (fitBusy || userResizing || IsDisposed || tmrFit == null) return;
             tmrFit.Stop(); tmrFit.Start();
         }
 
@@ -106,7 +112,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Picks the largest display size (not above the user's choice) at which <see cref="ShellFits"/> holds.</summary>
         public void FitZoomToWindow()
         {
-            if (fitBusy || IsDisposed || !IsHandleCreated || !Visible || WindowState == FormWindowState.Minimized) return;
+            if (fitBusy || userResizing || IsDisposed || !IsHandleCreated || !Visible || WindowState == FormWindowState.Minimized) return;
             if (ClientSize.Width < 200 || ClientSize.Height < 200) return;
             var page = CurrentPage;
             if (page == null) return;
@@ -125,10 +131,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 int idx = steps.FindIndex(s => Math.Abs(s - UiZoom.Effective) < 0.001f);
                 if (idx < 0) idx = steps.Count - 1;
                 int start = idx;
-                if (ShellFits())
+                bool fitsNow = ShellFits();
+                bool sameShrink = shrinkPage == page.GetType().Name && Math.Abs(shrinkChosen - chosen) < 0.001f && idx < steps.Count - 1;
+                bool clearRoom = !sameShrink || ClientSize.Width >= shrinkSize.Width * 1.08 || ClientSize.Height >= shrinkSize.Height * 1.08;
+                if (fitsNow)
                 {
-                    // room to grow back toward the user's choice?
-                    while (idx < steps.Count - 1)
+                    // room to grow back toward the user's choice (only with clear spare room when it was lowered for this page)?
+                    while (clearRoom && idx < steps.Count - 1)
                     {
                         Use(steps[idx + 1]);
                         if (ShellFits()) idx++;
@@ -145,9 +154,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                         if (dbg) Console.Error.WriteLine($"  step {steps[i]} fits={ok} first={LayoutScan.Geometry(panelMainContent, "p").FirstOrDefault()}");
                         if (ok) { fitAt = i; break; }
                     }
-                    if (fitAt >= 0) idx = fitAt;
+                    if (fitAt >= 0) { idx = fitAt; shrinkPage = page.GetType().Name; shrinkSize = ClientSize; shrinkChosen = chosen; }
                     else { Use(steps[start]); idx = start; }   // nothing helps (the page has a problem of its own): keep the user's size
                 }
+                if (idx == steps.Count - 1) shrinkPage = null;
                 fitCache[key] = UiZoom.Effective;
                 if (fitCache.Count > 200) fitCache.Clear();
             }

@@ -882,36 +882,41 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             catch (System.Exception ex) { System.Diagnostics.Debug.WriteLine($"[MainForm] UpdateHeaderKpiBadges: {ex.Message}"); ErrLog.Swallowed(ex); }
         }
 
+        private bool headerIsCompact;
         public void ApplyAdaptiveHeader()
         {
             try
             {
-                bool isCompact = this.ClientSize.Width <= S(1300);
+                // hysteresis: compact at <= 1300, back to normal only above 1300 + 40 (no flipping at the threshold while the window is dragged)
+                int cw = this.ClientSize.Width;
+                bool isCompact = headerIsCompact ? cw <= S(1340) : cw <= S(1300);
+                headerIsCompact = isCompact;
+                static void SetTxt(Control c, string t) { if (c.Text != t) c.Text = t; }   // no write (and so no re-layout / flicker) when nothing changed
 
                 if (btnHeaderSettings != null)
                 {
-                    btnHeaderSettings.Text = isCompact ? "\u2699\ufe0f" : "\u2699\ufe0f  Settings";
+                    SetTxt(btnHeaderSettings, isCompact ? "\u2699\ufe0f" : "\u2699\ufe0f  Settings");
                     ttSidebar.SetToolTip(btnHeaderSettings, "System Administration & Settings");
-                    btnHeaderSettings.Visible = SessionContext.IsAdmin;
+                    if (btnHeaderSettings.Visible != SessionContext.IsAdmin) btnHeaderSettings.Visible = SessionContext.IsAdmin;
                 }
 
                 if (btnLogout != null)
                 {
-                    btnLogout.Text = isCompact ? "\u238B" : "Log out";
+                    SetTxt(btnLogout, isCompact ? "\u238B" : "Log out");
                     btnLogout.Visible = true;
                 }
 
                 if (btnKpiScheduled != null)
                 {
-                    btnKpiScheduled.Text = isCompact ? $"⏳  {lastPendingCount}" : $"⏳  {lastPendingCount} scheduled";
+                    SetTxt(btnKpiScheduled, isCompact ? $"⏳  {lastPendingCount}" : $"⏳  {lastPendingCount} scheduled");
                 }
                 if (btnKpiInTransit != null)
                 {
-                    btnKpiInTransit.Text = isCompact ? $"\U0001f69a  {lastInTransitCount}" : $"\U0001f69a  {lastInTransitCount} in transit";
+                    SetTxt(btnKpiInTransit, isCompact ? $"\U0001f69a  {lastInTransitCount}" : $"\U0001f69a  {lastInTransitCount} in transit");
                 }
                 if (btnKpiUnpaid != null)
                 {
-                    btnKpiUnpaid.Text = isCompact ? $"\U0001f4b3  {lastUnpaidCount}" : $"\U0001f4b3  {lastUnpaidCount} unpaid";
+                    SetTxt(btnKpiUnpaid, isCompact ? $"\U0001f4b3  {lastUnpaidCount}" : $"\U0001f4b3  {lastUnpaidCount} unpaid");
                 }
             }
             catch (System.Exception ex) { System.Diagnostics.Debug.WriteLine($"[MainForm] ApplyAdaptiveHeader: {ex.Message}"); ErrLog.Swallowed(ex); }
