@@ -28,7 +28,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             tmrFit.Tick += (s, e) => { tmrFit!.Stop(); FitZoomToWindow(); };
             // Screens build and open their forms on their own (a new client page, a truck form): every few moments the bottom action bars are re-checked, so a button is never cut off.
             tmrBars = new System.Windows.Forms.Timer { Interval = 600 };
-            tmrBars.Tick += (s, e) => { if (!fitBusy && !userResizing && Visible && WindowState != FormWindowState.Minimized) { try { UiZoom.FitBars(panelMainContent); var pg = CurrentPage; if (pg != null) { string k = FitKey(pg); if (k != lastFitKey) ScheduleFit(); else if ((DateTime.UtcNow - lastForcedFit).TotalSeconds > 2 && LayoutScan.HasGeometryProblem(panelMainContent)) { lastForcedFit = DateTime.UtcNow; fitCache.Remove(k); ScheduleFit(); } } } catch (Exception ex) { ErrLog.Swallowed(ex); } } };   // another tab / step opened: check the fit again
+            tmrBars.Tick += (s, e) => { if (!fitBusy && !userResizing && Visible && WindowState != FormWindowState.Minimized && !UserIsPicking()) { try { UiZoom.FitBars(panelMainContent); var pg = CurrentPage; if (pg != null && !ComboHasFocus()) { string k = FitKey(pg); if (k != lastFitKey) ScheduleFit(); else if ((DateTime.UtcNow - lastForcedFit).TotalSeconds > 2 && !forcedOnce.Contains(k) && LayoutScan.HasGeometryProblem(panelMainContent)) { lastForcedFit = DateTime.UtcNow; forcedOnce.Add(k); if (forcedOnce.Count > 200) forcedOnce.Clear(); fitCache.Remove(k); ScheduleFit(); } } } catch (Exception ex) { ErrLog.Swallowed(ex); } } };   // another tab / step opened: check the fit again
             tmrBars.Start();
             Action applied = ScheduleFit;
             UiZoom.Applied += applied;
@@ -84,6 +84,30 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             tmrFit.Stop(); tmrFit.Start();
         }
 
+        private readonly HashSet<string> forcedOnce = new();
+
+        private static ComboBox? FocusedCombo(Form? f)
+        {
+            Control? c = f;
+            for (int i = 0; i < 20 && c is ContainerControl cc; i++) { var next = cc.ActiveControl; if (next == null) break; c = next; }
+            return c as ComboBox;
+        }
+        /// <summary>A ComboBox (in this window or the active dialog) has the focus.</summary>
+        private bool ComboHasFocus() => FocusedCombo(this) != null || (Form.ActiveForm != null && Form.ActiveForm != this && FocusedCombo(Form.ActiveForm) != null);
+        /// <summary>The user is in the middle of something: a drop-down is open, a mouse button is down, or a dialog is open. No refit then.</summary>
+        private bool UserIsPicking()
+        {
+            try
+            {
+                if (Control.MouseButtons != MouseButtons.None) return true;
+                var af = Form.ActiveForm;
+                if (af != null && af != this) return true;
+                var cb = FocusedCombo(this);
+                return cb != null && cb.DroppedDown;
+            }
+            catch { return false; }
+        }
+
         private string lastFitKey = "";
         private DateTime lastForcedFit = DateTime.MinValue;
         /// <summary>What the fit depends on: the page, how much of it is showing (another tab / step), the window size, the chosen zoom and the Windows scaling.</summary>
@@ -114,6 +138,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         {
             if (fitBusy || userResizing || IsDisposed || !IsHandleCreated || !Visible || WindowState == FormWindowState.Minimized) return;
             if (ClientSize.Width < 200 || ClientSize.Height < 200) return;
+            if (Control.MouseButtons != MouseButtons.None || FocusedCombo(this)?.DroppedDown == true) { ScheduleFit(); return; }   // a drop-down is open or a click is under way: try again a moment later
             var page = CurrentPage;
             if (page == null) return;
             fitBusy = true;
