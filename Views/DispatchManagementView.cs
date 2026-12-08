@@ -4236,6 +4236,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 var clients = await Task.Run(() => MJdatabase.GetClientNames());
 
+                // The form can be opened while the lists load (Open order from Trucks / Crew): keep what it holds NOW, not what it held when the load began.
+                if (pnlForm.Visible) { keepForm = true; keepClient = cbClient.Text; keepRoute = cbDestination.Text; if (keepClient.Length == 0 && selectedDelivery != null) keepClient = selectedDelivery.ClientName ?? ""; }
+
                 cbClient.BeginUpdate();
                 cbClient.Items.Clear();
                 foreach (var c in clients.Distinct(StringComparer.OrdinalIgnoreCase)) cbClient.Items.Add(c);
@@ -4285,6 +4288,14 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
                 if (this.IsDisposed || !this.IsHandleCreated) return;
 
+                if (pnlForm.Visible)
+                {
+                    keepForm = true;
+                    int ct = cbTruck.SelectedIndex >= 0 && cbTruck.SelectedIndex < trucks.Count ? trucks[cbTruck.SelectedIndex].Id : 0;
+                    int cd = cbDriver.SelectedIndex >= 0 && cbDriver.SelectedIndex < drivers.Count ? drivers[cbDriver.SelectedIndex].Id : 0;
+                    keepTruck = ct > 0 ? ct : (selectedDelivery?.TruckId ?? keepTruck);
+                    keepDriver = cd > 0 ? cd : (selectedDelivery?.DriverId ?? keepDriver);
+                }
                 SafeStep("PopulateTrucksDriversAndAides", () =>
 
                 {
@@ -4801,6 +4812,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
         private void BindDeliveryToForm(Delivery d)
         {
+            UnlockReassign();
             isBindingForm = true;
             try
             {
@@ -6355,6 +6367,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void ClearFields()
         {
             MissingInput.ClearAll(this); // Nov 25: a fresh form never shows a stale red box
+            UnlockReassign();
             isBindingForm = true;
             try
             {

@@ -530,7 +530,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 string newStatus = cbStatus.SelectedItem?.ToString() ?? "Active";
                 if (MJdatabase.IsTruckBlockedStatus(newStatus) && !MJdatabase.IsTruckBlockedStatus(selectedTruck.Status) && MJdatabase.IsTruckOnActiveTrip(selectedTruck.Id))
                 {
-                    BusyOrderPrompt.Show(FindForm(), $"Truck {selectedTruck.PlateNumber} is assigned to an open dispatch. Complete or reassign that trip before setting it to '{newStatus}'.", "Truck on a trip", MJdatabase.FindOpenOrderOfTruck(selectedTruck.Id));
+                    BusyOrderPrompt.Show(FindForm(), $"Truck {selectedTruck.PlateNumber} is assigned to an open dispatch. Complete or reassign that trip before setting it to '{newStatus}'.", "Truck on a trip", MJdatabase.FindOpenOrderOfTruck(selectedTruck.Id), ReassignTarget.Truck);
                     cbStatus.Focus();
                     return;
                 }
@@ -848,7 +848,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             }
             if (MJdatabase.IsTruckBlockedStatus(status) && MJdatabase.IsTruckOnActiveTrip(t.Id))
             {
-                BusyOrderPrompt.Show(FindForm(), $"Truck {t.PlateNumber} is assigned to an open dispatch. Complete or reassign that trip before setting it to '{status}'.", "Truck on a trip", MJdatabase.FindOpenOrderOfTruck(t.Id));
+                BusyOrderPrompt.Show(FindForm(), $"Truck {t.PlateNumber} is assigned to an open dispatch. Complete or reassign that trip before setting it to '{status}'.", "Truck on a trip", MJdatabase.FindOpenOrderOfTruck(t.Id), ReassignTarget.Truck);
                 return;
             }
             string old = t.Status;

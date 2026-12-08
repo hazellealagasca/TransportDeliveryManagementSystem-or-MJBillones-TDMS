@@ -4,10 +4,10 @@ using Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.D
 namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Service.Functions
 {
     /// <summary>Warning shown when a truck, driver or aide on an open dispatch is asked to change status.
-    /// Offers "Open order", which goes straight to that dispatch (Edit order there to complete or reassign); OK just closes.</summary>
+    /// Offers "Open order", which goes straight to that dispatch (straight to the truck / crew step, reassign only); OK just closes.</summary>
     public static class BusyOrderPrompt
     {
-        public static void Show(IWin32Window? owner, string text, string caption, (int Id, string Number)? order)
+        public static void Show(IWin32Window? owner, string text, string caption, (int Id, string Number)? order, Views.ReassignTarget target = Views.ReassignTarget.Truck)
         {
             if (order == null)
             {
@@ -26,7 +26,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 return;
             }
             main.NavigateToOperations("Dispatch");
-            Forms.DispatchDetailsDialog.ShowFor(main, d);
+            main.GetOperationsView<Views.DispatchManagementView>("Dispatch")?.OpenForReassign(d.Id, target);
         }
     }
 }

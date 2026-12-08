@@ -181,7 +181,10 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         }
 
         /// <summary>True when the header (or code acting like it) may jump to <paramref name="step"/>.</summary>
-        public bool CanJump(int step) => step != CurrentStep && (IsEditMode || step < CurrentStep);
+        public bool CanJump(int step) => !StepLocked && step != CurrentStep && (IsEditMode || step < CurrentStep);
+
+        /// <summary>When true the form is pinned to its current step: no Back / Next / first-step button, the step tabs don't jump, and the last-step (save) buttons show on this step.</summary>
+        public bool StepLocked { get; set; }
 
         /// <summary>Shows a step (1..StepCount) with no validation (used by the header in edit mode, Back, Reset and error jumps).</summary>
         public void GoToStep(int step)
@@ -260,6 +263,13 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         private void ApplyButtons()
         {
             bool last = CurrentStep >= StepCount;
+            if (StepLocked)
+            {
+                BackButton.Visible = false; NextButton.Visible = false;
+                if (FirstStepButton != null) FirstStepButton.Visible = false;
+                foreach (var (b, w) in lastStepButtons) b.Visible = w();
+                return;
+            }
             BackButton.Visible = CurrentStep > 1;
             if (FirstStepButton != null) FirstStepButton.Visible = CurrentStep == 1;
             NextButton.Visible = !last;

@@ -769,7 +769,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 bool wasDriver = selectedCrew.Role.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (wasDriver && !isDriver && MJdatabase.IsDriverOnActiveTrip(selectedCrew.Id))
                 {
-                    BusyOrderPrompt.Show(FindForm(), $"{selectedCrew.FullName} is the driver on an open dispatch. Complete or reassign that trip before changing their role.", "Driver on a trip", MJdatabase.FindOpenOrderOfCrew(selectedCrew.Id));
+                    BusyOrderPrompt.Show(FindForm(), $"{selectedCrew.FullName} is the driver on an open dispatch. Complete or reassign that trip before changing their role.", "Driver on a trip", MJdatabase.FindOpenOrderOfCrew(selectedCrew.Id), ReassignTarget.Crew);
                     cbRole.Focus();
                     return;
                 }
@@ -1036,7 +1036,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 try { busy = MJdatabase.FindOpenOrderOfCrew(c.Id); } catch (Exception swx) { ErrLog.Swallowed(swx); }
                 if (busy != null)
                 {
-                    BusyOrderPrompt.Show(FindForm(), $"{c.FullName} is assigned to an open dispatch. Complete or reassign that trip before setting them to inactive.", "Crew on a trip", busy);
+                    BusyOrderPrompt.Show(FindForm(), $"{c.FullName} is assigned to an open dispatch. Complete or reassign that trip before setting them to inactive.", "Crew on a trip", busy, ReassignTarget.Crew);
                     return;
                 }
             }
