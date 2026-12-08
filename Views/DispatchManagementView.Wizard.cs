@@ -115,9 +115,9 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             wizard = new FormWizard(this, WizardStepNames, () => IsWizardEditMode, ValidateWizardStep);
             wizard.FirstStepButton = btnClear;
             wizard.ScrollHost = pnlFormBody;
-            wizard.AddLastStepButton(btnSave, () => saveVisWanted);
-            wizard.AddLastStepButton(btnUpdate, () => updateVisWanted);
-            wizard.AddLastStepButton(btnReschedule, () => rescheduleVisWanted);
+            wizard.AddLastStepButton(btnSave, () => saveVisWanted && !IsReassignOnly);
+            wizard.AddLastStepButton(btnUpdate, () => updateVisWanted && !IsReassignOnly);
+            wizard.AddLastStepButton(btnReschedule, () => rescheduleVisWanted && !IsReassignOnly);
             btnBack = wizard.BackButton;
             btnNext = wizard.NextButton;
         }

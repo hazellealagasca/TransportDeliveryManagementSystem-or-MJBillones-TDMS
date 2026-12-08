@@ -37,6 +37,8 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             if (target == ReassignTarget.Truck) keep.Add(cbTruck);
             else { keep.Add(cbDriver); if (pnlAideSlots != null) keep.Add(pnlAideSlots); keep.Add(flowAidesModule); keep.Add(txtSearchAides); }
             reassignTarget = target;
+            EnsureReassignButton();
+            btnReassignSave!.Text = target == ReassignTarget.Truck ? "Save truck" : "Save driver / aides";
             foreach (var p in new[] { pnlStep1ClientStores, pnlStep2LoadCrew, pnlStep3Schedule }) if (p != null) LockExcept(p, keep);
             if (wizard != null) { wizard.StepLocked = true; wizard.GoToStep(2); }
             if (lblReassignNote == null)
@@ -47,6 +49,65 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             lblReassignNote.Text = target == ReassignTarget.Truck ? "Reassign only: change the truck and save." : "Reassign only: change the driver / aides and save.";
             lblReassignNote.Visible = true;
             if (pnlStep2LoadCrew != null) pnlFormBody.Controls.SetChildIndex(lblReassignNote, pnlFormBody.Controls.GetChildIndex(pnlStep2LoadCrew) + 1);
+        }
+
+        private Button? btnReassignSave;
+
+        /// <summary>Makes the single "Save truck" / "Save driver / aides" button on first use and puts it where Update dispatch sits.</summary>
+        private void EnsureReassignButton()
+        {
+            if (btnReassignSave != null) return;
+            btnReassignSave = new Button
+            {
+                Name = "btnReassignSave", Dock = DockStyle.None, Height = Dpi(40), Width = Dpi(210), Margin = new Padding(Dpi(10), 0, 0, 0),
+                FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(25, 135, 84), ForeColor = Color.White, Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI Semibold", 9.5F), UseVisualStyleBackColor = false, Visible = false, UseMnemonic = false
+            };
+            btnReassignSave!.FlatAppearance.BorderSize = 0;
+            btnReassignSave.Click += (s, e) => SaveReassign();
+            flowFormActions!.Controls.Add(btnReassignSave);
+            flowFormActions!.Controls.SetChildIndex(btnReassignSave!, flowFormActions.Controls.GetChildIndex(btnUpdate));
+            wizard?.AddLastStepButton(btnReassignSave, () => reassignTarget != null);
+        }
+
+        private void SaveReassign()
+        {
+            try
+            {
+                if (reassignTarget == null || selectedDelivery == null) return;
+                var d = selectedDelivery;
+                string? problem;
+                if (reassignTarget == ReassignTarget.Truck)
+                {
+                    if (cbTruck.SelectedIndex < 0 || cbTruck.SelectedIndex >= trucks.Count) { MessageBox.Show("Pick a truck first.", "Truck required", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    var tr = trucks[cbTruck.SelectedIndex];
+                    if (tr.Id == d.TruckId) { MessageBox.Show("Pick a different truck first.", "Nothing to save", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                    int total = d.TotalCrates > 0 ? d.TotalCrates : d.GCrate + d.ECrate;
+                    if (!PassCapacityGate(tr, total, out int cold, out int dry, out int over, out string reason)) return;
+                    problem = MJdatabase.ReassignDeliveryTruck(d.Id, tr.Id);
+                    if (problem == null && reason.Length > 0)   // only an over-capacity / wrong-truck reason is recorded; the crate split is left as it was
+                        try { MJdatabase.SetDeliveryCapacityInfo(d.Id, d.DispatchNumber, cold, dry, over, reason); } catch (Exception cx) { ErrLog.Swallowed(cx); }
+                }
+                else
+                {
+                    if (cbDriver.SelectedIndex < 0 || cbDriver.SelectedIndex >= drivers.Count) { MessageBox.Show("Pick a driver first.", "Driver required", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    if (!CrewIsDistinctOrShow()) return;
+                    var (aideIds, _) = GetSelectedAides();
+                    problem = MJdatabase.ReassignDeliveryCrew(d.Id, drivers[cbDriver.SelectedIndex].Id, aideIds);
+                }
+                if (problem != null) { MessageBox.Show(problem, "Can't save", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                AppEvents.Raise(AppDataKind.Dispatch);
+                QuietBox.Show(reassignTarget == ReassignTarget.Truck ? "Truck updated." : "Driver / aides updated.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                UnlockReassign();
+                ClearFields();
+                LoadDropdownsAndGrid();
+                SetFormVisibility(false);
+            }
+            catch (Exception ex)
+            {
+                ErrLog.Error("DispatchManagementView", ex);
+                MessageBox.Show("Failed to save: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private static bool HoldsAny(Control c, HashSet<Control> keep) => keep.Contains(c) || c.Controls.Cast<Control>().Any(x => HoldsAny(x, keep));
@@ -69,6 +130,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
             reassignDisabled.Clear();
             reassignTarget = null;
             if (lblReassignNote != null) lblReassignNote.Visible = false;
+            if (btnReassignSave != null) btnReassignSave.Visible = false;
             if (wizard != null) { wizard.StepLocked = false; wizard.Refresh(); }
         }
 
