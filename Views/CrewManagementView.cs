@@ -769,7 +769,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 bool wasDriver = selectedCrew.Role.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (wasDriver && !isDriver && MJdatabase.IsDriverOnActiveTrip(selectedCrew.Id))
                 {
-                    MessageBox.Show($"{selectedCrew.FullName} is the driver on an open dispatch. Complete or reassign that trip before changing their role.", "Driver on a trip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    BusyOrderPrompt.Show(FindForm(), $"{selectedCrew.FullName} is the driver on an open dispatch. Complete or reassign that trip before changing their role.", "Driver on a trip", MJdatabase.FindOpenOrderOfCrew(selectedCrew.Id));
                     cbRole.Focus();
                     return;
                 }
@@ -1030,10 +1030,15 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
         /// <summary>Active / Inactive from the row menu. A reason is required (at most 500 characters); it is kept in the crew profile records.</summary>
         private void SetCrewStatus(Crew c, bool active)
         {
-            if (!active && c.Role.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) >= 0 && MJdatabase.IsDriverOnActiveTrip(c.Id))
+            if (!active)
             {
-                MessageBox.Show($"{c.FullName} is assigned to an open dispatch. Complete or reassign that trip before setting them to inactive.", "Crew on a trip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                (int Id, string Number)? busy = null;
+                try { busy = MJdatabase.FindOpenOrderOfCrew(c.Id); } catch (Exception swx) { ErrLog.Swallowed(swx); }
+                if (busy != null)
+                {
+                    BusyOrderPrompt.Show(FindForm(), $"{c.FullName} is assigned to an open dispatch. Complete or reassign that trip before setting them to inactive.", "Crew on a trip", busy);
+                    return;
+                }
             }
             string? reason = Forms.ReasonPrompt.Ask(FindForm(), active ? "Set crew member active" : "Set crew member inactive",
                 active ? $"Why is {c.FullName} being set to Active? It is kept in their profile records." : $"Why is {c.FullName} being set to Inactive? They will not be offered for trips. It is kept in their profile records.",

@@ -4394,6 +4394,17 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
 
 
 
+        private int lastButtonBarMode = -1;
+        /// <summary>Sets the action bar rows / height only when the bar's mode really changes. Running this on every keystroke reset the (zoomed) rows and the bar height, then the bar-fit grew them again: the form body was resized twice per key and every combo on it was disturbed.</summary>
+        private void ApplyButtonBarLayout(int mode, float row1)
+        {
+            if (lastButtonBarMode == mode) return;
+            lastButtonBarMode = mode;
+            tblFormButtons.RowStyles[0].Height = 34F;
+            tblFormButtons.RowStyles[1].Height = row1;
+            tblFormButtons.RowStyles[2].Height = 30F;
+            if (pnlFormActionsBar.Height < Dpi(66)) pnlFormActionsBar.Height = Dpi(66);
+        }
         private void SetButtonStates(bool isEditing)
         {
             string dNum = txtDispatchNumber.Text.Trim();
@@ -4419,10 +4430,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                 btnReschedule.Visible = false;
                 btnReschedule.Enabled = false;
 
-                tblFormButtons.RowStyles[0].Height = 34F;
-                tblFormButtons.RowStyles[1].Height = 0F;
-                tblFormButtons.RowStyles[2].Height = 30F;
-                pnlFormActionsBar.Height = Dpi(66);
+                ApplyButtonBarLayout(0, 0F);
 
                 btnClear.Text = "🧹 Reset form";
 
@@ -4447,10 +4455,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     rescheduleVisWanted = true;
                     btnReschedule.Visible = true;
                     btnReschedule.Enabled = true;
-                    tblFormButtons.RowStyles[0].Height = 34F;
-                    tblFormButtons.RowStyles[1].Height = 32F;
-                    tblFormButtons.RowStyles[2].Height = 30F;
-                    pnlFormActionsBar.Height = Dpi(66);
+                    ApplyButtonBarLayout(2, 32F);
 
                 }
                 else
@@ -4458,10 +4463,7 @@ namespace Transport_Delivery_Management_System_for_M.J._Billones_Transport_Servi
                     rescheduleVisWanted = false;
                     btnReschedule.Visible = false;
                     btnReschedule.Enabled = false;
-                    tblFormButtons.RowStyles[0].Height = 34F;
-                    tblFormButtons.RowStyles[1].Height = 0F;
-                    tblFormButtons.RowStyles[2].Height = 30F;
-                    pnlFormActionsBar.Height = Dpi(66);
+                    ApplyButtonBarLayout(1, 0F);
 
                 }
 
